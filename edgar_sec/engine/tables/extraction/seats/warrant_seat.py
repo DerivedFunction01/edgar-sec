@@ -14,6 +14,7 @@ from edgar_sec.engine.tables.extraction.cascade.geometry.geometry_scoring import
 from edgar_sec.engine.tables.extraction.cascade.geometry.geometry_text import (
     GeometryText,
 )
+from edgar_sec.engine.tables.extraction.core.term_index import TermEntry, TermIndex
 from edgar_sec.engine.tables.extraction.core.text.normalize import normalize_text
 from edgar_sec.engine.tables.extraction.form_specs.form_test_types import (
     FormTestOutcome,
@@ -28,6 +29,11 @@ FAMILY = "warrant_activity"
 ROLL = "warrant_activity_rollforward"
 LIST = "warrant_outstanding_listing"
 INTRO_MARKERS = ("following", "as follows", "summar", "lists", "schedule of")
+
+_SEAT_INDEX = TermIndex(
+    [TermEntry("warrant", "warrant"), TermEntry("option", "option")]
+    + [TermEntry(marker, "intro") for marker in INTRO_MARKERS]
+)
 EXTINGUISHMENT_TERMS = ("extinguishment", "extinguished", "surrender")
 ROLL_MIN = 4
 LIST_MIN = 2
@@ -74,13 +80,14 @@ def _prose_introduces(geometry: GeometryText) -> bool:
     """The prose tail's final clause introduces a warrant table:
     it names a warrant, names no option, and carries a marker."""
     tail = geometry.prose_tail
-    if "warrant" not in tail:
+    if "warrant" not in _SEAT_INDEX.scan(tail):
         return False
     cut = max(tail.rfind(". "), tail.rfind(": "), tail.rfind("\n"))
     clause = tail[cut + 1 :].strip() if cut >= 0 else tail
-    if "warrant" not in clause or "option" in clause:
+    clause_kinds = set(_SEAT_INDEX.scan(clause))
+    if "warrant" not in clause_kinds or "option" in clause_kinds:
         return False
-    return any(marker in clause for marker in INTRO_MARKERS)
+    return "intro" in clause_kinds
 
 
 def _liability_pass(geometry: GeometryText) -> bool:
