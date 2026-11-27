@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
+from edgar_sec.engine.tables.extraction.core.term_index import TermEntry, TermIndex
 from edgar_sec.engine.tables.extraction.form_specs.form_test_types import FormTestSpec
 from edgar_sec.engine.tables.extraction.core.text.period_keys import (
     numeric_dates as _numeric_dates,
@@ -204,7 +206,7 @@ def _charges_signature(lines_l: list[str], table_l: str) -> str:
     # period matrix — cost vocabulary in the column headers, row
     # labels are periods; no cost-type row stubs exist to count.
     header = " ".join(lines_l[:2])
-    if "restructuring charges" in header or _COST_STUB_RE.search(header):
+    if "charges_phrase" in _module_index().scan(header) or _COST_STUB_RE.search(header):
         period_rows = sum(1 for ln in lines_l if _PERIOD_ROW_RE.search(ln))
         if period_rows >= 3 and numeric_rows >= 3:
             return (
@@ -214,7 +216,11 @@ def _charges_signature(lines_l: list[str], table_l: str) -> str:
     # Segment form (feature contrast): the charges-by-
     # segment table — charges vocabulary in a total row, row labels
     # are business lines; digit-bearing lines are the row measure.
-    total_rows = sum(1 for ln in lines_l if "total" in ln and "restructuring" in ln)
+    total_rows = sum(
+        1
+        for ln in lines_l
+        if {"total", "restructuring"} <= set(_module_index().scan(ln))
+    )
     digit_lines = sum(1 for ln in lines_l if any(ch.isdigit() for ch in ln))
     if total_rows >= 1 and digit_lines >= 3:
         return (
@@ -226,6 +232,53 @@ def _charges_signature(lines_l: list[str], table_l: str) -> str:
 
 # Header form: the charge-type vocabulary carried in a walk
 # table's column headers, over a balance-at closing row.
+@lru_cache(maxsize=None)
+def _module_index() -> TermIndex:
+        """The module's term census as one index, substring
+        mode: charge types by value, the summary guard's lists,
+        and the bookend/balance literals by kind."""
+        return TermIndex(
+        [TermEntry(term, "charge_type", value=term) for term in _CHARGE_TYPE_TERMS]
+        + [TermEntry(marker, "anatomy") for marker in _SUMMARY_ANATOMY_MARKERS]
+        + [TermEntry(term, "note_family") for term in _SUMMARY_NOTE_FAMILY_TERMS]
+        + [TermEntry(word, "charge_vocab") for word in _SUMMARY_CHARGE_VOCAB]
+        + [
+            TermEntry("troubled debt", "troubled"),
+            TermEntry("initial restructuring", "initial_r"),
+            TermEntry("multiple restructurings", "multiple_r"),
+            TermEntry("restructurings that occurred", "occurred"),
+            TermEntry("restructuring charges", "charges_phrase"),
+            TermEntry("balance", "balance"),
+            TermEntry("beginning", "beginning"),
+            TermEntry("ending", "ending"),
+            TermEntry("end of", "end_of"),
+            TermEntry("remaining", "remaining"),
+            TermEntry("balance at", "balance_at"),
+            TermEntry("balance at beginning", "balance_begin"),
+            TermEntry("balance at end", "balance_end"),
+            TermEntry("total", "total"),
+            TermEntry("restructuring", "restructuring"),
+            TermEntry("restructur", "restructur"),
+            TermEntry("exit", "exit"),
+        ]
+    )
+
+@lru_cache(maxsize=None)
+def _spec_index(spec: RestructuringEvidenceSpec) -> TermIndex:
+    """One index over the spec's term lists by role."""
+    entries = []
+    for name, terms in spec.move_types:
+        entries += [TermEntry(term, "move", value=name) for term in terms]
+    entries += [
+        TermEntry(term, "move", value=name) for term, name in spec.extra_move_terms
+    ]
+    entries += [TermEntry(term, "loan") for term in spec.loan_terms]
+    entries += [TermEntry(term, "subject") for term in spec.subject_terms]
+    entries.append(TermEntry(spec.costs_row_term, "costs_row"))
+    entries.append(TermEntry(spec.costs_row_excluded_term, "costs_excl"))
+    return TermIndex(entries)
+
+
 _CHARGE_TYPE_TERMS = (
     "severance",
     "facility closure",
@@ -242,14 +295,14 @@ _CHARGE_TYPE_TERMS = (
 
 def _charge_type_count(text_l: str) -> int:
     collapsed = " ".join(text_l.split())
-    return sum(1 for term in _CHARGE_TYPE_TERMS if term in collapsed)
+    return len(_module_index().scan(collapsed).get("charge_type", frozenset()))
 
 
 def _summary_form(lines_l: list[str]) -> str:
     """The summary form (Form B, programme-adopted): an anchored,
     bookendless fragment carrying a Total row, no balance line
     anywhere, and at least 3 data rows — the census's B3 shape."""
-    if any("balance" in ln for ln in lines_l):
+    if any("balance" in _module_index().scan(ln) for ln in lines_l):
         return ""
     if not any(ln.strip().startswith("total") or " | total" in ln for ln in lines_l):
         return ""
@@ -341,24 +394,25 @@ def _summary_guard(
     composition (N1 lending, N2 anatomy, N4 note, N3 prose)."""
     rows_l = "\n".join(lines_l)
     veto_l = _PAREN_SPAN_RE.sub(" ", rows_l)
-    if any(marker in veto_l for marker in _SUMMARY_ANATOMY_MARKERS):
+    if "anatomy" in _module_index().scan(veto_l):
         return "competing anatomy"
     if (
-        "troubled debt" in prose_l
+        "troubled" in _module_index().scan(prose_l)
         or _TDR_TOKEN_RE.search(prose_l)
-        or "restructurings that occurred" in caption_l
-        or "initial restructuring" in rows_l
-        or "multiple restructurings" in rows_l
+        or "occurred" in _module_index().scan(caption_l)
+        or "initial_r" in _module_index().scan(rows_l)
+        or "multiple_r" in _module_index().scan(rows_l)
     ):
         return "lending sense"
-    if any(term in note_l for term in _SUMMARY_NOTE_FAMILY_TERMS):
+    if "note_family" in _module_index().scan(note_l):
         return "note names another family"
     head_l = note_l + " " + caption_l
-    if not any(word in rows_l for word in _SUMMARY_CHARGE_VOCAB) and not (
-        "restructur" in head_l or "exit" in head_l
+    head_kinds = set(_module_index().scan(head_l))
+    if "charge_vocab" not in _module_index().scan(rows_l) and not (
+        "restructur" in head_kinds or "exit" in head_kinds
     ):
         return "no charge vocabulary"
-    if "restructur" not in prose_l:
+    if "restructur" not in _module_index().scan(prose_l):
         return "prose subject absent"
     if arm != "lead" and _charge_type_count(rows_l) < 2:
         return "prose anchor"
@@ -367,11 +421,16 @@ def _summary_guard(
 
 def _bookends(spec: RestructuringEvidenceSpec, lines_l: list[str], first_line: str):
     """The bookend pair in any filed form, with the forms named."""
-    begin_row = any("balance" in ln and "beginning" in ln for ln in lines_l)
+    line_kinds = [set(_module_index().scan(ln)) for ln in lines_l]
+    begin_row = any("balance" in kinds and "beginning" in kinds for kinds in line_kinds)
     end_row = any(
-        "balance" in ln and ("ending" in ln or "end of" in ln) for ln in lines_l
+        "balance" in kinds and ("ending" in kinds or "end_of" in kinds)
+        for kinds in line_kinds
     )
-    dated = [ln for ln in lines_l if "balance" in ln and _priced_years(ln)]
+    dated = [
+        ln for ln, kinds in zip(lines_l, line_kinds, strict=True)
+        if "balance" in kinds and _priced_years(ln)
+    ]
     years: set[str] = set()
     months: set[str] = set()
     for ln in dated:
@@ -419,15 +478,14 @@ def _header_forms(
     """The header-carried bookend forms priced by the depth-2 pass."""
     nonempty = [ln for ln in lines_l if ln.strip()]
     header = nonempty[: spec.header_zone_lines]
-    move_terms = [term for _name, terms in spec.move_types for term in terms]
+    index = _spec_index(spec)
     forms = []
     if any(
-        len(_period_keys(ln)) >= 2 and any(term in ln for term in move_terms)
-        for ln in header
+        len(_period_keys(ln)) >= 2 and "move" in index.scan(ln) for ln in header
     ):
         forms.append("dated header")
-    if any("beginning" in ln for ln in anchor_lines) and any(
-        "remaining" in ln for ln in anchor_lines
+    if any("beginning" in _module_index().scan(ln) for ln in anchor_lines) and any(
+        "remaining" in _module_index().scan(ln) for ln in anchor_lines
     ):
         forms.append("remaining closing")
     if nonempty:
@@ -439,7 +497,7 @@ def _header_forms(
         if (
             starts
             and any(ch.isdigit() for ch in last)
-            and not any("beginning" in ln for ln in lines_l)
+            and not any("beginning" in _module_index().scan(ln) for ln in lines_l)
         ):
             forms.append("bare closing")
     return forms
@@ -449,17 +507,14 @@ def _movement_types(
     spec: RestructuringEvidenceSpec, lines_l: list[str], first_idx: int
 ) -> set[str]:
     """Distinct movement types over the lines, widened vocabulary."""
+    index = _spec_index(spec)
     types = set()
-    for name, terms in spec.move_types:
-        if any(any(term in ln for term in terms) for ln in lines_l):
-            types.add(name)
-    for term, name in spec.extra_move_terms:
-        if any(term in ln for ln in lines_l):
-            types.add(name)
+    for ln in lines_l:
+        types |= set(index.scan(ln).get("move", frozenset()))
     costs_row = any(
-        spec.costs_row_term in ln and spec.costs_row_excluded_term not in ln
-        for index, ln in enumerate(lines_l)
-        if index != first_idx
+        "costs_row" in (hits := index.scan(ln)) and "costs_excl" not in hits
+        for index_i, ln in enumerate(lines_l)
+        if index_i != first_idx
     )
     if costs_row:
         types.add(spec.costs_row_type)
@@ -490,30 +545,31 @@ def evaluate_restructuring_evidence(
             first_line = ln
             first_idx = index
             break
-    loan = any(
-        term in head_l or term in full_l[: spec.loan_full_chars]
-        for term in spec.loan_terms
+    spec_index = _spec_index(spec)
+    loan = "loan" in spec_index.scan(head_l) or "loan" in spec_index.scan(
+        full_l[: spec.loan_full_chars]
     )
     if loan:
         return RestructuringEvidence(False, "loan context: scope condition")
     terms = spec.subject_terms
     lead = (
-        any(term in cap_l for term in terms)
+        "subject" in spec_index.scan(cap_l)
         or _tail_anchor(text.prose, prose_l, terms, spec.prose_tail_chars)
-        or any(term in first_line for term in terms)
+        or "subject" in spec_index.scan(first_line)
     )
     prose = _prose_anchor(text.prose, prose_l, terms)
-    note_form = any(term in (text.note_title or "").lower() for term in terms)
+    note_form = "subject" in spec_index.scan((text.note_title or "").lower())
     if note_form:
         lead = True
     header_form = _charge_type_count(first_line) >= 2 and any(
-        "balance at" in ln for ln in lines_l
+        "balance_at" in _module_index().scan(ln) for ln in lines_l
     )
     if header_form:
         lead = True
     sched_form = any(
-        "balance at beginning" in ln and "balance at end" in ln for ln in lines_l
-    ) and any(term in ln for term in terms for ln in lines_l)
+        {"balance_begin", "balance_end"} <= set(_module_index().scan(ln))
+        for ln in lines_l
+    ) and any("subject" in spec_index.scan(ln) for ln in lines_l)
     if sched_form:
         lead = True
     if not (lead or prose):
