@@ -234,10 +234,10 @@ def _charges_signature(lines_l: list[str], table_l: str) -> str:
 # table's column headers, over a balance-at closing row.
 @lru_cache(maxsize=None)
 def _module_index() -> TermIndex:
-        """The module's term census as one index, substring
-        mode: charge types by value, the summary guard's lists,
-        and the bookend/balance literals by kind."""
-        return TermIndex(
+    """The module's term census as one index, substring
+    mode: charge types by value, the summary guard's lists,
+    and the bookend/balance literals by kind."""
+    return TermIndex(
         [TermEntry(term, "charge_type", value=term) for term in _CHARGE_TYPE_TERMS]
         + [TermEntry(marker, "anatomy") for marker in _SUMMARY_ANATOMY_MARKERS]
         + [TermEntry(term, "note_family") for term in _SUMMARY_NOTE_FAMILY_TERMS]
@@ -262,6 +262,7 @@ def _module_index() -> TermIndex:
             TermEntry("exit", "exit"),
         ]
     )
+
 
 @lru_cache(maxsize=None)
 def _spec_index(spec: RestructuringEvidenceSpec) -> TermIndex:
@@ -428,7 +429,8 @@ def _bookends(spec: RestructuringEvidenceSpec, lines_l: list[str], first_line: s
         for kinds in line_kinds
     )
     dated = [
-        ln for ln, kinds in zip(lines_l, line_kinds, strict=True)
+        ln
+        for ln, kinds in zip(lines_l, line_kinds, strict=True)
         if "balance" in kinds and _priced_years(ln)
     ]
     years: set[str] = set()
@@ -480,9 +482,7 @@ def _header_forms(
     header = nonempty[: spec.header_zone_lines]
     index = _spec_index(spec)
     forms = []
-    if any(
-        len(_period_keys(ln)) >= 2 and "move" in index.scan(ln) for ln in header
-    ):
+    if any(len(_period_keys(ln)) >= 2 and "move" in index.scan(ln) for ln in header):
         forms.append("dated header")
     if any("beginning" in _module_index().scan(ln) for ln in anchor_lines) and any(
         "remaining" in _module_index().scan(ln) for ln in anchor_lines
