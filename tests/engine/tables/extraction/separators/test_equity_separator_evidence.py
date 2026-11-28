@@ -245,6 +245,36 @@ def test_leg_component_gate_member_equity_form_clears():
     assert _eval(_text(header, rows)).legs == ()
 
 
+def test_leg_component_gate_equity_bookend_pair_clears():
+    # Priced (front6b/front7): the investment-company form
+    # names the equity aggregate in its bookend stubs and
+    # carries no component vocabulary on any surface; the
+    # bookend pair itself satisfies the floor.
+    rows = (
+        "Shareholders' equity, beginning of period | 900 | 850",
+        "Net investment income (loss) | 12 | 9",
+        "Net realized gain (loss) | 3 | 2",
+        "Change in net unrealized appreciation | 5 | 4",
+        "Shareholders' equity, end of period | 920 | 865",
+    )
+    header = "For the Year Ended | 2023 | 2022"
+    assert _eval(_text(header, rows)).legs == ()
+
+
+def test_leg_component_gate_oci_bookends_do_not_clear():
+    # The credit keys on the equity aggregate name; an OCI
+    # aggregate's bookend pair does not satisfy the floor.
+    rows = (
+        "Accumulated other comprehensive income, beginning of period | 90 | 85",
+        "Other comprehensive income | 12 | 9",
+        "Accumulated other comprehensive income, end of period | 102 | 94",
+        "Balance at December 31, 2023 | 500 | 480",
+        "Balance at March 31, 2024 | 509 | 487",
+    )
+    header = "For the Year Ended | 2023 | 2022"
+    assert _eval(_text(header, rows)).legs == ("component_gate",)
+
+
 def test_leg_span_released_when_walk_closes():
     text = _text(" | 2023 | 2022 | 2021", (_BALANCE_ROW, *_FILLER))
     verdict = evaluate_equity_separator(

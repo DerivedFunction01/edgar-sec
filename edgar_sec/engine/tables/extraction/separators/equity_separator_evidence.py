@@ -144,11 +144,35 @@ def _carries_period_date(texts) -> bool:
     return bool(_YEAR_RE.search(joined))
 
 
+_EQUITY_BOOKEND_RE = re.compile(
+    r"(?:shareholders|stockholders|total|members?) equity")
+_BEGINNING_KEY = "beginning"
+_END_KEYS = ("end of", "ending")
+
+
+def _carries_equity_bookends(stub_keys) -> bool:
+    """An equity-aggregate bookend pair in the stub surface:
+    a beginning stub and an ending stub that each name the
+    equity aggregate itself."""
+    beginning = ending = False
+    for key in stub_keys:
+        if not _EQUITY_BOOKEND_RE.search(key):
+            continue
+        beginning = beginning or _BEGINNING_KEY in key
+        ending = ending or any(end in key for end in _END_KEYS)
+    return beginning and ending
+
+
 def _carries_component_keys(stub_keys, header_keys_, spec) -> bool:
     """A non-OCI equity component term on the surface: a
-    component stub key, or a component header token."""
+    component stub key, a component header token, or an
+    equity-aggregate bookend pair in the stubs."""
     stub_scan, header_scan = _key_scans(spec, stub_keys, header_keys_)
-    return "component_key" in stub_scan or "component_header" in header_scan
+    return (
+        "component_key" in stub_scan
+        or "component_header" in header_scan
+        or _carries_equity_bookends(stub_keys)
+    )
 
 
 def _carries_component(text, spec) -> bool:
