@@ -23,6 +23,19 @@ from edgar_sec.engine.tables.extraction.note_separators.lease_separator_specs im
     LEASE_SEPARATOR_SPECS,
     LeaseSeparatorSpec,
 )
+from edgar_sec.engine.tables.extraction.note_separators.separator_text import (
+    ROW_POP_TRAILING,
+    SeparatorText,
+    SeparatorTextForm,
+    block_purity_ratio,
+    column_mass_shares as _column_mass_shares,
+    distinct_year_span,
+    join_rows,
+    mass_count,
+    purity_ratio,
+    stub_cells,
+    stub_header_text,
+)
 from edgar_sec.foundation.text.date_patterns import (
     YEAR_TOKEN_PATTERN,
     YEAR_TOKEN_SEARCH_RE,
@@ -62,31 +75,23 @@ _SUBJECT_RES = {
 }
 
 
-class LeaseSeparatorText:
+_LEASE_FORM = SeparatorTextForm(
+    row_form=ROW_POP_TRAILING, caption="tuple", prose_before=True
+)
+
+
+class LeaseSeparatorText(SeparatorText):
     """One table's surfaces as the separator reads them: grid rows
     (the pricing instrument's row hygiene), caption stack, and
     prose_before for the subject leg."""
 
     def __init__(self, table_text: str = "", caption_stack=(), prose_before=""):
-        self.table_text = table_text or ""
-        self.caption_stack = tuple(caption_stack or ())
-        self.prose_before = prose_before or ""
-        rows = []
-        for ln in self.table_text.split("\n"):
-            if not ln.strip():
-                continue
-            cells = [c.strip() for c in ln.split("|")]
-            while cells and cells[-1] == "":
-                cells.pop()
-            if any(cells):
-                rows.append(cells)
-        self.rows = rows
+        super().__init__(table_text, caption_stack, prose_before, form=_LEASE_FORM)
 
     @classmethod
     def from_rows(cls, rows, caption_stack=(), prose_before="") -> "LeaseSeparatorText":
         """Surfaces from raw context rows (production surface)."""
-        table_text = "\n".join(" | ".join(str(c) for c in row) for row in rows)
-        return cls(table_text, caption_stack, prose_before)
+        return cls(join_rows(rows, _LEASE_FORM.cell_join), caption_stack, prose_before)
 
     @classmethod
     def from_packet(cls, packet) -> "LeaseSeparatorText":
@@ -110,10 +115,16 @@ class LeaseSeparatorVerdict:
 
 def year_span_prod(text: LeaseSeparatorText) -> int:
     """Distinct year tokens over stub + header (the priced surface)."""
-    stubs = " ".join(r[0] for r in text.rows if r and r[0])
-    header = " ".join(text.rows[0]) if text.rows else ""
-    years = set(YEAR_TOKEN_SEARCH_RE.findall(stubs + " " + header))
-    return len(years)
+    return distinct_year_span(stub_header_text(text.rows))
+
+
+def _is_ladder(cell: str) -> bool:
+    """A ladder cell: a year token, a thereafter row, or a total."""
+    return bool(
+        YEAR_TOKEN_SEARCH_RE.search(cell)
+        or "thereafter" in norml(cell)
+        or TOTAL_ROW_RE.match(cell)
+    )
 
 
 def stub_ladder_purity(text: LeaseSeparatorText) -> float | None:
@@ -122,17 +133,7 @@ def stub_ladder_purity(text: LeaseSeparatorText) -> float | None:
     A stub cell (rows[1:] first cells) is a ladder cell when it
     carries a year token, a thereafter row, or a total row.
     """
-    stub_cells = [r[0] for r in text.rows[1:] if r and r[0].strip()]
-    if not stub_cells:
-        return None
-    ladder = sum(
-        1
-        for cell in stub_cells
-        if YEAR_TOKEN_SEARCH_RE.search(cell)
-        or "thereafter" in norml(cell)
-        or TOTAL_ROW_RE.match(cell)
-    )
-    return ladder / len(stub_cells)
+    return purity_ratio(_stub_cells(text), _is_ladder)
 
 
 def subject_surface(text: LeaseSeparatorText, tail: int) -> str:
@@ -201,7 +202,22 @@ DOMINANCE_FOREIGN_SHARE_MIN = 0.5
 
 def _stub_cells(text: LeaseSeparatorText) -> list[str]:
     """Stub cells under the purity read's convention."""
-    return [r[0] for r in text.rows[1:] if r and r[0].strip()]
+    return stub_cells(text.rows, scope="body")
+
+
+def _is_period(cell: str) -> bool:
+    """An anchored period label cell."""
+    return bool(PERIOD_STUB_RE.match(cell.strip()))
+
+
+def _is_total(cell: str) -> bool:
+    """A total-row cell."""
+    return bool(TOTAL_ROW_RE.match(cell))
+
+
+def _is_step(cell: str) -> bool:
+    """A period-step cell: an anchored period label or a year."""
+    return _is_period(cell) or bool(YEAR_TOKEN_SEARCH_RE.search(cell))
 
 
 def period_stub_present(text: LeaseSeparatorText) -> bool:
@@ -213,45 +229,23 @@ def period_step_count(text: LeaseSeparatorText) -> int:
     """Period steps on the stub axis: stub cells that are
     anchored period labels or carry a year token (a partial-year
     stub counts once, as one step)."""
-    return sum(
-        1
-        for cell in _stub_cells(text)
-        if PERIOD_STUB_RE.match(cell.strip()) or YEAR_TOKEN_SEARCH_RE.search(cell)
-    )
+    return mass_count(_stub_cells(text), _is_step)
 
 
 def period_purity(text: LeaseSeparatorText) -> float | None:
     """Anchored period purity: period-label or total stub cells
     over non-empty stub cells — the purity read for band-stubbed
     ladders, whose stubs carry no year tokens."""
-    stub_cells = _stub_cells(text)
-    if not stub_cells:
-        return None
-    ladder = sum(
-        1
-        for cell in stub_cells
-        if PERIOD_STUB_RE.match(cell.strip()) or TOTAL_ROW_RE.match(cell)
+    return purity_ratio(
+        _stub_cells(text), lambda cell: _is_period(cell) or _is_total(cell)
     )
-    return ladder / len(stub_cells)
 
 
 def block_purity(text: LeaseSeparatorText) -> float | None:
     """Purity over the ladder block: stub cells from the first
     to the last period-step cell, period-step or total cells
     over block cells; the reconciliation tail sits outside."""
-    stub_cells = _stub_cells(text)
-
-    def is_step(cell: str) -> bool:
-        return bool(
-            PERIOD_STUB_RE.match(cell.strip()) or YEAR_TOKEN_SEARCH_RE.search(cell)
-        )
-
-    steps = [i for i, cell in enumerate(stub_cells) if is_step(cell)]
-    if not steps:
-        return None
-    block = stub_cells[steps[0] : steps[-1] + 1]
-    good = sum(1 for cell in block if is_step(cell) or TOTAL_ROW_RE.match(cell))
-    return good / len(block)
+    return block_purity_ratio(_stub_cells(text), _is_step, _is_total)
 
 
 def transposed_period_axis(text: LeaseSeparatorText) -> bool:
@@ -276,52 +270,12 @@ def column_mass_shares(text: LeaseSeparatorText) -> tuple[float, float] | None:
     """(lease-named, largest foreign) numeric mass shares over
     instrument-named columns; None when the grid is not an
     instrument-column grid (period columns, or one side absent)."""
-    rows = text.rows
-    data_start = next(
-        (
-            i
-            for i, row in enumerate(rows)
-            if sum(1 for c in row[1:] if _number_value(c) is not None) >= 2
-        ),
-        None,
+    return _column_mass_shares(
+        text.rows,
+        value_of=_number_value,
+        named_re=LEASE_NAMED_RE,
+        year_re=YEAR_TOKEN_SEARCH_RE,
     )
-    if data_start is None or data_start == 0:
-        return None
-    ncols = max(len(r) for r in rows)
-    headers = [
-        " ".join(
-            str(rows[i][j])
-            for i in range(data_start)
-            if j < len(rows[i]) and str(rows[i][j]).strip()
-        )
-        for j in range(ncols)
-    ]
-    lease_mass = foreign_mass = 0.0
-    foreign_max = 0.0
-    named = 0
-    for j in range(1, ncols):
-        header = headers[j].strip()
-        if not header or header.lower() == "total":
-            continue
-        if YEAR_TOKEN_SEARCH_RE.search(header) and not LEASE_NAMED_RE.search(header):
-            continue
-        mass = sum(
-            abs(v)
-            for row in rows[data_start:]
-            if j < len(row) and (v := _number_value(str(row[j]))) is not None
-        )
-        if mass <= 0:
-            continue
-        named += 1
-        if LEASE_NAMED_RE.search(header):
-            lease_mass += mass
-        else:
-            foreign_mass += mass
-            foreign_max = max(foreign_max, mass)
-    total = lease_mass + foreign_mass
-    if not named or total <= 0 or lease_mass <= 0 or foreign_mass <= 0:
-        return None
-    return lease_mass / total, foreign_max / total
 
 
 def stub_refusal_reason(

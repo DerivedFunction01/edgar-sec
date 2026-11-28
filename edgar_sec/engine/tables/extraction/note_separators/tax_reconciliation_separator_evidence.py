@@ -19,6 +19,12 @@ from edgar_sec.engine.tables.extraction.note_separators.tax_reconciliation_separ
     TAX_RECONCILIATION_SEPARATOR_SPECS,
     TaxReconciliationSeparatorSpec,
 )
+from edgar_sec.engine.tables.extraction.note_separators.separator_text import (
+    SeparatorText,
+    SeparatorTextForm,
+    join_rows,
+    stub_phrases,
+)
 from edgar_sec.engine.tables.numeric_cells import (
     TAX_VALUE_POLICY,
     parse_cell_value,
@@ -66,26 +72,20 @@ def _cell_value(cell):
     return parsed.is_numeric, parsed.value if parsed.is_numeric else 0.0
 
 
-class TaxReconciliationSeparatorText:
+_TAX_FORM = SeparatorTextForm()
+
+
+class TaxReconciliationSeparatorText(SeparatorText):
     """One table's grid as the separator reads it: rows of cells."""
 
     def __init__(self, table_text: str = ""):
-        self.table_text = table_text or ""
-        lines = []
-        for ln in self.table_text.split("\n"):
-            cells = [c.strip() for c in ln.split("|")]
-            if any(cells):
-                lines.append(cells)
-        self.rows = lines
-        self.stub_phrases = [
-            norm_phrase(next((c for c in cells if c), "")) for cells in lines
-        ]
+        super().__init__(table_text, form=_TAX_FORM)
+        self.stub_phrases = stub_phrases(self.rows, norm_phrase)
 
     @classmethod
     def from_rows(cls, rows) -> "TaxReconciliationSeparatorText":
         """Grid text from raw context rows (production surface)."""
-        table_text = "\n".join(" | ".join(str(c) for c in row) for row in rows)
-        return cls(table_text)
+        return cls(join_rows(rows, _TAX_FORM.cell_join))
 
     @classmethod
     def from_packet(cls, packet) -> "TaxReconciliationSeparatorText":
