@@ -67,9 +67,7 @@ def starts_with_period(line: str) -> bool:
 
 @lru_cache(maxsize=None)
 def _abbrev_month_re(abbrev_months: tuple[str, ...]) -> re.Pattern:
-    return re.compile(
-        rf"\b(?:{build_alternation(abbrev_months, auto_escape=True)})\b"
-    )
+    return re.compile(rf"\b(?:{build_alternation(abbrev_months, auto_escape=True)})\b")
 
 
 def abbrev_month_pattern(abbrev_months) -> re.Pattern:
@@ -94,9 +92,7 @@ def normalized_period_keys(content: str, reference_year: int | None) -> set:
         if kind == "d" and reference_year is not None:
             month, day, year = value.split("/")
             if len(year) < 4:
-                year = str(
-                    expand_2digit_year(int(year), reference_year=reference_year)
-                )
+                year = str(expand_2digit_year(int(year), reference_year=reference_year))
             value = f"{month}/{day}/{year}"
         keys.add((kind, value))
     return keys

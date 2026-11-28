@@ -162,9 +162,7 @@ def _movement(drawn: str, spec: CreditLossesEvidenceSpec) -> bool:
 
 def _stub_pair(text: CreditLossesText) -> bool:
     """Dated-stub bookends: two distinct (month, day) stub keys."""
-    keys = {
-        key for stub in text.stubs if (key := stub_date_key(stub)) is not None
-    }
+    keys = {key for stub in text.stubs if (key := stub_date_key(stub)) is not None}
     return len(keys) >= 2
 
 

@@ -35,6 +35,7 @@ from edgar_sec.foundation.text.date_patterns import (
     STRICT_MONTH_PATTERN,
     YEAR_TOKEN_PATTERN,
 )
+
 # The priced surface is the measurement packet's: prose and grid
 # text each capped at 6000 chars, as the collect's packet() caps.
 _TEXT_CAP = 6000
