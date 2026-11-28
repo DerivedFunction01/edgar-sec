@@ -80,11 +80,9 @@ FX_VOCAB = (
     "foreign currency exchange swap",
 )
 FX_CONTENT_SIGNALS = ("foreign currency", "foreign exchange", "exchange rate")
-# The currency descriptor slot is open (owner rule): the enumerated
-# set is evidence, not a boundary. A descriptor (adjective + unit,
-# or an ISO pair) in the derivative-base construction fires FX even
-# for an unenumerated currency — theory-flagged, priced by the probe.
-# Bare unsafe units never fire without their descriptor form.
+# The currency descriptor slot is open (owner rule): a descriptor
+# or ISO pair in the derivative-base construction fires FX even for
+# an unenumerated currency; bare unsafe units never fire alone.
 UNSAFE_BARE_UNITS = ("dollar", "dollars", "pound", "pounds", "yen", "won", "real")
 UNIT_WORDS = UNSAFE_BARE_UNITS + (
     "franc",
@@ -124,16 +122,19 @@ _DERIVATIVE_BASES = (
 )
 
 
+_PAIR_RE = re.compile(r"\b([a-z]{3})/([a-z]{3})\b")
+_DESCRIPTOR_RE = re.compile(rf"\b([a-z]+)\s+({'|'.join(UNIT_WORDS)})\b")
+
+
 def _fx_descriptor_values(text: str) -> tuple[str, ...]:
     """Currency values beyond the enumerated set: ISO pairs and
     adjective + unit descriptors, in text order."""
     values: list[str] = []
-    for m in re.finditer(r"\b([a-z]{3})/([a-z]{3})\b", text):
+    for m in _PAIR_RE.finditer(text):
         for code in (m.group(1).upper(), m.group(2).upper()):
             if code not in values:
                 values.append(code)
-    unit_alt = "|".join(UNIT_WORDS)
-    for m in re.finditer(rf"\b([a-z]+)\s+({unit_alt})\b", text):
+    for m in _DESCRIPTOR_RE.finditer(text):
         adjective, unit = m.group(1), m.group(2)
         if adjective in _DESCRIPTOR_STOPS or adjective in UNIT_WORDS:
             continue
@@ -164,13 +165,9 @@ CURRENCIES = {
 }
 
 
-# Instrument vocabulary of record, sourced from the acct-cik
-# derivative regex system and reconciled against the priced set
-# (divergences named in the plan bundle). Class vocabularies fire
-# stage two, within the derivatives-fired set (scope binding).
-# Tied names carry their underlying in the name and assign it;
-# candidate names (design rule, theory-sourced) never hard-assign —
-# the table's own content decides among the candidate classes.
+# Instrument vocabulary of record (acct-cik, reconciled in the
+# plan bundle). Tied names assign their class; candidate names
+# never hard-assign — the table's own content decides.
 TIED_VOCAB = {
     "IR": (
         "interest rate swap",
