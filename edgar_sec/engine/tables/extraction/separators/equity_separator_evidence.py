@@ -43,6 +43,17 @@ _DATE_ONLY_RE = re.compile(
     re.IGNORECASE,
 )
 
+_AT_DATE_RE = re.compile(
+    rf"^at\s+(?:{STRICT_MONTH_PATTERN})\s+\d{{1,2}},\s+(?:{YEAR_TOKEN_PATTERN})$",
+    re.IGNORECASE,
+)
+
+_AGGREGATE_DATE_RE = re.compile(
+    rf"^(?:[^,]*\b(?:equity|net assets)\b[^,]*),\s+"
+    rf"(?:{STRICT_MONTH_PATTERN})\s+\d{{1,2}},\s+(?:{YEAR_TOKEN_PATTERN})$",
+    re.IGNORECASE,
+)
+
 _TEXT_INDEX = TermIndex(
     [TermEntry(name, "month") for name in MONTH_NAMES]
     + [
@@ -102,7 +113,11 @@ def _dated_balance_count(raw_stubs) -> int:
     count = 0
     for stub in raw_stubs:
         lowered = (stub or "").lower()
-        if _DATE_ONLY_RE.match(lowered.strip()):
+        stripped = lowered.strip()
+        if _DATE_ONLY_RE.match(stripped):
+            count += 1
+            continue
+        if _AT_DATE_RE.match(stripped) or _AGGREGATE_DATE_RE.match(stripped):
             count += 1
             continue
         if "balance" not in lowered and "net assets" not in lowered:

@@ -437,6 +437,37 @@ def test_candidate_score_ranks_core_first():
     assert strong.dated_balance_rows == 2
 
 
+def test_candidate_dated_rows_credit_bookend_forms():
+    at_form = equity_candidate_features(
+        EquitySeparatorText(
+            _text(
+                "Item | 2024 | 2023",
+                (
+                    "At March 31, 2021 | 5 | 6",
+                    "At June 30, 2021 | 7 | 8",
+                    "Net income | 9 | 9",
+                ),
+            )
+        ),
+        SPEC,
+    )
+    aggregate_form = equity_candidate_features(
+        EquitySeparatorText(
+            _text(
+                "Item | 2024 | 2023",
+                (
+                    "Stockholders' equity, December 31, 2023 | 5 | 6",
+                    "Stockholders' equity, March 31, 2024 | 7 | 8",
+                    "Net income | 9 | 9",
+                ),
+            )
+        ),
+        SPEC,
+    )
+    assert at_form.dated_balance_rows == 2
+    assert aggregate_form.dated_balance_rows == 2
+
+
 def test_assignment_eliminates_strictly_dominated():
     strong = _geometry(
         (

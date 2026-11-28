@@ -299,7 +299,7 @@ _GROUP_COUNTS = {
     ("eps_reconciliation", "lead", "scored"): 45,
     ("equity_statement", "body", "hard"): 9,
     ("equity_statement", "body", "scored"): 39,
-    ("equity_statement", "lead", "hard"): 7,
+    ("equity_statement", "lead", "hard"): 6,
     ("equity_statement", "lead", "scored"): 37,
     ("fair_value", "body", "scored"): 2,
     ("income_statement", "body", "hard"): 1,
