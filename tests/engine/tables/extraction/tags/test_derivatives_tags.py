@@ -86,6 +86,31 @@ def test_risk_class_classifies_within_the_fired_set():
     assert not tagging.generic
 
 
+def test_candidate_name_never_hard_assigns():
+    tagging = tag_geometry(
+        _geometry("total return swaps, notional amount", caption="derivatives"),
+        None,
+    )
+    assert tagging is not None
+    assert tagging.risk_classes == ()
+    assert set(tagging.candidate_classes) == {"EQ", "CR", "IR"}
+    assert tagging.generic
+
+
+def test_candidate_resolved_by_the_tables_own_content():
+    tagging = tag_geometry(
+        _geometry(
+            "cross-currency swaps hedging foreign currency debt and "
+            "interest rate exposure, notional amount",
+            caption="derivative instruments",
+        ),
+        None,
+    )
+    assert tagging is not None
+    assert tagging.risk_classes == ("IR", "FX")
+    assert tagging.candidate_classes == ()
+
+
 def test_note_prose_context_is_on_the_firing_surface():
     geometry = GeometryText(
         caption="other assets",

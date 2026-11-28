@@ -63,8 +63,6 @@ FX_VOCAB = (
     "foreign exchange swap",
     "foreign currency swap",
     "currency swap",
-    "cross-currency swap",
-    "cross currency swap",
     "non-deliverable forward",
     "nondeliverable forward",
     "foreign exchange futures",
@@ -76,6 +74,7 @@ FX_VOCAB = (
     "currency futures",
     "currency contract",
 )
+FX_CONTENT_SIGNALS = ("foreign currency", "foreign exchange", "exchange rate")
 CURRENCIES = {
     "EUR": ("euro", "euros", "eur"),
     "GBP": ("british pound", "pounds sterling", "pound sterling", "gbp"),
@@ -101,7 +100,10 @@ CURRENCIES = {
 # derivative regex system and reconciled against the priced set
 # (divergences named in the plan bundle). Class vocabularies fire
 # stage two, within the derivatives-fired set (scope binding).
-CLASS_VOCAB = {
+# Tied names carry their underlying in the name and assign it;
+# candidate names (design rule, theory-sourced) never hard-assign —
+# the table's own content decides among the candidate classes.
+TIED_VOCAB = {
     "IR": (
         "interest rate swap",
         "interest rate cap",
@@ -127,7 +129,6 @@ CLASS_VOCAB = {
         "credit default swap",
         "credit swap",
         "credit derivative",
-        "total return swap",
     ),
     "EQ": (
         "equity swap",
@@ -145,6 +146,58 @@ CLASS_VOCAB = {
         "longevity swap",
         "catastrophe swap",
     ),
+}
+CANDIDATE_VOCAB = {
+    "cross-currency swap": ("FX", "IR"),
+    "cross currency swap": ("FX", "IR"),
+    "cross-currency basis swap": ("FX", "IR"),
+    "cross currency basis swap": ("FX", "IR"),
+    "total return swap": ("EQ", "CR", "IR"),
+    "power reverse dual currency": ("FX", "IR"),
+    "prdc note": ("FX", "IR"),
+    "prdc swap": ("FX", "IR"),
+    "target accrual redemption": ("FX", "IR"),
+    "range accrual": ("FX", "IR"),
+    "cdx swap": ("CR", "IR"),
+    "cds index": ("CR", "IR"),
+    "credit default swap index": ("CR", "IR"),
+    "credit default swap tranche": ("CR", "IR"),
+    "convertible note": ("EQ", "CR", "IR"),
+    "structured note": ("EQ", "CR", "IR"),
+    "hybrid note": ("EQ", "CR", "IR"),
+    "hybrid instrument": ("EQ", "CR", "IR"),
+}
+QUANTO = "quanto"
+CONTENT_SIGNALS = {
+    "IR": (
+        "interest rate",
+        "treasury",
+        "libor",
+        "sofr",
+        "euribor",
+        "yield curve",
+    ),
+    "CP": (
+        "commodity",
+        "crude oil",
+        "natural gas",
+        "electricity",
+        "gold",
+        "silver",
+        "corn",
+        "wheat",
+    ),
+    "CR": ("credit", "reference entity", "reference obligation", "default"),
+    "EQ": (
+        "equity",
+        "common stock",
+        "share price",
+        "stock price",
+        "s&p",
+        "nasdaq",
+        "russell",
+    ),
+    "OTHER": (),
 }
 GENERIC_VOCAB = (
     "swap agreement",
@@ -170,6 +223,7 @@ class DerivativesTagging:
     fx_currencies: tuple[str, ...]
     risk_classes: tuple[str, ...]
     risk_underlyings: tuple[str, ...]
+    candidate_classes: tuple[str, ...]
     generic: bool
 
 
@@ -185,11 +239,9 @@ def _has_signature(text: str) -> bool:
         return True
     if any(v in text for v in GENERIC_VOCAB):
         return True
-    return any(
-        phrase in text
-        for phrases in CLASS_VOCAB.values()
-        for phrase in phrases
-    )
+    if any(p in text for p in CANDIDATE_VOCAB) or QUANTO in text:
+        return True
+    return any(phrase in text for phrases in TIED_VOCAB.values() for phrase in phrases)
 
 
 def tag_text(text: str) -> str:
@@ -339,19 +391,48 @@ def tag_geometry(
         for code, names in CURRENCIES.items()
         if any(name in text for name in names)
     )
-    # Stage two (scope binding): risk classes classify within the
-    # fired set only. A table fired by class-free instrument names
-    # with no class vocabulary is generic: the class stays
-    # unassigned, never forced into one.
+    # Stage two (scope binding + design rule): risk classes classify
+    # within the fired set only. Tied names assign their class;
+    # candidate names are decided by the underlyings the table's own
+    # content names, and stay unassigned where content is silent.
     underlyings: list[str] = []
     classes: list[str] = []
     for code in RISK_CLASS_ORDER:
-        phrases = FX_VOCAB if code == "FX" else CLASS_VOCAB[code]
+        phrases = FX_VOCAB if code == "FX" else TIED_VOCAB[code]
         hits = [p for p in phrases if p in text]
         if hits:
             classes.append(code)
             underlyings.extend(hits)
-    instrument_fired = bool(classes) or any(v in text for v in GENERIC_VOCAB)
+    candidates: list[str] = []
+    for phrase, codes in CANDIDATE_VOCAB.items():
+        if phrase in text:
+            underlyings.append(phrase)
+            for code in codes:
+                if code not in candidates:
+                    candidates.append(code)
+    quanto = QUANTO in text
+    if quanto:
+        underlyings.append(QUANTO)
+        for code in RISK_CLASS_ORDER:
+            if code not in candidates:
+                candidates.append(code)
+    content: set[str] = set()
+    for code, signals in CONTENT_SIGNALS.items():
+        if any(s in text for s in signals):
+            content.add(code)
+    if fx_currencies or any(s in text for s in FX_CONTENT_SIGNALS):
+        content.add("FX")
+    resolved = [c for c in candidates if c in content and c not in classes]
+    classes.extend(resolved)
+    if quanto and resolved and "FX" not in classes:
+        classes.append("FX")
+    unresolved = tuple(
+        c for c in RISK_CLASS_ORDER if c in candidates and c not in classes
+    )
+    classes = [c for c in RISK_CLASS_ORDER if c in classes]
+    instrument_fired = bool(classes) or bool(candidates) or any(
+        v in text for v in GENERIC_VOCAB
+    )
     return DerivativesTagging(
         tags=tuple(tags),
         designation=tuple(t for t in tags if t.startswith("desig-")),
@@ -359,5 +440,6 @@ def tag_geometry(
         fx_currencies=fx_currencies if fx_fired else (),
         risk_classes=tuple(classes),
         risk_underlyings=tuple(underlyings),
+        candidate_classes=unresolved,
         generic=instrument_fired and not classes,
     )
