@@ -144,8 +144,7 @@ def _carries_period_date(texts) -> bool:
     return bool(_YEAR_RE.search(joined))
 
 
-_EQUITY_BOOKEND_RE = re.compile(
-    r"(?:shareholders|stockholders|total|members?) equity")
+_EQUITY_BOOKEND_RE = re.compile(r"(?:shareholders|stockholders|total|members?) equity")
 _BEGINNING_KEY = "beginning"
 _END_KEYS = ("end of", "ending")
 
