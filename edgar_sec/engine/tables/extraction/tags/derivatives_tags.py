@@ -71,6 +71,10 @@ FX_VOCAB = (
     "foreign currency futures",
     "foreign exchange option",
     "foreign currency option",
+    "currency forward",
+    "currency option",
+    "currency futures",
+    "currency contract",
 )
 CURRENCIES = {
     "EUR": ("euro", "euros", "eur"),
@@ -93,6 +97,69 @@ CURRENCIES = {
 }
 
 
+# Instrument vocabulary of record, sourced from the acct-cik
+# derivative regex system and reconciled against the priced set
+# (divergences named in the plan bundle). Class vocabularies fire
+# stage two, within the derivatives-fired set (scope binding).
+CLASS_VOCAB = {
+    "IR": (
+        "interest rate swap",
+        "interest rate cap",
+        "interest rate floor",
+        "interest rate collar",
+        "interest rate swaption",
+        "interest rate forward",
+        "interest rate option",
+        "interest rate lock",
+        "interest rate contract",
+        "interest rate agreement",
+        "interest rate protection agreement",
+        "treasury lock",
+    ),
+    "CP": (
+        "commodity swap",
+        "commodity forward",
+        "commodity futures",
+        "commodity option",
+        "commodity contract",
+    ),
+    "CR": (
+        "credit default swap",
+        "credit swap",
+        "credit derivative",
+        "total return swap",
+    ),
+    "EQ": (
+        "equity swap",
+        "equity forward",
+        "equity option",
+        "equity contract",
+        "equity derivative",
+    ),
+    "OTHER": (
+        "weather derivative",
+        "weather swap",
+        "inflation swap",
+        "inflation derivative",
+        "emission derivative",
+        "longevity swap",
+        "catastrophe swap",
+    ),
+}
+GENERIC_VOCAB = (
+    "swap agreement",
+    "swap contract",
+    "swap arrangement",
+    "derivative contract",
+    "derivative instrument",
+    "derivative agreement",
+    "derivative arrangement",
+    "hedging instrument",
+    "interest exchange contract",
+)
+RISK_CLASS_ORDER = ("IR", "FX", "CP", "CR", "EQ", "OTHER")
+
+
 @dataclass(frozen=True)
 class DerivativesTagging:
     """One geometry's tag assignment under the ASC 815 set."""
@@ -101,16 +168,27 @@ class DerivativesTagging:
     designation: tuple[str, ...]
     fx_fired: bool
     fx_currencies: tuple[str, ...]
+    risk_classes: tuple[str, ...]
+    risk_underlyings: tuple[str, ...]
+    generic: bool
 
 
 def _has_signature(text: str) -> bool:
-    """The DSIG content gate: derivative signature in the text."""
-    return (
+    """Stage one: the derivatives tag's firing vocabulary."""
+    if (
         "derivative" in text
         or "interest rate swap" in text
         or "notional amount" in text
         or "forward contract" in text
         or "futures contract" in text
+    ):
+        return True
+    if any(v in text for v in GENERIC_VOCAB):
+        return True
+    return any(
+        phrase in text
+        for phrases in CLASS_VOCAB.values()
+        for phrase in phrases
     )
 
 
@@ -124,11 +202,21 @@ def tag_geometry(
 ) -> DerivativesTagging | None:
     """Assign the ASC 815 tags over one host geometry, or None.
 
-    None when the geometry carries no derivative signature; the
-    assignment otherwise follows the taxonomy of record, with the
-    host family's claim as the family input.
+    The firing surface is the table's text plus its note-prose
+    context; the host family's claim is the family input.
     """
-    text = tag_text(" ".join((geometry.stub_text, geometry.caption, geometry.leadin)))
+    text = tag_text(
+        " ".join(
+            (
+                geometry.stub_text,
+                geometry.caption,
+                geometry.leadin,
+                geometry.lead,
+                geometry.notehead,
+                geometry.prose_after,
+            )
+        )
+    )
     if not _has_signature(text):
         return None
     fam = host_family or "none"
@@ -251,9 +339,25 @@ def tag_geometry(
         for code, names in CURRENCIES.items()
         if any(name in text for name in names)
     )
+    # Stage two (scope binding): risk classes classify within the
+    # fired set only. A table fired by class-free instrument names
+    # with no class vocabulary is generic: the class stays
+    # unassigned, never forced into one.
+    underlyings: list[str] = []
+    classes: list[str] = []
+    for code in RISK_CLASS_ORDER:
+        phrases = FX_VOCAB if code == "FX" else CLASS_VOCAB[code]
+        hits = [p for p in phrases if p in text]
+        if hits:
+            classes.append(code)
+            underlyings.extend(hits)
+    instrument_fired = bool(classes) or any(v in text for v in GENERIC_VOCAB)
     return DerivativesTagging(
         tags=tuple(tags),
         designation=tuple(t for t in tags if t.startswith("desig-")),
         fx_fired=fx_fired,
         fx_currencies=fx_currencies if fx_fired else (),
+        risk_classes=tuple(classes),
+        risk_underlyings=tuple(underlyings),
+        generic=instrument_fired and not classes,
     )

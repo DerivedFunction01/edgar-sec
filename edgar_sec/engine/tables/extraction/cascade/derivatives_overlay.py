@@ -55,7 +55,9 @@ def derivatives_series(
     for geometry, result in zip(geometries, results, strict=True):
         host = result.claims[0] if result.claims else None
         tagging = tag_geometry(geometry, host)
-        if tagging is None or not tagging.tags:
+        if tagging is None or not (
+            tagging.tags or tagging.risk_classes or tagging.generic
+        ):
             continue
         entries.append(
             DerivativesSeriesEntry(

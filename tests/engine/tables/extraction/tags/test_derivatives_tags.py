@@ -69,6 +69,34 @@ def test_fx_fires_on_vocabulary_and_extracts_currency_values():
     assert tagging.fx_currencies == ("EUR", "JPY")
 
 
+def test_generic_name_fires_with_class_unassigned():
+    tagging = tag_geometry(_geometry("swap agreement notional amounts"), None)
+    assert tagging is not None
+    assert tagging.generic
+    assert tagging.risk_classes == ()
+
+
+def test_risk_class_classifies_within_the_fired_set():
+    tagging = tag_geometry(
+        _geometry("interest rate swap agreements, notional amount"), None
+    )
+    assert tagging is not None
+    assert tagging.risk_classes == ("IR",)
+    assert "interest rate swap" in tagging.risk_underlyings
+    assert not tagging.generic
+
+
+def test_note_prose_context_is_on_the_firing_surface():
+    geometry = GeometryText(
+        caption="other assets",
+        stubs=("prepaid expenses",),
+        leadin="the company uses interest rate swap agreements to hedge",
+    )
+    tagging = tag_geometry(geometry, None)
+    assert tagging is not None
+    assert tagging.risk_classes == ("IR",)
+
+
 def test_fx_presence_alone_never_fires():
     tagging = tag_geometry(
         _geometry(
