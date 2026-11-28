@@ -26,7 +26,7 @@ from edgar_sec.foundation.text.date_patterns import (
     YEAR_TOKEN_RE,
     YEAR_TOKEN_SEARCH_RE,
 )
-from edgar_sec.foundation.text.patterns import FLOAT_SCALE_ALT
+from edgar_sec.foundation.text.patterns import FLOAT_SCALE_ALT, RE_WHITESPACE
 
 LEVEL_RE = re.compile(r"level ([123])\b")
 USEFUL_LIFE_RE = re.compile(r"useful li(?:fe|ves)")
