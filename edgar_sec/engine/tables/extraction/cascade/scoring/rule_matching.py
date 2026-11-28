@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from edgar_sec.engine.tables.extraction.cascade.leadin_segmentation import (
+    SEGMENT_HEADING_MAX_CHARS,
+)
 from edgar_sec.engine.tables.extraction.core.text.normalize import normalize_text
 from edgar_sec.engine.tables.extraction.core.policy import Anchor, LabelRule
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
 
-_HEADING_MAX_CHARS = 90
 _HEADING_TAIL_LINES = 3
 
 
@@ -24,7 +26,9 @@ def heading_text(table: TypedTable) -> str:
         if line.strip()
     ]
     tail = [
-        line for line in lines[-_HEADING_TAIL_LINES:] if len(line) <= _HEADING_MAX_CHARS
+        line
+        for line in lines[-_HEADING_TAIL_LINES:]
+        if len(line) <= SEGMENT_HEADING_MAX_CHARS
     ]
     return " | ".join(tail)
 
