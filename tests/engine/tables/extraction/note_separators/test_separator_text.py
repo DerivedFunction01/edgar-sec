@@ -47,7 +47,11 @@ def test_credit_join_caption_and_stubs():
 
 
 def test_deferred_and_tax_rows_keep_trailing_empties():
-    rows = [["Deferred tax assets", "", ""], ["", "", ""], ["Valuation allowance", "3", ""]]
+    rows = [
+        ["Deferred tax assets", "", ""],
+        ["", "", ""],
+        ["Valuation allowance", "3", ""],
+    ]
     deferred = DeferredTaxSeparatorText.from_rows(rows, caption_stack=["Cap"])
     tax = TaxReconciliationSeparatorText.from_rows(rows)
     assert deferred.rows == [

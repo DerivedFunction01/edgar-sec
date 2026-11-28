@@ -36,9 +36,7 @@ __all__ = [
 ]
 
 
-_CREDIT_FORM = SeparatorTextForm(
-    cell_join="|", row_form=ROW_RAW_LINES, caption="tuple"
-)
+_CREDIT_FORM = SeparatorTextForm(cell_join="|", row_form=ROW_RAW_LINES, caption="tuple")
 
 
 class CreditSeparatorText(SeparatorText):
