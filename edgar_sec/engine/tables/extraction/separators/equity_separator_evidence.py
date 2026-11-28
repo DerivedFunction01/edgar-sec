@@ -251,7 +251,11 @@ def evaluate_equity_separator(
     if text.dated_balance_rows == 0:
         legs.append("core_gate")
     stub_scan, header_scan = _key_scans(spec, text.stub_keys, text.header_keys)
-    if "component_key" not in stub_scan and "component_header" not in header_scan:
+    if (
+        "component_key" not in stub_scan
+        and "component_header" not in header_scan
+        and not _carries_equity_bookends(text.stub_keys)
+    ):
         legs.append("component_gate")
     for key in spec.stub_keys:
         if key in stub_scan.get("stub_key", ()):
