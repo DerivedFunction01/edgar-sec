@@ -267,9 +267,8 @@ def _core_floor_fires(geometry) -> bool:
 
 def _core_band_fires(geometry) -> bool:
     """At most two deep-core terms in the table's own
-    text: the claim's core evidence is present but thin.
-    A geometry with no table text is not evaluable; the
-    band abstains, as the floor does."""
+    text: core evidence present but thin. A geometry with
+    no table text is not evaluable; the band abstains."""
     text = normalize_text(
         " ".join([*geometry.stubs, *geometry.headers, geometry.grid_text])
     )
