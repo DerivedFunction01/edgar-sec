@@ -7,6 +7,7 @@ value-class inside the set, per the form of record.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from edgar_sec.engine.tables.extraction.cascade.geometry.geometry_text import (
@@ -75,10 +76,71 @@ FX_VOCAB = (
     "currency contract",
 )
 FX_CONTENT_SIGNALS = ("foreign currency", "foreign exchange", "exchange rate")
+# The currency descriptor slot is open (owner rule): the enumerated
+# set is evidence, not a boundary. A descriptor (adjective + unit,
+# or an ISO pair) in the derivative-base construction fires FX even
+# for an unenumerated currency — theory-flagged, priced by the probe.
+# Bare unsafe units never fire without their descriptor form.
+UNSAFE_BARE_UNITS = ("dollar", "dollars", "pound", "pounds", "yen", "won", "real")
+UNIT_WORDS = UNSAFE_BARE_UNITS + (
+    "franc",
+    "francs",
+    "kroner",
+    "krona",
+    "krone",
+    "zloty",
+    "rupee",
+    "rupees",
+    "peso",
+    "pesos",
+    "ringgit",
+    "dinar",
+    "dinars",
+    "rial",
+    "rials",
+    "shekel",
+    "shekels",
+    "euro",
+    "euros",
+    "ruble",
+    "rubles",
+)
+_DESCRIPTOR_STOPS = frozenset(
+    ("the", "a", "an", "in", "of", "on", "and", "or", "to", "per", "its", "with")
+)
+_DERIVATIVE_BASES = (
+    "swap",
+    "forward",
+    "futures",
+    "option",
+    "contract",
+    "derivative",
+    "collar",
+    "swaption",
+)
+
+
+def _fx_descriptor_values(text: str) -> tuple[str, ...]:
+    """Currency values beyond the enumerated set: ISO pairs and
+    adjective + unit descriptors, in text order."""
+    values: list[str] = []
+    for m in re.finditer(r"\b([a-z]{3})/([a-z]{3})\b", text):
+        for code in (m.group(1).upper(), m.group(2).upper()):
+            if code not in values:
+                values.append(code)
+    unit_alt = "|".join(UNIT_WORDS)
+    for m in re.finditer(rf"\b([a-z]+)\s+({unit_alt})\b", text):
+        adjective, unit = m.group(1), m.group(2)
+        if adjective in _DESCRIPTOR_STOPS or adjective in UNIT_WORDS:
+            continue
+        phrase = f"{adjective} {unit}"
+        if phrase not in values:
+            values.append(phrase)
+    return tuple(values)
 CURRENCIES = {
     "EUR": ("euro", "euros", "eur"),
     "GBP": ("british pound", "pounds sterling", "pound sterling", "gbp"),
-    "JPY": ("japanese yen", "yen", "jpy"),
+    "JPY": ("japanese yen", "jpy"),
     "CHF": ("swiss franc", "chf"),
     "CAD": ("canadian dollar", "cad"),
     "AUD": ("australian dollar", "aud"),
@@ -386,11 +448,20 @@ def tag_geometry(
     if "embedded derivative" in text or "bifurcat" in text:
         tags.append("boundary-embedded-derivative-bifurcation")
     fx_fired = any(v in text for v in FX_VOCAB)
-    fx_currencies = tuple(
+    enumerated = tuple(
         code
         for code, names in CURRENCIES.items()
         if any(name in text for name in names)
     )
+    _enumerated_names = {n for names in CURRENCIES.values() for n in names}
+    descriptors = tuple(
+        v for v in _fx_descriptor_values(text) if v not in _enumerated_names
+    )
+    if not fx_fired and descriptors and any(b in text for b in _DERIVATIVE_BASES):
+        fx_fired = True
+    fx_currencies = tuple(
+        dict.fromkeys(enumerated + descriptors)
+    ) if fx_fired else ()
     # Stage two (scope binding + design rule): risk classes classify
     # within the fired set only. Tied names assign their class;
     # candidate names are decided by the underlyings the table's own
@@ -400,6 +471,8 @@ def tag_geometry(
     for code in RISK_CLASS_ORDER:
         phrases = FX_VOCAB if code == "FX" else TIED_VOCAB[code]
         hits = [p for p in phrases if p in text]
+        if code == "FX" and fx_fired and not hits:
+            hits = list(descriptors)
         if hits:
             classes.append(code)
             underlyings.extend(hits)

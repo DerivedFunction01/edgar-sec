@@ -86,6 +86,28 @@ def test_risk_class_classifies_within_the_fired_set():
     assert not tagging.generic
 
 
+def test_unenumerated_currency_descriptor_fires_fx():
+    tagging = tag_geometry(
+        _geometry(
+            "norwegian krone options and danish krone forwards, notional",
+            caption="derivative instruments",
+        ),
+        None,
+    )
+    assert tagging is not None
+    assert tagging.fx_fired
+    assert "norwegian krone" in tagging.fx_currencies
+    assert "danish krone" in tagging.fx_currencies
+
+
+def test_bare_unsafe_unit_never_fires():
+    tagging = tag_geometry(
+        _geometry("derivative contracts denominated in yen, notional"), None
+    )
+    assert tagging is not None
+    assert tagging.fx_currencies == ()
+
+
 def test_candidate_name_never_hard_assigns():
     tagging = tag_geometry(
         _geometry("total return swaps, notional amount", caption="derivatives"),
