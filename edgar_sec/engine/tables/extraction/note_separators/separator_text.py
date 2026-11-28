@@ -147,8 +147,7 @@ def mass_count(cells, matches) -> int:
 def column_mass_shares(rows, *, value_of, named_re, year_re):
     """(named, largest foreign) numeric mass shares over
     instrument-named columns (R4): the foreign numerator is the
-    largest single foreign column; unnamed, total, and year
-    columns are excluded from the denominator entirely."""
+    largest single foreign column, not the foreign sum."""
     data_start = next(
         (
             i

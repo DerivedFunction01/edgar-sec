@@ -1,8 +1,6 @@
-"""Witness tests for the shared separator-text home.
-
-Each family's priced form is exercised at the points where the
-forms diverge: joins, row hygiene, caption carriage, and the
-R1-R5 parameter points of the purity/step reads.
+"""Witness tests for the shared separator-text home: each
+family's priced form at its divergence points (joins, row
+hygiene, caption carriage, and the R1-R5 parameter points).
 """
 
 from __future__ import annotations
