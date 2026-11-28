@@ -187,9 +187,7 @@ def scan_tree(root: Path) -> list[ScannerFinding]:
             continue
         relpath = path.relative_to(root).as_posix()
         for lineno, line in enumerate(lines, start=1):
-            matched = sorted(
-                {number for number, literal in pairs if literal in line}
-            )
+            matched = sorted({num for num, lit in pairs if lit in line})
             if not matched:
                 continue
             if all((relpath, number) in accepted for number in matched):
