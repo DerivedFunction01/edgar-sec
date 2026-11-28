@@ -25,10 +25,11 @@ _CORPUS_DIRS = ("seed", "vintage", "sp100")
 
 
 def corpus_dir(corpus: str) -> Path:
-    """A cohort bundle corpus: package data beside the canonical registries."""
-    from edgar_sec.engine.xbrl.discovery.cohort import DISCOVERY_DIR
+    """A cohort bundle corpus: corpus root first, in-repo fallback."""
+    from edgar_sec.engine.xbrl.discovery.cohort import DISCOVERY_DIR, corpus_root
 
-    return DISCOVERY_DIR / corpus
+    external = corpus_root() / corpus
+    return external if external.is_dir() else DISCOVERY_DIR / corpus
 
 
 def _package_taxonomy_dir() -> Path:

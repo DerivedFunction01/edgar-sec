@@ -136,10 +136,15 @@ Fixture discipline is the generic pattern (Code and documentation patterns). Thi
 instance: committed fixtures live under `tests/fixtures/`, sanitized and minimal;
 generated outputs use pytest's `tmp_path` or transient paths, never the repository
 tree. Tracking itself is governed by the Data Tracking tests below (R6/D1, R7):
-consumed-but-regenerable data lives untracked. The cohort bundle corpora under
-`engine/xbrl/discovery/` (seed, vintage, sp100) are the named R6/D1 exemption, not
-the pattern — they stay tracked beside their owning module, with the bundle
-directories wheel-excluded in `pyproject.toml`.
+consumed-but-regenerable data lives untracked. The cohort bundle corpora
+(seed, vintage, sp100) regenerate from the tracked accession lists through
+the tools-plane entry (`edgar_sec.tools.xbrl_discovery.regenerate_corpus`)
+into the corpus root (the `xbrl.corpus_root` setting, `XBRL_CORPUS_ROOT`;
+convention `<artifacts_root>/xbrl/corpus`), and consumers resolve them
+through the paths seam; the bundle directories stay wheel-excluded in
+`pyproject.toml` as belt-and-braces. Tracked data is source input (the
+accession lists and cohort registries), authored data, and the excuse
+residue registered under Data Tracking.
 
 **Determinism**: nondeterministic tests are removed, and flaky tests are
 changed or dropped — never quarantined, skipped, or retried into green. The
@@ -169,11 +174,16 @@ rule gets a per-file ignore with a rationale comment, never a bypass.
 ## Data Tracking & Provenance Hygiene
 
 - **Need-to-track test (R6/D1)**: tracking is decided by need-to-track, not
-  consumption — consumed-but-regenerable data lives untracked. Named corpus
-  exemptions (probe, seed, vintage, and sp100 corpora) stay tracked.
+  consumption — consumed-but-regenerable data lives untracked. No corpus
+  is carved out of the test: the seed, vintage, and sp100 bundle corpora
+  regenerate into the corpus root through the tools-plane entry, and the
+  probe registry's home is the tools plane that consumes it.
 - **Determinism test (R7)**: anything generatable deterministically as the
-  codebase updates is untracked; corpora that fail the determinism test stay
-  tracked.
+  codebase updates is untracked. Regeneration is judged by semantic
+  equality, not byte-identity — a regenerated artifact that differs from
+  its snapshot by normalizer drift is still regenerated, not tracked; what
+  no landed tool can regenerate stays tracked only as excuse residue,
+  registered below with its excuse, bounded size, and home.
 - **Dedupe closure test**: a recognizer/helper family closes only on a fresh
   census reading zero private copies AND its home registered AND its shape
   rule live in the scanner. Diverged copies need priced behavior proof before

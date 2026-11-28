@@ -53,6 +53,10 @@ path = "edgar_sec/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["edgar_sec"]
+# The bundle-directory excludes stay as belt-and-braces: the corpora are
+# untracked and .gitignore-barred, but a corpus regenerated in-tree must
+# still never ship. The registry and expectation excludes are load-bearing
+# — those files stay tracked as source input and excuse residue.
 exclude = [
     "/edgar_sec/tools",
     "/edgar_sec/engine/xbrl/discovery/seed/**",

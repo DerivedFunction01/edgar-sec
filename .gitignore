@@ -417,6 +417,14 @@ tests/fixtures/catalog/cohort_observations_malformed.parquet
 tests/fixtures/catalog/cohort_observations.json.sha256
 tests/fixtures/catalog/cohort_observations_plan_fixture.sha256
 tests/fixtures/catalog/s1_plan/**
+# The four catalog fixtures below are authored in
+# tests/support/catalog_fixtures.py and materialized at test time;
+# ignored here as belt-and-braces so a stray in-tree copy never
+# re-enters tracking.
+tests/fixtures/catalog/cik_sample.csv
+tests/fixtures/catalog/expected_company_profiles.csv
+tests/fixtures/catalog/expected_filing_targets.csv
+tests/fixtures/catalog/sample_submission_metadata.parquet
 !tests/fixtures/client/
 !tests/fixtures/client/**
 !tests/fixtures/company_family/
@@ -463,15 +471,18 @@ tests/fixtures/**/__pycache__/
 # re-baseline); tests/conftest.py seeds them on demand in a fresh clone.
 edgar_sec/engine/xbrl/taxonomy/archive/**
 # edgar_sec/engine/xbrl/discovery/<stem>/ holds the cohort bundle corpora:
-# production-consumed reference data beside the canonical registries, a
-# fresh clone needs them for the review pipeline and its replays. They are
-# excluded from the wheel in pyproject.toml, not from the repository.
-!edgar_sec/engine/xbrl/discovery/seed/
-!edgar_sec/engine/xbrl/discovery/seed/**
-!edgar_sec/engine/xbrl/discovery/vintage/
-!edgar_sec/engine/xbrl/discovery/vintage/**
-!edgar_sec/engine/xbrl/discovery/sp100/
-!edgar_sec/engine/xbrl/discovery/sp100/**
+# regenerable from the tracked accession lists by the tools-plane entry
+# (edgar_sec.tools.xbrl_discovery.regenerate_corpus) into the corpus root
+# (xbrl.corpus_root / XBRL_CORPUS_ROOT, convention
+# <artifacts_root>/xbrl/corpus), so untracked and never re-tracked; the
+# bundle directories stay wheel-excluded in pyproject.toml as
+# belt-and-braces.
+edgar_sec/engine/xbrl/discovery/seed/
+edgar_sec/engine/xbrl/discovery/seed/**
+edgar_sec/engine/xbrl/discovery/vintage/
+edgar_sec/engine/xbrl/discovery/vintage/**
+edgar_sec/engine/xbrl/discovery/sp100/
+edgar_sec/engine/xbrl/discovery/sp100/**
 # edgar_sec/pipelines/xbrl_review/fixtures/probe/ held the probe cohort
 # bundle corpus; retired: regenerable from the tools path,
 # never re-tracked.
