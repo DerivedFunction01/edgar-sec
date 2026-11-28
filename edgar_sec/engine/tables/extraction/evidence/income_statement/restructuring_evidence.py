@@ -271,7 +271,8 @@ def _spec_index(spec: RestructuringEvidenceSpec) -> TermIndex:
     for name, terms in spec.move_types:
         entries += [TermEntry(term, "move", value=name) for term in terms]
     entries += [
-        TermEntry(term, "move", value=name) for term, name in spec.extra_move_terms
+        TermEntry(term, "move_extra", value=name)
+        for term, name in spec.extra_move_terms
     ]
     entries += [TermEntry(term, "loan") for term in spec.loan_terms]
     entries += [TermEntry(term, "subject") for term in spec.subject_terms]
@@ -510,7 +511,9 @@ def _movement_types(
     index = _spec_index(spec)
     types = set()
     for ln in lines_l:
-        types |= set(index.scan(ln).get("move", frozenset()))
+        hits = index.scan(ln)
+        types |= set(hits.get("move", frozenset()))
+        types |= set(hits.get("move_extra", frozenset()))
     costs_row = any(
         "costs_row" in (hits := index.scan(ln)) and "costs_excl" not in hits
         for index_i, ln in enumerate(lines_l)
