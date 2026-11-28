@@ -89,10 +89,8 @@ def _column_walk(table: TypedTable, params: SeatTestSpec) -> int:
 def _walk_span(table, params, labels, begin_row, end_row) -> int:
     """The single-span walk over one beginning/ending pair.
 
-    The ending cross-check binds only where the span's own
-    beginning row presents the total relation (component
-    columns plus a total column); period columns reconcile
-    per column and carry no such relation."""
+    The ending cross-check binds only where the beginning
+    row itself presents the total relation."""
     movements = [
         index
         for index in range(begin_row + 1, end_row)
