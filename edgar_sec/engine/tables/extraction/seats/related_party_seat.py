@@ -46,9 +46,7 @@ MAX_DATA_ROWS = 48
 MAX_STUBS = 20
 
 # Single-pass evidence matching: one compiled matcher per
-# channel text, a single scan reporting every evidence
-# class the channel carries, the legs reading the hit
-# sets. Every index key is the verbatim priced string,
+# channel text; index keys are the verbatim priced strings,
 # so admissions are preserved by construction.
 _HEADING_INDEX = TermIndex(
     [TermEntry(phrase, "heading") for phrase in HEADING_PHRASES]
