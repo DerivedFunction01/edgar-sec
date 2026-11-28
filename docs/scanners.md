@@ -51,6 +51,12 @@ private copy wherever it appears, not only a duplicated name.
   `var/config/denylist.txt` when present. A finding names the path and line only — the
   literal and the line's content are never printed. Exemptions: the denylist file
   itself and the scanner mirror tests. With no list provisioned, reports nothing.
+  A companion file `denylist-acceptances` beside the list suppresses accepted
+  findings: its first line is the list's sha256 and each later line names a
+  (repo-relative path, list line number) pair. It binds only on an exact sha
+  match — mismatch, absence, or malformed content leaves every finding an
+  error. A suppressed finding is reported as a notice naming its (path, list
+  line) pair, so an acceptance is visible in every scan log.
 - `regex-alternations`: Bans hand-crafted 3+ branch alternation literals, so `foundation.regex.builder` is used.
 - `sha256-validation`: Bans duplicate SHA-256 string validation (regex, length/all, or letters in a set) outside `foundation.hashing.is_sha256_hex_digest`; SQL validation is not scanned.
 - `legacy-shims`: Bans backward-compatibility aliases and transitional shims (enforces the no-shims rule).
