@@ -123,9 +123,7 @@ def test_warranty_empty_grid_splits_to_one_empty_line() -> None:
 
 
 def test_restructuring_carries_the_note_title() -> None:
-    seat = SeatText(
-        form=RESTRUCTURING_FORM, rows=(("a", "b"),), note_title="Note T"
-    )
+    seat = SeatText(form=RESTRUCTURING_FORM, rows=(("a", "b"),), note_title="Note T")
     assert seat.lines == ("a | b",)
     assert seat.note_title == "Note T"
 

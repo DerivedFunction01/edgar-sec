@@ -69,9 +69,7 @@ class StockCompText:
     @classmethod
     def from_table(cls, table: TypedTable) -> StockCompText:
         """Seat text from a typed table: normalized grid + lead."""
-        seat = seat_text.SeatText.from_table(
-            table, form=seat_text.STOCK_COMP_FORM
-        )
+        seat = seat_text.SeatText.from_table(table, form=seat_text.STOCK_COMP_FORM)
         return cls(rows=seat.rows, lead=seat.lead)
 
 

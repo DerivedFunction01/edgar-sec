@@ -52,9 +52,7 @@ class RestructuringText:
     @classmethod
     def from_table(cls, table: TypedTable) -> RestructuringText:
         """Gate text from a typed table, on the priced surface."""
-        seat = seat_text.SeatText.from_table(
-            table, form=seat_text.RESTRUCTURING_FORM
-        )
+        seat = seat_text.SeatText.from_table(table, form=seat_text.RESTRUCTURING_FORM)
         return cls(
             caption=seat.caption_text,
             note_title=seat.note_title,

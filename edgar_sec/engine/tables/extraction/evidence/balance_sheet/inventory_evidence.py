@@ -32,9 +32,7 @@ class InventoryText:
     @classmethod
     def from_table(cls, table: TypedTable) -> InventoryText:
         """Seat text from a typed table: first cells, lowered."""
-        seat = seat_text.SeatText.from_table(
-            table, form=seat_text.INVENTORY_FORM
-        )
+        seat = seat_text.SeatText.from_table(table, form=seat_text.INVENTORY_FORM)
         return cls(stubs=seat.stubs)
 
 

@@ -415,9 +415,7 @@ class SeatText:
         or the capped join split back into lines."""
         if not self.form.line_split:
             join = self.form.cell_join
-            return tuple(
-                join.join(self._fmt(c) for c in row) for row in self._raw_rows
-            )
+            return tuple(join.join(self._fmt(c) for c in row) for row in self._raw_rows)
         if not self._raw_rows and self.form.grid_cap is None:
             return ()
         text = self.grid_text
@@ -429,9 +427,7 @@ class SeatText:
     def flat_text(self) -> str:
         """The flattened grid: non-empty cells, normalized as one text."""
         return normalize_text(
-            " ".join(
-                cell for row in self._raw_rows for cell in row if cell.strip()
-            )
+            " ".join(cell for row in self._raw_rows for cell in row if cell.strip())
         )
 
     # -- derived surfaces -------------------------------------------------
@@ -446,9 +442,7 @@ class SeatText:
         """The stub labels under the form's stub form."""
         form = self.form.stub_form
         if form == STUB_STRIP_LOWER:
-            return tuple(
-                (row[0] if row else "").strip().lower() for row in self._rows
-            )
+            return tuple((row[0] if row else "").strip().lower() for row in self._rows)
         if form == STUB_CREDIT:
             return tuple(
                 stub_label(row[0])
@@ -589,9 +583,7 @@ class SeatText:
         if not self._note:
             return ""
         return normalize_text(
-            " ".join(
-                part for part in (self._note.label, self._note.title) if part
-            )
+            " ".join(part for part in (self._note.label, self._note.title) if part)
         )
 
     @property
@@ -656,9 +648,7 @@ INVENTORY_FORM = SeatTextForm(
     empty_rows=EMPTY_KEEP,
     stub_form=STUB_STRIP_LOWER,
 )
-ARO_FORM = SeatTextForm(
-    assembly=ASSEMBLY_LINE, normalizer=NORM_STR, caption=CAP_STACK
-)
+ARO_FORM = SeatTextForm(assembly=ASSEMBLY_LINE, normalizer=NORM_STR, caption=CAP_STACK)
 CREDIT_FORM = SeatTextForm(
     assembly=ASSEMBLY_LINE,
     normalizer=NORM_RAW,
