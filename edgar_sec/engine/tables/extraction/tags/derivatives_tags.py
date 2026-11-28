@@ -128,9 +128,7 @@ def tag_geometry(
     assignment otherwise follows the taxonomy of record, with the
     host family's claim as the family input.
     """
-    text = tag_text(
-        " ".join((geometry.stub_text, geometry.caption, geometry.leadin))
-    )
+    text = tag_text(" ".join((geometry.stub_text, geometry.caption, geometry.leadin)))
     if not _has_signature(text):
         return None
     fam = host_family or "none"
