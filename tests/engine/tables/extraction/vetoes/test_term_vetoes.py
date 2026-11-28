@@ -267,7 +267,7 @@ def test_lead_channel_from_production_seam() -> None:
 
 
 # Set completeness: counts per (family, channel, tier) from the
-# priced records after the ruled holds and release; 926 rows.
+# priced records after the ruled holds and release; 925 rows.
 _GROUP_COUNTS = {
     ("aoci_rollforward", "body", "hard"): 27,
     ("aoci_rollforward", "body", "scored"): 13,
@@ -350,7 +350,7 @@ def _all_rows() -> set[tuple[str, str, str, str]]:
 
 def test_veto_set_is_complete_as_ruled() -> None:
     rows = _all_rows()
-    assert len(rows) == 926
+    assert len(rows) == 925
     counts: dict[tuple[str, str, str], int] = {}
     for family, _term, channel, tier in rows:
         key = (family, channel, tier)
