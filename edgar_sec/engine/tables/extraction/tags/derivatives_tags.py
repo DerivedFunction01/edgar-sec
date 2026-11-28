@@ -74,6 +74,10 @@ FX_VOCAB = (
     "currency option",
     "currency futures",
     "currency contract",
+    # acct-cik fx_regex strict exchange compounds; bare "exchange"
+    # stays fenced out of FX — the interest case belongs to IR.
+    "currency exchange agreement",
+    "foreign currency exchange swap",
 )
 FX_CONTENT_SIGNALS = ("foreign currency", "foreign exchange", "exchange rate")
 # The currency descriptor slot is open (owner rule): the enumerated
@@ -179,6 +183,11 @@ TIED_VOCAB = {
         "interest rate agreement",
         "interest rate protection agreement",
         "treasury lock",
+        # acct-cik ir_regex: "interest(?:[ -]rate)?[- ]exchange" is an
+        # IR term in its own right; the suffixed forms (contract,
+        # agreement) fire through the base form as substring.
+        "interest exchange",
+        "interest rate exchange",
     ),
     "CP": (
         "commodity swap",
@@ -312,7 +321,6 @@ GENERIC_VOCAB = (
     "derivative agreement",
     "derivative arrangement",
     "hedging instrument",
-    "interest exchange contract",
 )
 RISK_CLASS_ORDER = ("IR", "FX", "CP", "CR", "EQ", "OTHER", "CRYPTO")
 
