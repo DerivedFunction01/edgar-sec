@@ -21,7 +21,8 @@ from edgar_sec.engine.tables.extraction.specs.families.derivatives_evidence_spec
     DerivativesEvidenceSpec,
 )
 from edgar_sec.engine.tables.extraction.form_specs.form_test_types import FormTestSpec
-from edgar_sec.engine.tables.extraction.core.typed_rows import RowKind, TypedTable
+from edgar_sec.engine.tables.extraction.core.text import seat_text
+from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
 from edgar_sec.foundation.text.date_patterns import MONTH_WORD_RE, YEAR_TOKEN_SEARCH_RE
 
 
@@ -125,17 +126,18 @@ class DerivativesText:
     @classmethod
     def from_geometry(cls, geometry) -> DerivativesText:
         """Gate text from a competition GeometryText (duck-typed)."""
-        stubs = tuple(normalize_text(stub) for stub in geometry.stubs)
+        seat = seat_text.SeatText.from_geometry(
+            geometry, form=seat_text.DERIVATIVES_FORM
+        )
+        caption, notehead, lead_title, leadin = seat.framing
         return cls(
-            caption=normalize_text(geometry.caption),
-            notehead=normalize_text(geometry.notehead),
-            lead_title=normalize_text(geometry.lead_title),
-            leadin=normalize_text(geometry.leadin),
-            stubs=stubs,
-            headers=tuple(
-                normalize_text(cell) for cell in getattr(geometry, "headers", ())
-            ),
-            grid=stubs,
+            caption=caption,
+            notehead=notehead,
+            lead_title=lead_title,
+            leadin=leadin,
+            stubs=seat.stubs,
+            headers=seat.headers,
+            grid=seat.grid,
         )
 
     @classmethod
@@ -146,30 +148,18 @@ class DerivativesText:
         )
 
         geometry = geometry_text_from_table(table, evaluate_stage=False)
-        context = table.context
-        consumed = table.caption.consumed_rows
-        first_data = next(
-            (i for i, row in enumerate(table.rows) if row.kind is RowKind.DATA),
-            len(table.rows),
+        seat = seat_text.SeatText.from_table_geometry(
+            table, geometry, form=seat_text.DERIVATIVES_FORM
         )
-        zone = max(consumed + table.header_rows, consumed + first_data)
-        headers = tuple(
-            normalize_text(cell)
-            for row in context.rows[:zone]
-            for cell in row
-            if cell.strip()
-        )
-        grid = tuple(
-            normalize_text(cell) for row in context.rows for cell in row if cell.strip()
-        )
+        caption, notehead, lead_title, leadin = seat.framing
         return cls(
-            caption=normalize_text(geometry.caption),
-            notehead=normalize_text(geometry.notehead),
-            lead_title=normalize_text(geometry.lead_title),
-            leadin=normalize_text(geometry.leadin),
-            stubs=tuple(normalize_text(stub) for stub in geometry.stubs),
-            headers=headers,
-            grid=grid,
+            caption=caption,
+            notehead=notehead,
+            lead_title=lead_title,
+            leadin=leadin,
+            stubs=seat.stubs,
+            headers=seat.headers,
+            grid=seat.grid,
         )
 
 

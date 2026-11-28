@@ -14,6 +14,7 @@ from edgar_sec.engine.tables.extraction.form_specs.eps_refusal_specs import (
 )
 from edgar_sec.engine.tables.extraction.form_specs.form_test_types import FormTestSpec
 from edgar_sec.engine.tables.extraction.core.text.normalize import normalize_text
+from edgar_sec.engine.tables.extraction.core.text import seat_text
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
 
 _EPS_TOKEN = re.compile(r"\beps\b")
@@ -36,36 +37,16 @@ class EpsRefusalText:
     @classmethod
     def from_table(cls, table: TypedTable, tail_chars: int) -> EpsRefusalText:
         """Refusal surfaces from a typed table's context."""
-        context = table.context
-        note = context.note
-        note_text = (
-            normalize_text(" ".join(part for part in (note.label, note.title) if part))
-            if note
-            else ""
-        )
-        caption_text = normalize_text(" ".join(context.caption_stack))
-        labels = []
-        row_texts = []
-        for row in context.rows:
-            label = ""
-            texts = []
-            for cell in row:
-                folded = normalize_text(str(cell))
-                if folded:
-                    if not label:
-                        label = folded
-                    texts.append(folded)
-            labels.append(label)
-            row_texts.append(" ".join(texts))
-        prose = context.prose_before or ""
+        form = seat_text.EPS_REFUSAL_FORM.with_prose_cap(tail_chars)
+        seat = seat_text.SeatText.from_table(table, form=form)
         return cls(
-            prose_tail=normalize_text(prose[-tail_chars:]),
-            caption_text=caption_text,
-            note_text=note_text,
-            note_present=bool(note_text),
-            caption_present=bool(caption_text),
-            row_labels=tuple(labels),
-            row_texts=tuple(row_texts),
+            prose_tail=seat.prose,
+            caption_text=seat.caption_text,
+            note_text=seat.note_text,
+            note_present=bool(seat.note_text),
+            caption_present=bool(seat.caption_text),
+            row_labels=seat.row_labels,
+            row_texts=seat.row_texts,
         )
 
 

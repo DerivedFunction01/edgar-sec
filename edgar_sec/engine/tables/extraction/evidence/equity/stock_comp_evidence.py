@@ -16,6 +16,7 @@ from edgar_sec.engine.tables.extraction.specs.families.stock_comp_specs import (
     STOCK_COMP_EVIDENCE_SPECS_BY_TEST_ID,
     StockCompEvidenceSpec,
 )
+from edgar_sec.engine.tables.extraction.core.text import seat_text
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
 from edgar_sec.engine.tables.numeric_cells import is_strict_numeric_cell
 from edgar_sec.foundation.regex.builder import build_alternation
@@ -56,19 +57,6 @@ def _is_range(cell: str) -> bool:
     return bool(_RANGE2.search(c) or _OPEN_RANGE.search(c))
 
 
-def _normalize_rows(rows) -> tuple[tuple[str, ...], ...]:
-    """The pricing grid shape: stripped cells, trailing
-    empties popped, all-empty rows dropped."""
-    out = []
-    for row in rows:
-        cells = [c.strip() for c in row]
-        while cells and cells[-1] == "":
-            cells.pop()
-        if any(cells):
-            out.append(tuple(cells))
-    return tuple(out)
-
-
 @dataclass(frozen=True, slots=True)
 class StockCompText:
     """One geometry's seat text: normalized grid rows and
@@ -81,10 +69,10 @@ class StockCompText:
     @classmethod
     def from_table(cls, table: TypedTable) -> StockCompText:
         """Seat text from a typed table: normalized grid + lead."""
-        return cls(
-            rows=_normalize_rows(table.context.rows),
-            lead=table.context.prose_before,
+        seat = seat_text.SeatText.from_table(
+            table, form=seat_text.STOCK_COMP_FORM
         )
+        return cls(rows=seat.rows, lead=seat.lead)
 
 
 @dataclass(frozen=True, slots=True)

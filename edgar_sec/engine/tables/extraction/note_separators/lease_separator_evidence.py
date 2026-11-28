@@ -10,9 +10,9 @@ import re
 from dataclasses import dataclass
 
 from edgar_sec.engine.tables.extraction.core.term_index import TermEntry, TermIndex
+from edgar_sec.engine.tables.extraction.core.text.seat_text import norml
 from edgar_sec.engine.tables.extraction.evidence.form.core_form_evidence import (
     failing_core_form_outcome as fired_separator_outcome,
-    norml,
 )
 from edgar_sec.engine.tables.extraction.core.typed_rows import TOTAL_ROW_RE
 from edgar_sec.engine.tables.numeric_cells import (

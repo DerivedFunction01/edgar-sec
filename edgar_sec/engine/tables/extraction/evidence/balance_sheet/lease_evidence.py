@@ -14,13 +14,13 @@ from edgar_sec.engine.tables.extraction.specs.families.lease_specs import (
     LEASE_EVIDENCE_SPECS_BY_TEST_ID,
     LeaseEvidenceSpec,
 )
+from edgar_sec.engine.tables.extraction.core.text import seat_text
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
-from edgar_sec.foundation.text.date_patterns import YEAR_TOKEN_SEARCH_RE
 
 
 def _year_labels(text: str) -> int:
     """Distinct year tokens, full-range: the label count."""
-    return len(set(YEAR_TOKEN_SEARCH_RE.findall(text)))
+    return seat_text.distinct_year_count(text)
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,17 +36,17 @@ class LeaseText:
     @property
     def stub_low(self) -> tuple[str, ...]:
         """Every row's first cell, lowercased."""
-        return tuple((row[0] if row else "").lower() for row in self.rows)
+        return seat_text.stub_low(self.rows)
 
     @property
     def stub_text(self) -> str:
         """Every stub label as one text: the priced surface."""
-        return " ".join(self.stub_low)
+        return seat_text.stub_text(self.rows)
 
     @property
     def header_text(self) -> str:
         """The first row joined, lowercased."""
-        return " ".join(self.rows[0]).lower() if self.rows else ""
+        return seat_text.header_text(self.rows)
 
     @property
     def year_labels(self) -> int:
@@ -56,19 +56,8 @@ class LeaseText:
     @classmethod
     def from_table(cls, table: TypedTable) -> LeaseText:
         """Seat text from a typed table's context."""
-        rows = []
-        for row in table.context.rows:
-            cells = [str(cell).strip() for cell in row]
-            while cells and cells[-1] == "":
-                cells.pop()
-            if any(cells):
-                rows.append(tuple(cells))
-        context = table.context
-        return cls(
-            rows=tuple(rows),
-            caption=" ".join(context.caption_stack).lower(),
-            lead=(context.prose_before or "").lower(),
-        )
+        seat = seat_text.SeatText.from_table(table, form=seat_text.LEASE_FORM)
+        return cls(rows=seat.rows, caption=seat.caption_text, lead=seat.lead)
 
 
 @dataclass(frozen=True, slots=True)

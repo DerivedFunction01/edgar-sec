@@ -21,6 +21,7 @@ from edgar_sec.engine.tables.extraction.core.text.period_keys import (
     stub_date_key,
     year_month_keys,
 )
+from edgar_sec.engine.tables.extraction.core.text import seat_text
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
 from edgar_sec.foundation.text.date_patterns import STRICT_MONTH_PATTERN
 
@@ -32,11 +33,6 @@ _RE_ACLTOK = re.compile(r"(?<![a-z])acl(?![a-z])")
 _RE_ALLLTOK = re.compile(r"(?<![a-z])alll(?![a-z])")
 _RE_ALL_STUB = re.compile(r"^all\s+(balance|at)\b")
 _RE_SEP = re.compile(r"[|\n]+")
-
-
-def _stub_text(cell: str) -> str:
-    """One stub cell normalized: lowered, collapsed, edge-stripped."""
-    return " ".join(str(cell).lower().split()).strip(" ,")
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,22 +47,12 @@ class CreditLossesText:
     @classmethod
     def from_table(cls, table: TypedTable) -> CreditLossesText:
         """Seat text from a typed table: caption, grid, prose_before."""
-        context = table.context
-        caption = " ".join(context.caption_stack)
-        grid = "\n".join("|".join(row) for row in context.rows)
-        stubs = tuple(
-            _stub_text(row[0]) for row in context.rows if row and str(row[0]).strip()
-        )
-        head_line = ""
-        for row in context.rows:
-            if any(str(cell).strip() for cell in row):
-                head_line = " | ".join(str(cell) for cell in row).lower()
-                break
+        seat = seat_text.SeatText.from_table(table, form=seat_text.CREDIT_FORM)
         return cls(
-            drawn=(caption + " \n " + grid).lower(),
-            prose=(context.prose_before or "").lower(),
-            stubs=stubs,
-            head_line=head_line,
+            drawn=seat.drawn,
+            prose=seat.prose,
+            stubs=seat.stubs,
+            head_line=seat.head_line,
         )
 
 

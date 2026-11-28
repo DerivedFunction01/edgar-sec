@@ -15,6 +15,7 @@ from edgar_sec.engine.tables.extraction.specs.families.ppe_specs import (
     PPE_EVIDENCE_SPECS_BY_TEST_ID,
     PpeEvidenceSpec,
 )
+from edgar_sec.engine.tables.extraction.core.text import seat_text
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
 from edgar_sec.foundation.text.date_patterns import (
     YEAR_TOKEN_PATTERN,
@@ -69,37 +70,28 @@ class PpeText:
     @property
     def stub_low(self) -> tuple[str, ...]:
         """Every row's first cell, lowercased."""
-        return tuple((row[0] if row else "").lower() for row in self.rows)
+        return seat_text.stub_low(self.rows)
 
     @property
     def stub_text(self) -> str:
         """Every stub label as one text: the priced surface."""
-        return " ".join(self.stub_low)
+        return seat_text.stub_text(self.rows)
 
     @property
     def all_text(self) -> str:
         """Every cell of every row as one lowercased text."""
-        return " ".join(" ".join(row) for row in self.rows).lower()
+        return seat_text.all_text(self.rows)
 
     @property
     def header_text(self) -> str:
         """The first row joined, lowercased."""
-        return " ".join(self.rows[0]).lower() if self.rows else ""
+        return seat_text.header_text(self.rows)
 
     @classmethod
     def from_table(cls, table: TypedTable) -> PpeText:
         """Seat text from a typed table's context."""
-        rows = []
-        for row in table.context.rows:
-            cells = [str(cell).strip() for cell in row]
-            while cells and cells[-1] == "":
-                cells.pop()
-            if any(cells):
-                rows.append(tuple(cells))
-        return cls(
-            rows=tuple(rows),
-            lead=(table.context.prose_before or "").lower(),
-        )
+        seat = seat_text.SeatText.from_table(table, form=seat_text.PPE_FORM)
+        return cls(rows=seat.rows, lead=seat.lead)
 
 
 def _bookend_r2(text: PpeText, spec: PpeEvidenceSpec) -> bool:

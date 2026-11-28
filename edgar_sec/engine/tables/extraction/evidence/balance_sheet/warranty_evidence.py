@@ -28,6 +28,7 @@ from edgar_sec.engine.tables.extraction.specs.families.warranty_specs import (
     WARRANTY_EVIDENCE_SPECS_BY_TEST_ID,
     WarrantyEvidenceSpec,
 )
+from edgar_sec.engine.tables.extraction.core.text import seat_text
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
 from edgar_sec.foundation.text.date_patterns import (
     MONTH_NAME_WORD_RE,
@@ -35,10 +36,6 @@ from edgar_sec.foundation.text.date_patterns import (
     STRICT_MONTH_PATTERN,
     YEAR_TOKEN_PATTERN,
 )
-
-# The priced surface is the measurement packet's: prose and grid
-# text each capped at 6000 chars, as the collect's packet() caps.
-_TEXT_CAP = 6000
 
 _SEC_DATE_RE = re.compile(
     rf"^(?:(?:{STRICT_MONTH_PATTERN}) \d{{1,2}}, (?:{YEAR_TOKEN_PATTERN})"
@@ -58,15 +55,12 @@ class WarrantyText:
     @classmethod
     def from_table(cls, table: TypedTable) -> WarrantyText:
         """Gate text from a typed table, on the priced surface."""
-        context = table.context
-        table_text = "\n".join(
-            " | ".join(str(cell) for cell in row) for row in context.rows
-        )
+        seat = seat_text.SeatText.from_table(table, form=seat_text.WARRANTY_FORM)
         return cls(
-            caption=" ".join(context.caption_stack),
-            prose=(context.prose_before or "")[-_TEXT_CAP:],
-            lines=tuple(table_text[:_TEXT_CAP].split("\n")),
-            filing_year=context.filing_year,
+            caption=seat.caption_text,
+            prose=seat.prose,
+            lines=seat.lines,
+            filing_year=seat.filing_year,
         )
 
 

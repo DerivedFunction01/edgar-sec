@@ -14,6 +14,7 @@ from edgar_sec.foundation.regex.builder import build_alternation
 from edgar_sec.foundation.text.date_patterns import YEAR_TOKEN_RE, YEAR_TOKEN_SEARCH_RE
 
 from edgar_sec.engine.tables.extraction.core.term_index import TermEntry, TermIndex
+from edgar_sec.engine.tables.extraction.core.text import seat_text
 from edgar_sec.engine.tables.extraction.core.text.normalize import normalize_text
 from edgar_sec.engine.tables.extraction.core.typed_rows import TOTAL_ROW_RE, TypedTable
 from edgar_sec.engine.tables.extraction.core.validation import values_close
@@ -21,7 +22,6 @@ from edgar_sec.engine.tables.extraction.core.validation import values_close
 DEBT_TEST_ID = "debt_maturity_j1_admission"
 JOINT_TEST_ID = "commitments_joint_admission"
 
-_PROSE_TAIL = 700
 _D1_SUBJECT_A = re.compile(
     r"(matur|principal (payments|amounts|repayments)|"
     r"repayments of (debt|principal)|amounts? due)"
@@ -101,24 +101,27 @@ class AdmissionOutcome:
     recon: bool | None = None
 
 
+def _seat(table: TypedTable) -> seat_text.SeatText:
+    """The table's seat text under the admission form row."""
+    return seat_text.SeatText.from_table(table, form=seat_text.ADMISSION_FORM)
+
+
 def _prose_tail(table: TypedTable) -> str:
-    return normalize_text((table.context.prose_before or "")[-_PROSE_TAIL:])
+    return _seat(table).prose
 
 
 def _heading_text(table: TypedTable) -> str:
-    caption = " ".join(table.context.caption_stack)
-    return normalize_text(f"{caption} {_prose_tail(table)}")
+    seat = _seat(table)
+    return normalize_text(f"{seat.caption_text} {seat.prose}")
 
 
 def _grid_text(table: TypedTable) -> str:
-    return normalize_text(
-        " ".join(cell for row in table.context.rows for cell in row if cell.strip())
-    )
+    return _seat(table).flat_text
 
 
-def _ladder(grid: str) -> bool:
+def _ladder(grid: str, year_tokens: frozenset) -> bool:
     """The priced ladder leg: years, thereafter form, or buckets."""
-    years = sorted({int(m.group(0)) for m in YEAR_TOKEN_SEARCH_RE.finditer(grid)})
+    years = sorted({int(token) for token in year_tokens})
     consec = 0
     if years:
         run = 1
@@ -228,7 +231,7 @@ def evaluate_debt_admission(table: TypedTable) -> AdmissionOutcome:
     prose = _prose_tail(table)
     grid = _grid_text(table)
     subject = bool(_D1_SUBJECT_A.search(prose)) and bool(_D1_SUBJECT_B.search(prose))
-    ladder = _ladder(grid)
+    ladder = _ladder(grid, _seat(table).year_tokens())
     passed = subject and ladder
     recon = ladder_reconciles(table) if ladder else False
     legs = f"subject={subject} ladder={ladder} recon={recon}"

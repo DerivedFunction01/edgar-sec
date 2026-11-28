@@ -24,6 +24,7 @@ from edgar_sec.engine.tables.extraction.specs.families.restructuring_evidence_sp
     RESTRUCTURING_EVIDENCE_SPECS_BY_TEST_ID,
     RestructuringEvidenceSpec,
 )
+from edgar_sec.engine.tables.extraction.core.text import seat_text
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
 from edgar_sec.foundation.regex.builder import build_alternation
 from edgar_sec.foundation.text.date_patterns import (
@@ -32,11 +33,6 @@ from edgar_sec.foundation.text.date_patterns import (
     PERIOD_ENDED_PAT,
     YEAR_TOKEN_PATTERN,
 )
-
-# The priced surface is the measurement packet's: prose and grid
-# text each capped at 6000 chars, as the collect's packet() caps.
-_TEXT_CAP = 6000
-
 
 # Heading boundaries in the prose surface: a numbered note
 # heading or an all-caps statement title line.
@@ -56,15 +52,14 @@ class RestructuringText:
     @classmethod
     def from_table(cls, table: TypedTable) -> RestructuringText:
         """Gate text from a typed table, on the priced surface."""
-        context = table.context
-        table_text = "\n".join(
-            " | ".join(str(cell) for cell in row) for row in context.rows
+        seat = seat_text.SeatText.from_table(
+            table, form=seat_text.RESTRUCTURING_FORM
         )
         return cls(
-            caption=" ".join(context.caption_stack),
-            note_title=(getattr(context.note, "title", "") or ""),
-            prose=(context.prose_before or "")[-_TEXT_CAP:],
-            lines=tuple(table_text[:_TEXT_CAP].split("\n")),
+            caption=seat.caption_text,
+            note_title=seat.note_title,
+            prose=seat.prose,
+            lines=seat.lines,
         )
 
 

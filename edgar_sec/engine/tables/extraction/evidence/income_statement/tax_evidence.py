@@ -17,6 +17,7 @@ from edgar_sec.engine.tables.extraction.specs.families.tax_evidence_specs import
     TAX_EVIDENCE_SPECS_BY_TEST_ID,
     TaxEvidenceSpec,
 )
+from edgar_sec.engine.tables.extraction.core.text import seat_text
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
 from edgar_sec.foundation.text.patterns import RE_NON_ALNUM
 
@@ -31,11 +32,8 @@ class TaxText:
     @classmethod
     def from_table(cls, table: TypedTable) -> TaxText:
         """Derive the seat text from the typed table's own surfaces."""
-        stubs = " ".join(row.label for row in table.rows if row.label)
-        return cls(
-            stub_text=normalize_text(stubs),
-            lead_text=normalize_text(table.context.prose_before or ""),
-        )
+        seat = seat_text.SeatText.from_table(table, form=seat_text.TAX_FORM)
+        return cls(stub_text=seat.stub_text, lead_text=seat.lead)
 
 
 @dataclass(frozen=True, slots=True)

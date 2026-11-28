@@ -19,6 +19,7 @@ from edgar_sec.engine.tables.extraction.core.text.period_keys import (
     priced_years,
     starts_with_period,
 )
+from edgar_sec.engine.tables.extraction.core.text import seat_text
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
 from edgar_sec.foundation.text.date_patterns import (
     MONTH_NAME_WORD_RE,
@@ -42,12 +43,8 @@ class AroText:
     @classmethod
     def from_table(cls, table: TypedTable) -> AroText:
         """The evidence surface from a typed table's context."""
-        context = table.context
-        return cls(
-            caption=" ".join(context.caption_stack),
-            prose=context.prose_before,
-            lines=tuple(" | ".join(str(cell) for cell in row) for row in context.rows),
-        )
+        seat = seat_text.SeatText.from_table(table, form=seat_text.ARO_FORM)
+        return cls(caption=seat.caption_text, prose=seat.prose, lines=seat.lines)
 
 
 @dataclass(frozen=True, slots=True)
