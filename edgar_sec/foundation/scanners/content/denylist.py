@@ -1,19 +1,21 @@
 """Scanner flagging personal denylist literals in tracked text.
-Flags a tracked text line containing a provisioned literal; with no
-list provisioned, reports nothing. Exemptions: the denylist file
-itself and the scanner mirror tests."""
+Flags a tracked line containing a provisioned literal; no list, no
+findings. A sha-bound companion beside the list suppresses accepted
+(path, list line) findings to notices; the list itself is exempt."""
 
 from __future__ import annotations
 
 import os
 from pathlib import Path
 
-from ..base import Scanner, ScannerFinding
+from ...hashing import file_sha256, is_sha256_hex_digest
+from ..base import SEVERITY_NOTICE, Scanner, ScannerFinding
 from ..files import tracked_paths
 from ..lines import finding
 
 DENYLIST_ENV_VAR = "STARTER_DENYLIST_FILE"
 DEFAULT_DENYLIST_PATH = Path("var/config/denylist.txt")
+ACCEPTANCES_NAME = "denylist-acceptances"
 
 SCAN_SUFFIXES = (
     ".py",
@@ -48,8 +50,8 @@ def _resolve_denylist(root: Path) -> Path | None:
     return None
 
 
-def _load_denylist(root: Path) -> list[str]:
-    """The provisioned literals; empty when no list resolves."""
+def _load_denylist(root: Path) -> list[tuple[int, str]]:
+    """Provisioned (list line number, literal) pairs; empty if none."""
     denylist_path = _resolve_denylist(root)
     if denylist_path is None:
         return []
@@ -57,11 +59,44 @@ def _load_denylist(root: Path) -> list[str]:
         lines = denylist_path.read_text(encoding="utf-8").splitlines()
     except OSError:
         return []
-    return [
-        line.strip()
-        for line in lines
-        if line.strip() and not line.strip().startswith("#")
-    ]
+    pairs: list[tuple[int, str]] = []
+    for lineno, line in enumerate(lines, start=1):
+        literal = line.strip()
+        if literal and not literal.startswith("#"):
+            pairs.append((lineno, literal))
+    return pairs
+
+
+def _load_acceptances(denylist_path: Path) -> frozenset[tuple[str, int]]:
+    """Accepted (path, list line) pairs; empty unless the companion binds.
+    The companion sits beside the list, sha-bound to it; a mismatch or
+    any malformed line leaves it unbound."""
+    companion = denylist_path.parent / ACCEPTANCES_NAME
+    try:
+        lines = companion.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return frozenset()
+    if not lines:
+        return frozenset()
+    stated = lines[0].strip().lower()
+    if not is_sha256_hex_digest(stated):
+        return frozenset()
+    try:
+        actual = file_sha256(denylist_path)
+    except OSError:
+        return frozenset()
+    if stated != actual:
+        return frozenset()
+    accepted: set[tuple[str, int]] = set()
+    for raw in lines[1:]:
+        parts = raw.split("\t")
+        if len(parts) != 2 or not parts[0] or not parts[1].isdigit():
+            return frozenset()
+        number = int(parts[1])
+        if number < 1:
+            return frozenset()
+        accepted.add((parts[0], number))
+    return frozenset(accepted)
 
 
 def _read_lines(path: Path) -> list[str] | None:
@@ -106,13 +141,34 @@ def population(root: Path) -> list[Path]:
     return files
 
 
+def _suppressed(relpath: str, lineno: int, list_line: int) -> ScannerFinding:
+    return ScannerFinding(
+        scanner="denylist",
+        source="static",
+        path=relpath,
+        line=lineno,
+        message=(
+            "personal denylist literal suppressed by acceptance"
+            f" (path {relpath}, list line {list_line}; content withheld)"
+        ),
+        hint=(
+            "Accepted finding: the companion file beside the denylist"
+            " names this (path, list line) pair."
+        ),
+        severity=SEVERITY_NOTICE,
+    )
+
+
 def scan_tree(root: Path) -> list[ScannerFinding]:
     """Scan one tree root and return the denylist findings."""
     findings: list[ScannerFinding] = []
-    literals = _load_denylist(root)
-    if not literals:
+    pairs = _load_denylist(root)
+    if not pairs:
         return findings
     denylist_path = _resolve_denylist(root)
+    accepted: frozenset[tuple[str, int]] = frozenset()
+    if denylist_path is not None:
+        accepted = _load_acceptances(denylist_path)
     denylist_real = None
     if denylist_path is not None:
         try:
@@ -131,18 +187,24 @@ def scan_tree(root: Path) -> list[ScannerFinding]:
             continue
         relpath = path.relative_to(root).as_posix()
         for lineno, line in enumerate(lines, start=1):
-            if any(literal in line for literal in literals):
-                # Never include the literal or the line content here.
-                findings.append(
-                    finding(
-                        "denylist",
-                        relpath,
-                        lineno,
-                        "personal denylist literal present (content withheld)",
-                        "Remove the literal; personal literals live only in"
-                        " the untracked denylist file.",
-                    )
+            matched = sorted({num for num, lit in pairs if lit in line})
+            if not matched:
+                continue
+            if all((relpath, number) in accepted for number in matched):
+                for number in matched:
+                    findings.append(_suppressed(relpath, lineno, number))
+                continue
+            # Never include the literal or the line content here.
+            findings.append(
+                finding(
+                    "denylist",
+                    relpath,
+                    lineno,
+                    "personal denylist literal present (content withheld)",
+                    "Remove the literal; personal literals live only in"
+                    " the untracked denylist file.",
                 )
+            )
     return findings
 
 
