@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import NamedTuple
 
+from edgar_sec.engine.tables.extraction.core.term_index import TermEntry, TermIndex
 from edgar_sec.engine.tables.extraction.core.text.normalize import normalize_text
 from edgar_sec.engine.tables.extraction.specs.families.ppe_specs import (
     PPE_EVIDENCE_SPECS,
@@ -34,6 +35,33 @@ from edgar_sec.engine.tables.extraction.vetoes.ppe_veto_specs import (
     WEAK_CLASS_DIVERSITY_MAX,
     WEAK_SIG_MAX,
 )
+
+
+_VETO_INDEX: TermIndex | None = None
+
+
+def _veto_index() -> TermIndex:
+    """The veto pass's unified term index over its own lists.
+    Every entry is a phrase entry (literal substring); the seat
+    and veto class lists are separate kinds, divergences kept."""
+    global _VETO_INDEX
+    if _VETO_INDEX is None:
+        spec = PPE_EVIDENCE_SPECS[PPE_FAMILY]
+        entries: list[TermEntry] = []
+        entries.extend(TermEntry(t, "core_floor") for t in CORE_FLOOR_TERMS)
+        entries.extend(TermEntry(t, "veto_class") for t in CLASS_TERMS)
+        entries.append(TermEntry(spec.contra_term, "contra"))
+        entries.extend(TermEntry(t, "net_close") for t in spec.net_close_literals)
+        entries.append(TermEntry(spec.col1_header_terms[0], "col1_first"))
+        entries.append(TermEntry(spec.s3_marker_term, "s3_marker"))
+        entries.extend(TermEntry(t, "s3_cost") for t in spec.s3_cost_terms)
+        entries.extend(
+            TermEntry(t, "head_lit")
+            for t in ("balance sheet", "current assets", "cash")
+        )
+        entries.append(TermEntry("real estate", "real_estate"))
+        _VETO_INDEX = TermIndex(entries)
+    return _VETO_INDEX
 
 
 class ClaimStage(NamedTuple):
@@ -139,7 +167,7 @@ def _context_carried_fires(geometries, results, index, result) -> bool:
 def _class_diversity(geometry) -> int:
     """Distinct PPE asset-class terms across the stubs."""
     text = " || ".join({normalize_text(stub) for stub in geometry.stubs})
-    return sum(1 for term in CLASS_TERMS if term in text)
+    return len(_veto_index().scan(text).get("veto_class", ()))
 
 
 def discipline_form_fires(geometry, score) -> bool:
@@ -147,28 +175,35 @@ def discipline_form_fires(geometry, score) -> bool:
     no balance-sheet head (enlarged-set pricing)."""
     if score is None or score.total <= 0.0:
         return False
+    index = _veto_index()
     head = [normalize_text(s) for s in geometry.stubs if s.strip()][:8]
-    if any("balance sheet" in s for s in head):
+    head_lits: set[str] = set()
+    for s in head:
+        head_lits |= index.scan(s).get("head_lit", frozenset())
+    if "balance sheet" in head_lits:
         return False
-    if any("current assets" in s for s in head) and any("cash" in s for s in head):
+    if "current assets" in head_lits and "cash" in head_lits:
         return False
-    spec = PPE_EVIDENCE_SPECS[PPE_FAMILY]
     stub_join = " || ".join({normalize_text(s) for s in geometry.stubs})
     head_join = " || ".join({normalize_text(s) for s in geometry.headers})
     grid = normalize_text(geometry.grid_text)
-    contra = spec.contra_term in stub_join or spec.contra_term in grid
-    classes = sum(1 for term in CLASS_TERMS if term in stub_join or term in head_join)
+    stub_hits = index.scan(stub_join)
+    head_hits = index.scan(head_join)
+    grid_hits = index.scan(grid)
+    contra = "contra" in stub_hits or "contra" in grid_hits
+    classes = len(
+        stub_hits.get("veto_class", frozenset())
+        | head_hits.get("veto_class", frozenset())
+    )
     numeric = (
         geometry.data_rows >= DISCIPLINE_NUMERIC_MIN
         and geometry.numeric_cells >= DISCIPLINE_NUMERIC_MIN
     )
-    net = any(lit in stub_join or lit in grid for lit in spec.net_close_literals)
-    col1 = (
-        spec.col1_header_terms[0] in head_join or spec.col1_header_terms[0] in stub_join
-    ) and contra
-    s3 = (
-        spec.s3_marker_term in grid or any(term in grid for term in spec.s3_cost_terms)
-    ) and "real estate" in grid
+    net = "net_close" in stub_hits or "net_close" in grid_hits
+    col1 = ("col1_first" in head_hits or "col1_first" in stub_hits) and contra
+    s3 = ("s3_marker" in grid_hits or "s3_cost" in grid_hits) and (
+        "real_estate" in grid_hits
+    )
     if classes >= DISCIPLINE_CLASS_MIN and (contra or net) and numeric:
         return True
     if col1 and numeric:
@@ -225,7 +260,7 @@ def _core_floor_fires(geometry) -> bool:
     )
     if not text:
         return False
-    return not any(term in text for term in CORE_FLOOR_TERMS)
+    return "core_floor" not in _veto_index().scan(text)
 
 
 def _fired_legs(geometries, results, stages, index):
