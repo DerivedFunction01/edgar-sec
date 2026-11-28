@@ -503,8 +503,8 @@ def tag_geometry(
         c for c in RISK_CLASS_ORDER if c in candidates and c not in classes
     )
     classes = [c for c in RISK_CLASS_ORDER if c in classes]
-    instrument_fired = bool(classes) or bool(candidates) or any(
-        v in text for v in GENERIC_VOCAB
+    instrument_fired = (
+        bool(classes) or bool(candidates) or any(v in text for v in GENERIC_VOCAB)
     )
     return DerivativesTagging(
         tags=tuple(tags),
