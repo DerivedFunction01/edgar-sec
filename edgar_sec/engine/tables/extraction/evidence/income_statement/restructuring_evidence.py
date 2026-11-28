@@ -11,6 +11,9 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache
 
+from edgar_sec.engine.tables.extraction.cascade.leadin_segmentation import (
+    last_heading_boundary,
+)
 from edgar_sec.engine.tables.extraction.core.term_index import TermEntry, TermIndex
 from edgar_sec.engine.tables.extraction.form_specs.form_test_types import FormTestSpec
 from edgar_sec.engine.tables.extraction.core.text.period_keys import (
@@ -34,10 +37,6 @@ from edgar_sec.foundation.text.date_patterns import (
     YEAR_TOKEN_PATTERN,
 )
 
-# Heading boundaries in the prose surface: a numbered note
-# heading or an all-caps statement title line.
-_HEADING_NUMBERED_RE = re.compile(r"\n\s*\d{1,2}\.\s+[A-Z]")
-_HEADING_CAPS_RE = re.compile(r"\n[ A-Z][A-Z0-9 ,&()'’\-]{7,}(?=\n|$)")
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,25 +71,13 @@ class RestructuringEvidence:
 _REFUSED_NO_SPEC = RestructuringEvidence(False, "no gate spec for test id")
 
 
-def _last_match_start(pattern: re.Pattern[str], text: str) -> int:
-    """Start index of the pattern's last match, or -1 when none."""
-    start = -1
-    for match in pattern.finditer(text):
-        start = match.start()
-    return start
-
-
 def _prose_anchor(prose: str, prose_l: str, terms: tuple[str, ...]) -> bool:
     """The prose arm's boundary discipline: the last subject
     mention must follow the last heading boundary in the prose."""
     subject_pos = max((prose_l.rfind(term) for term in terms), default=-1)
     if subject_pos < 0:
         return False
-    heading_pos = max(
-        _last_match_start(_HEADING_NUMBERED_RE, prose),
-        _last_match_start(_HEADING_CAPS_RE, prose),
-    )
-    return subject_pos > heading_pos
+    return subject_pos > last_heading_boundary(prose)
 
 
 def _tail_anchor(
@@ -103,11 +90,7 @@ def _tail_anchor(
     subject_pos = max((tail_l.rfind(term) for term in terms), default=-1)
     if subject_pos < 0:
         return False
-    heading_pos = max(
-        _last_match_start(_HEADING_NUMBERED_RE, prose[-tail_chars:]),
-        _last_match_start(_HEADING_CAPS_RE, prose[-tail_chars:]),
-    )
-    return subject_pos > heading_pos
+    return subject_pos > last_heading_boundary(prose[-tail_chars:])
 
 
 # Charges-incidence signature: the anatomy discipline that

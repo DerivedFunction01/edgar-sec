@@ -108,3 +108,19 @@ def lead_title_text(prose_before: str) -> str:
         if len(segments) >= 3:
             break
     return " ".join(segments[:2])
+
+
+# Heading boundaries in a prose surface, the note-boundary form:
+# a numbered note heading or an all-caps statement title line.
+_NUMBERED_HEADING_BOUNDARY_RE = re.compile(r"\n\s*\d{1,2}\.\s+[A-Z]")
+_CAPS_HEADING_BOUNDARY_RE = re.compile(r"\n[ A-Z][A-Z0-9 ,&()'’\-]{7,}(?=\n|$)")
+
+
+def last_heading_boundary(text: str) -> int:
+    """Start index of the text's last heading boundary, or -1
+    when the text carries no heading boundary."""
+    start = -1
+    for pattern in (_NUMBERED_HEADING_BOUNDARY_RE, _CAPS_HEADING_BOUNDARY_RE):
+        for match in pattern.finditer(text):
+            start = max(start, match.start())
+    return start
