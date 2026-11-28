@@ -29,11 +29,11 @@ def test_starts_with_period_opens_on_a_post_2099_year() -> None:
 
 def test_period_keys_with_abbrev_counts_only_priced_abbreviations() -> None:
     line = "balance at sept. 30, 2024 and december 31, 2023"
-    keys = period_keys_with_abbrev(line, ("sept.",))
-    assert ("am", "sept.") in keys
+    keys = period_keys_with_abbrev(line, ("sept",))
+    assert ("am", "sept") in keys
     assert ("m", "december") in keys
     assert ("y", "2024") in keys
-    assert ("am", "sept.") not in period_keys_with_abbrev(line, ("oct.",))
+    assert ("am", "sept") not in period_keys_with_abbrev(line, ("oct",))
 
 
 def test_normalized_period_keys_expand_against_the_reference_year() -> None:

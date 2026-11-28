@@ -8,6 +8,9 @@ from edgar_sec.engine.tables.ascii_html.model.model import (
     TableRenderResult,
 )
 from edgar_sec.engine.tables.extraction.core.text.context import TableContext
+from edgar_sec.engine.tables.extraction.core.text.period_keys import (
+    normalized_period_keys,
+)
 from edgar_sec.engine.tables.extraction.form_specs.form_test_specs import (
     FORM_TEST_SPECS,
 )
@@ -22,7 +25,6 @@ from edgar_sec.engine.tables.extraction.core.registry import FAMILY_PRIORITY
 from edgar_sec.engine.tables.extraction.core.typed_rows import structure_table
 from edgar_sec.engine.tables.extraction.evidence.balance_sheet.warranty_evidence import (
     WarrantyText,
-    _section_date_keys,
     evaluate_form_test_warranty,
     evaluate_warranty_evidence,
 )
@@ -352,25 +354,25 @@ def test_stage_adapter_outcome_scores_the_seat():
     assert outcomes[0].points == 3.0
 
 
-def test_section_date_keys_expand_against_the_reference_year():
+def test_normalized_period_keys_expand_against_the_reference_year():
     keys = set()
     for line in ("12/31/20", "12/31/21", "12/31/22"):
-        keys |= _section_date_keys(line, 2023)
+        keys |= normalized_period_keys(line, 2023)
     assert keys == {
         ("d", "12/31/2020"),
         ("d", "12/31/2021"),
         ("d", "12/31/2022"),
     }
-    two_digit = _section_date_keys("12/31/22", 2023)
-    four_digit = _section_date_keys("12/31/2022", 2023)
+    two_digit = normalized_period_keys("12/31/22", 2023)
+    four_digit = normalized_period_keys("12/31/2022", 2023)
     assert {key for key in two_digit if key[0] == "d"} == {
         key for key in four_digit if key[0] == "d"
     }
     assert four_digit - two_digit == {("y", "2022")}
 
 
-def test_section_date_keys_stay_raw_without_a_reference_year():
-    assert _section_date_keys("12/31/22", None) == {("d", "12/31/22")}
+def test_normalized_period_keys_stay_raw_without_a_reference_year():
+    assert normalized_period_keys("12/31/22", None) == {("d", "12/31/22")}
 
 
 def _table_with_year(
