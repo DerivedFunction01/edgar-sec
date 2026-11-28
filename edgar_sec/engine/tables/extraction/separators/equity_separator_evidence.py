@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from edgar_sec.engine.tables.extraction.core.term_index import TermEntry, TermIndex
+from edgar_sec.foundation.regex.builder import build_alternation
 from edgar_sec.foundation.text.date_patterns import (
     MONTH_NAMES,
     STRICT_MONTH_PATTERN,
@@ -144,7 +145,9 @@ def _carries_period_date(texts) -> bool:
     return bool(_YEAR_RE.search(joined))
 
 
-_EQUITY_BOOKEND_RE = re.compile(r"(?:shareholders|stockholders|total|members?) equity")
+_EQUITY_BOOKEND_RE = re.compile(
+    rf"(?:{build_alternation(['shareholders', 'stockholders', 'total', 'members?'])}) equity"
+)
 _BEGINNING_KEY = "beginning"
 _END_KEYS = ("end of", "ending")
 
