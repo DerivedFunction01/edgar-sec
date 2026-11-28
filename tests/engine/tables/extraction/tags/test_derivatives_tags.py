@@ -108,6 +108,17 @@ def test_bare_unsafe_unit_never_fires():
     assert tagging.fx_currencies == ()
 
 
+def test_crypto_is_its_own_class_and_never_fx():
+    tagging = tag_geometry(
+        _geometry("bitcoin futures and digital currency options, notional"),
+        None,
+    )
+    assert tagging is not None
+    assert tagging.risk_classes == ("CRYPTO",)
+    assert not tagging.fx_fired
+    assert tagging.fx_currencies == ()
+
+
 def test_candidate_name_never_hard_assigns():
     tagging = tag_geometry(
         _geometry("total return swaps, notional amount", caption="derivatives"),

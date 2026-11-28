@@ -208,6 +208,33 @@ TIED_VOCAB = {
         "longevity swap",
         "catastrophe swap",
     ),
+    # Crypto is its own class (acct-cik crypto_regex): core prefix +
+    # derivative base compounds and the explicit instruments. Rare.
+    # Disjoint from FX by construction in the source — a "digital
+    # currency" phrase is crypto-side, never an FX descriptor.
+    "CRYPTO": (
+        "bitcoin futures",
+        "bitcoin future",
+        "bitcoin option",
+        "bitcoin options",
+        "bitcoin swap",
+        "bitcoin contract",
+        "ethereum futures",
+        "ether futures",
+        "crypto derivative",
+        "crypto derivatives",
+        "cryptocurrency derivative",
+        "crypto option",
+        "crypto options",
+        "crypto futures",
+        "crypto future",
+        "crypto swap",
+        "crypto contract",
+        "crypto forward",
+        "digital asset derivative",
+        "digital asset futures",
+        "stablecoin derivative",
+    ),
 }
 CANDIDATE_VOCAB = {
     "cross-currency swap": ("FX", "IR"),
@@ -230,6 +257,20 @@ CANDIDATE_VOCAB = {
     "hybrid instrument": ("EQ", "CR", "IR"),
 }
 QUANTO = "quanto"
+# Crypto strict form: a core term in the derivative-base
+# construction fires the class, beyond the explicit instruments.
+CRYPTO_CORES = (
+    "crypto",
+    "cryptocurrency",
+    "bitcoin",
+    "ethereum",
+    "digital asset",
+    "digital assets",
+    "virtual currency",
+    "digital currency",
+    "stablecoin",
+    "stablecoins",
+)
 CONTENT_SIGNALS = {
     "IR": (
         "interest rate",
@@ -260,6 +301,7 @@ CONTENT_SIGNALS = {
         "russell",
     ),
     "OTHER": (),
+    "CRYPTO": (),
 }
 GENERIC_VOCAB = (
     "swap agreement",
@@ -272,7 +314,7 @@ GENERIC_VOCAB = (
     "hedging instrument",
     "interest exchange contract",
 )
-RISK_CLASS_ORDER = ("IR", "FX", "CP", "CR", "EQ", "OTHER")
+RISK_CLASS_ORDER = ("IR", "FX", "CP", "CR", "EQ", "OTHER", "CRYPTO")
 
 
 @dataclass(frozen=True)
@@ -302,6 +344,10 @@ def _has_signature(text: str) -> bool:
     if any(v in text for v in GENERIC_VOCAB):
         return True
     if any(p in text for p in CANDIDATE_VOCAB) or QUANTO in text:
+        return True
+    if any(c in text for c in CRYPTO_CORES) and any(
+        b in text for b in _DERIVATIVE_BASES + ("hedge",)
+    ):
         return True
     return any(phrase in text for phrases in TIED_VOCAB.values() for phrase in phrases)
 
@@ -473,6 +519,10 @@ def tag_geometry(
         hits = [p for p in phrases if p in text]
         if code == "FX" and fx_fired and not hits:
             hits = list(descriptors)
+        if code == "CRYPTO" and not hits:
+            cores = [c for c in CRYPTO_CORES if c in text]
+            if cores and any(b in text for b in _DERIVATIVE_BASES + ("hedge",)):
+                hits = cores
         if hits:
             classes.append(code)
             underlyings.extend(hits)
