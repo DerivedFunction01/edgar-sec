@@ -17,26 +17,13 @@ from edgar_sec.engine.tables.extraction.specs.families.credit_losses_specs impor
     CreditLossesEvidenceSpec,
 )
 from edgar_sec.engine.tables.extraction.form_specs.form_test_types import FormTestSpec
+from edgar_sec.engine.tables.extraction.core.text.period_keys import (
+    stub_date_key,
+    year_month_keys,
+)
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
-from edgar_sec.foundation.regex.builder import build_alternation
-from edgar_sec.foundation.text.date_patterns import (
-    ISO_DATE_RE,
-    MONTH_PATTERN,
-    NUMERIC_DATE_RE,
-    ORDINAL_SUFFIX_PATTERN,
-    STRICT_MONTH_PATTERN,
-    YEAR_TOKEN_PATTERN,
-    month_name_to_index,
-)
+from edgar_sec.foundation.text.date_patterns import STRICT_MONTH_PATTERN
 
-_RE_DATE_FULL = re.compile(
-    rf"\b({STRICT_MONTH_PATTERN})\s+\d{{1,2}}(?:{ORDINAL_SUFFIX_PATTERN})?,?\s+"
-    rf"({YEAR_TOKEN_PATTERN})\b",
-    re.IGNORECASE,
-)
-_RE_DATE_MY = re.compile(
-    rf"\b({STRICT_MONTH_PATTERN})\s+({YEAR_TOKEN_PATTERN})\b", re.IGNORECASE
-)
 _RE_BARE_END = re.compile(
     rf"allowance[^\n|]*,\s*(?:{STRICT_MONTH_PATTERN})\s+\d{{1,2}}\b", re.IGNORECASE
 )
@@ -44,15 +31,6 @@ _RE_ASOF_PREP = re.compile(r"(allowance|balance)[^\n|]*\bas of\b", re.IGNORECASE
 _RE_ACLTOK = re.compile(r"(?<![a-z])acl(?![a-z])")
 _RE_ALLLTOK = re.compile(r"(?<![a-z])alll(?![a-z])")
 _RE_ALL_STUB = re.compile(r"^all\s+(balance|at)\b")
-_STUB_PREFIX_ALT = build_alternation(
-    ["balance", r"allowance(?:\s+for\s+[a-z ]+?)?", "alll", "acl"],
-    sort_longest_first=False,
-)
-_RE_STUB_DATE = re.compile(
-    rf"^{_STUB_PREFIX_ALT}?\s*,?\s*"
-    rf"({MONTH_PATTERN})\s+(\d{{1,2}})(?:{ORDINAL_SUFFIX_PATTERN})?\s*,?\s*"
-    rf"({YEAR_TOKEN_PATTERN})?$"
-)
 _RE_SEP = re.compile(r"[|\n]+")
 
 
@@ -111,27 +89,6 @@ class CreditLossesLegs:
     transposed: bool = False
 
 
-def _dates_in(segment: str) -> set[tuple[int, int]]:
-    """(year, month) keys in one segment, the priced date shapes."""
-    out: set[tuple[int, int]] = set()
-    for match in _RE_DATE_FULL.finditer(segment):
-        index = month_name_to_index(match.group(1))
-        if index is not None:
-            out.add((int(match.group(2)), index))
-    for match in _RE_DATE_MY.finditer(segment):
-        index = month_name_to_index(match.group(1))
-        if index is not None:
-            out.add((int(match.group(2)), index))
-    for match in NUMERIC_DATE_RE.finditer(segment):
-        parts = match.group(0).split("/")
-        if len(parts) == 3 and len(parts[2]) == 4:
-            out.add((int(parts[2]), int(parts[0])))
-    for match in ISO_DATE_RE.finditer(segment):
-        year, month, _day = match.group(0).split("-")
-        out.add((int(year), int(month)))
-    return out
-
-
 @lru_cache(maxsize=None)
 def _spec_index(spec: CreditLossesEvidenceSpec) -> TermIndex:
     """One index over the spec's term census: subject phrases
@@ -179,7 +136,7 @@ def _bookends(drawn: str, spec: CreditLossesEvidenceSpec) -> tuple[bool, bool]:
     asof_dates: set[tuple[int, int]] = set()
     anchored_dates: set[tuple[int, int]] = set()
     for segment in segments:
-        keys = _dates_in(segment)
+        keys = year_month_keys(segment)
         if not keys:
             continue
         if _RE_ASOF_PREP.search(segment):
@@ -205,13 +162,9 @@ def _movement(drawn: str, spec: CreditLossesEvidenceSpec) -> bool:
 
 def _stub_pair(text: CreditLossesText) -> bool:
     """Dated-stub bookends: two distinct (month, day) stub keys."""
-    keys: set[tuple[int, int]] = set()
-    for stub in text.stubs:
-        match = _RE_STUB_DATE.match(stub)
-        if match:
-            index = month_name_to_index(match.group(1))
-            if index is not None:
-                keys.add((index, int(match.group(2))))
+    keys = {
+        key for stub in text.stubs if (key := stub_date_key(stub)) is not None
+    }
     return len(keys) >= 2
 
 
@@ -247,7 +200,7 @@ def legs_for(
     )
     stub_pair = _stub_pair(text)
     token_subject = _token_subject(text)
-    transposed = len(_dates_in(text.head_line)) >= 2
+    transposed = len(year_month_keys(text.head_line)) >= 2
     claim = subject and arm3 and movement and not vetoed
     claim = claim or (subject and movement and not vetoed and stub_pair)
     claim = claim or (

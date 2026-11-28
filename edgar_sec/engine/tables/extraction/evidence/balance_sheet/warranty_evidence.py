@@ -15,8 +15,11 @@ from functools import lru_cache
 from edgar_sec.engine.tables.extraction.form_specs.form_test_types import FormTestSpec
 from edgar_sec.engine.tables.extraction.core.term_index import TermEntry, TermIndex
 from edgar_sec.engine.tables.extraction.core.text.period_keys import (
+    abbrev_month_pattern as _abbrev_month_pattern,
+    normalized_period_keys as _normalized_period_keys,
     numeric_dates as _numeric_dates,
     period_keys as _period_keys,
+    period_keys_with_abbrev as _period_keys_abbrev,
     priced_years as _priced_years,
     starts_with_numeric_date as _starts_with_numeric_date,
     starts_with_period as _starts_with_period,
@@ -26,15 +29,12 @@ from edgar_sec.engine.tables.extraction.specs.families.warranty_specs import (
     WarrantyEvidenceSpec,
 )
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
-from edgar_sec.foundation.regex.builder import build_alternation
 from edgar_sec.foundation.text.date_patterns import (
     MONTH_NAME_WORD_RE,
     MONTH_NAMES,
     STRICT_MONTH_PATTERN,
     YEAR_TOKEN_PATTERN,
 )
-from edgar_sec.foundation.text.date_years import expand_2digit_year
-
 # The priced surface is the measurement packet's: prose and grid
 # text each capped at 6000 chars, as the collect's packet() caps.
 _TEXT_CAP = 6000
@@ -43,32 +43,6 @@ _SEC_DATE_RE = re.compile(
     rf"^(?:(?:{STRICT_MONTH_PATTERN}) \d{{1,2}}, (?:{YEAR_TOKEN_PATTERN})"
     rf"|\d{{1,2}}/\d{{1,2}}/\d{{2,4}}):?$"
 )
-
-
-def _period_keys_x(spec: WarrantyEvidenceSpec, line: str) -> set:
-    """Period keys with abbreviated months counted as keys too."""
-    keys = _period_keys(line)
-    abbrev_re = re.compile(
-        rf"\b(?:{build_alternation(spec.abbrev_months, auto_escape=True)})\b"
-    )
-    for month in abbrev_re.findall(line):
-        keys.add(("am", month.lower()))
-    return keys
-
-
-def _section_date_keys(content: str, reference_year: int | None) -> set:
-    """Period keys of a section-date line, its slash year read
-    through the settled expansion against the reference year,
-    so one date keys identically however it is written."""
-    keys = set()
-    for kind, value in _period_keys(content):
-        if kind == "d" and reference_year is not None:
-            month, day, year = value.split("/")
-            if len(year) < 4:
-                year = str(expand_2digit_year(int(year), reference_year=reference_year))
-            value = f"{month}/{day}/{year}"
-        keys.add((kind, value))
-    return keys
 
 
 @dataclass(frozen=True, slots=True)
@@ -197,7 +171,11 @@ def _transposed(
     if first_idx < 0:
         return False
     hcells = [cell.strip() for cell in lines_l[first_idx].split("|")]
-    period_cols = [j for j in range(1, len(hcells)) if _period_keys_x(spec, hcells[j])]
+    period_cols = [
+        j
+        for j in range(1, len(hcells))
+        if _period_keys_abbrev(hcells[j], spec.abbrev_months)
+    ]
     if len(period_cols) < 2:
         return False
     move_rows: list[int] = []
@@ -256,7 +234,7 @@ def _f_arms(
     asof_keys: set = set()
     for ln, lx in zip(lines_l, lex):
         if "balance" in lx and ("as of" in lx or " at " in lx):
-            asof_keys |= _period_keys_x(spec, ln)
+            asof_keys |= _period_keys_abbrev(ln, spec.abbrev_months)
     if len(asof_keys) >= 2:
         arms.append("as-of closings")
     balance_keys: set = set()
@@ -265,9 +243,7 @@ def _f_arms(
             balance_keys |= _period_keys(ln)
     if len(balance_keys) >= 2:
         arms.append("dated-balance union")
-    abbrev_re = re.compile(
-        rf"\b(?:{build_alternation(spec.abbrev_months, auto_escape=True)})\b"
-    )
+    abbrev_re = _abbrev_month_pattern(spec.abbrev_months)
     ye_lines = 0
     ye_years: set[str] = set()
     for ln, lx in zip(lines_l, lex):
@@ -299,7 +275,7 @@ def _f_amendment_arms(
     """The depth-2 amendment arms: header-dated pair, as-of pair."""
     hdr_keys: set = set()
     for index in zone_idx:
-        hdr_keys |= _period_keys_x(spec, lines_l[index])
+        hdr_keys |= _period_keys_abbrev(lines_l[index], spec.abbrev_months)
     lex = [_scan(spec, ln).get("lex", frozenset()) for ln in lines_l]
     open_rows = [i for i, lx in enumerate(lex) if "beginning" in lx]
     close_rows = [i for i, lx in enumerate(lex) if any(c in lx for c in _CLOSE_LEX)]
@@ -309,7 +285,7 @@ def _f_amendment_arms(
     asof_idx = [i for i, lx in enumerate(lex) if "balanc" in lx and "as of" in lx]
     akeys = set(hdr_keys)
     for i in asof_idx:
-        akeys |= _period_keys_x(spec, lines_l[i])
+        akeys |= _period_keys_abbrev(lines_l[i], spec.abbrev_months)
     if (
         len(asof_idx) >= 2
         and any("beginning" in lex[i] for i in asof_idx)
@@ -365,7 +341,7 @@ def _bare_pair_scoped(
         content = " ".join(lines_l[index].strip(" |").split())
         if _SEC_DATE_RE.match(content):
             sec_positions.append(pos)
-            sec_keys |= _section_date_keys(content, reference_year)
+            sec_keys |= _normalized_period_keys(content, reference_year)
     if (
         len(sec_positions) >= 2
         and len(sec_keys) >= 2

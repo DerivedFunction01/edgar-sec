@@ -13,13 +13,16 @@ from edgar_sec.engine.tables.extraction.specs.families.aro_evidence_specs import
     AroEvidenceSpec,
 )
 from edgar_sec.engine.tables.extraction.form_specs.form_test_types import FormTestSpec
-from edgar_sec.engine.tables.extraction.core.text.period_keys import priced_years
+from edgar_sec.engine.tables.extraction.core.text.period_keys import (
+    numeric_dates,
+    period_keys,
+    priced_years,
+    starts_with_period,
+)
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
 from edgar_sec.foundation.text.date_patterns import (
     MONTH_NAME_WORD_RE,
     MONTH_NAMES,
-    NUMERIC_DATE_RE,
-    YEAR_TOKEN_SEARCH_RE,
 )
 
 _ABBREVIATION_RE = re.compile(r"\baros?\b")
@@ -66,34 +69,6 @@ def _windows(text: AroText) -> tuple[str, str, str]:
     return (text.caption.lower(), text.prose.lower()[-_PROSE_TAIL:], first)
 
 
-def _months(line: str) -> list[str]:
-    """Full month names on a line, the priced grammar."""
-    return [match.group(0) for match in MONTH_NAME_WORD_RE.finditer(line)]
-
-
-def _numeric_dates(line: str) -> list[str]:
-    """Numeric dates on a line, the priced slash-separated shape."""
-    return [d for d in NUMERIC_DATE_RE.findall(line) if d.count("/") == 2]
-
-
-def _period_keys(line: str) -> set[tuple[str, str]]:
-    """Period keys on one line: years, month names, numeric dates."""
-    keys = {("y", year) for year in priced_years(line)}
-    keys.update(("m", month) for month in _months(line))
-    keys.update(("d", date) for date in _numeric_dates(line))
-    return keys
-
-
-def _opens_with_period(stripped: str) -> bool:
-    """A bare dated line: opens with a month, year, or numeric date."""
-    if MONTH_NAME_WORD_RE.match(stripped):
-        return True
-    if YEAR_TOKEN_SEARCH_RE.match(stripped):
-        return True
-    date = NUMERIC_DATE_RE.match(stripped)
-    return date is not None and date.group(0).count("/") == 2
-
-
 def subject_lead(text: AroText, spec: AroEvidenceSpec) -> bool:
     """S_lead: the subject phrase in a subject window."""
     return any(spec.subject_phrase in window for window in _windows(text))
@@ -128,20 +103,20 @@ def bookend_f2(text: AroText, spec: AroEvidenceSpec) -> bool:
     anchors = [ln for ln in lines if any(a in ln for a in spec.anchor_terms)]
     akeys: set[tuple[str, str]] = set()
     for ln in anchors:
-        akeys |= _period_keys(ln)
+        akeys |= period_keys(ln)
     anchor_pair = len(anchors) >= 2 and len(akeys) >= 2
     anchor_word = any("beginning" in ln for ln in anchors) and any(
         "end of" in ln or "ending" in ln for ln in anchors
     )
-    bare = [ln for ln in lines if _opens_with_period(ln.strip(" |"))]
+    bare = [ln for ln in lines if starts_with_period(ln)]
     bkeys: set[tuple[str, str]] = set()
     for ln in bare:
-        bkeys |= _period_keys(ln)
+        bkeys |= period_keys(ln)
     bare_pair = len(bare) >= 2 and len(bkeys) >= 2
     first = _windows(text)[2]
     horiz = any(a in first for a in spec.anchor_terms) and (
         len(
-            _period_keys(first)
+            period_keys(first)
             | ({"beginning"} if "beginning" in first else set())
             | ({"end"} if " end" in first else set())
         )
@@ -199,10 +174,13 @@ def dated_subject_d(text: AroText, spec: AroEvidenceSpec) -> bool:
     for line in _lower_lines(text):
         if spec.subject_phrase not in line and not _ABBREVIATION_RE.search(line):
             continue
-        if not ((_months(line) and priced_years(line)) or _numeric_dates(line)):
+        if not (
+            (MONTH_NAME_WORD_RE.search(line) and priced_years(line))
+            or numeric_dates(line)
+        ):
             continue
         dated += 1
-        keys |= _period_keys(line)
+        keys |= period_keys(line)
     return dated >= 2 and len(keys) >= 2
 
 
