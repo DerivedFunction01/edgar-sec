@@ -20,7 +20,9 @@ from .conftest import load_seed_facts
 
 def _load_manifest() -> dict:
     return json.loads(
-        fixture_path("xbrl/seed/solver_smoke_cases.json").read_text(encoding="utf-8")
+        fixture_path("verification_traces/solver_smoke_cases.json").read_text(
+            encoding="utf-8"
+        )
     )
 
 

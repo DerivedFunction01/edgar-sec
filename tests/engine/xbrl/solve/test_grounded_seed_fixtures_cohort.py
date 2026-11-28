@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-import json
 from collections import Counter
 
-from tests.support.corpus import bundle_dir, corpus_cohort_rows, corpus_source_bundles
+from tests.support.corpus import (
+    corpus_cohort_rows,
+    corpus_source_bundles,
+    verification_trace,
+)
 
 from tests.engine.xbrl.solve.grounded_seed_support import _verify_fixture
 
@@ -85,10 +88,7 @@ def test_render_ascii_inspection(capsys) -> None:
     """Print inspectable ASCII tree diagrams for multi-SIC seed decompositions."""
     folders = {item["firm"].lower(): item["folder"] for item in corpus_source_bundles()}
     for firm in ("msft", "aapl", "jnj", "f", "jpm", "apd", "amzn", "dis"):
-        fixture_dir = bundle_dir(folders[firm])
-        trace = json.loads(
-            (fixture_dir / "verification_trace.json").read_text(encoding="utf-8")
-        )
+        trace = verification_trace(folders[firm])
         stmt = trace["statement_of_operations"]
         proof = stmt["anti_chain_proof"]
 

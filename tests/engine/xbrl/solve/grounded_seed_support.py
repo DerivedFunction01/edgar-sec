@@ -21,6 +21,7 @@ from tests.support.corpus import (
     bundle_text,
     corpus_cohort_rows,
     corpus_source_bundles,
+    verification_trace,
 )
 
 from .conftest import load_seed_calculation_arcs, load_seed_facts
@@ -33,10 +34,7 @@ def _verify_fixture(
     source = next(
         item for item in corpus_source_bundles() if item["folder"] == firm_folder
     )
-    trace_file = fixture_dir / "verification_trace.json"
-    assert trace_file.is_file()
-
-    trace = json.loads(trace_file.read_text(encoding="utf-8"))
+    trace = verification_trace(firm_folder)
     assert trace["firm"] == expected_firm
     assert trace["accession"] == expected_accession
     assert trace["accession"] == source["source_accession"]

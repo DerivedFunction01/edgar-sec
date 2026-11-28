@@ -1,4 +1,4 @@
-"""Corpus bundle access: bundle folders, texts, and registry rows."""
+"""Corpus bundle access: bundle folders, texts, registry rows, and traces."""
 
 from __future__ import annotations
 
@@ -7,9 +7,11 @@ import json
 from pathlib import Path
 from typing import Any
 
-from tests.support.fixtures import corpus_dir, load_cohort_registry
+from tests.support.fixtures import FIXTURES, corpus_dir, load_cohort_registry
 
 _CORPUS_NAMES = ("seed", "vintage", "sp100")
+
+_TRACES_DIR = FIXTURES / "verification_traces"
 
 
 def bundle_dir(folder: str) -> Path:
@@ -39,6 +41,18 @@ def corpus_cohort_rows() -> list[dict[str, Any]]:
     return rows
 
 
+def verification_trace(folder: str) -> dict[str, Any]:
+    """One bundle's authored verification trace, from its tracked fixture home."""
+    hits = [
+        _TRACES_DIR / corpus / f"{folder}.json"
+        for corpus in _CORPUS_NAMES
+        if (_TRACES_DIR / corpus / f"{folder}.json").is_file()
+    ]
+    if len(hits) != 1:
+        raise ValueError(f"verification trace for {folder} in {len(hits)} corpora")
+    return json.loads(hits[0].read_text(encoding="utf-8"))
+
+
 def corpus_source_bundles() -> list[dict[str, Any]]:
     """All fixture source registry rows: seed, vintage, then SP100."""
     bundles: list[dict[str, Any]] = []
@@ -57,4 +71,5 @@ __all__ = [
     "bundle_text",
     "corpus_cohort_rows",
     "corpus_source_bundles",
+    "verification_trace",
 ]

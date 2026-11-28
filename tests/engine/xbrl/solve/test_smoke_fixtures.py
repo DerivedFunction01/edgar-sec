@@ -19,7 +19,9 @@ from .conftest import load_seed_facts
 
 def test_seed_instant_balance_sheet_smoke_cases() -> None:
     manifest = json.loads(
-        fixture_path("xbrl/seed/solver_smoke_cases.json").read_text(encoding="utf-8")
+        fixture_path("verification_traces/solver_smoke_cases.json").read_text(
+            encoding="utf-8"
+        )
     )
     sources = {item["folder"]: item for item in corpus_source_bundles()}
     engine = FinancialQueryEngine(
