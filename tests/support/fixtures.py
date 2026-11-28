@@ -8,6 +8,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from tests.support.materialize import materialize_dir
+
 TESTS_ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = TESTS_ROOT / "fixtures"
 CATALOG_FIXTURES = FIXTURES / "catalog"
@@ -103,11 +105,12 @@ def benchmark_taxonomy_dir() -> Path:
         / "edgar-benchmark-taxonomy"
         / digest.hexdigest()[:16]
     )
-    if not (root / "prime_heads.json").is_file():
-        root.mkdir(parents=True, exist_ok=True)
+
+    def _write(staging: Path) -> None:
         for member, payload in sources.items():
-            (root / member).write_bytes(payload)
-    return root
+            (staging / member).write_bytes(payload)
+
+    return materialize_dir(root, "prime_heads.json", _write)
 
 
 _CAPTURED_MANIFEST = FIXTURES / "captured_manifest.json"
@@ -153,11 +156,12 @@ def _index_pages_dir() -> Path:
         digest.update(member.encode("utf-8"))
         digest.update(sources[member])
     root = Path(tempfile.gettempdir()) / "edgar-index-pages" / digest.hexdigest()[:16]
-    if not (root / "ground_truth.json").is_file():
-        root.mkdir(parents=True, exist_ok=True)
+
+    def _write(staging: Path) -> None:
         for member, payload in sources.items():
-            (root / member).write_bytes(payload)
-    return root
+            (staging / member).write_bytes(payload)
+
+    return materialize_dir(root, "ground_truth.json", _write)
 
 
 def _generated_catalog_path(name: str) -> Path | None:

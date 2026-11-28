@@ -17,6 +17,7 @@ import pyarrow.parquet as pq
 
 from edgar_sec.domain.submissions.schemas import SUBMISSION_METADATA_SCHEMA
 from edgar_sec.foundation.runtime.settings.parquet import DEFAULT_ROW_GROUP_SIZE
+from tests.support.materialize import materialize_dir
 
 GENERATED_CATALOG_FIXTURES = (
     "cik_sample.csv",
@@ -421,9 +422,9 @@ def catalog_fixture_dir() -> Path:
     """Materialize the generated catalog fixtures, keyed by this module."""
     digest = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16]
     root = Path(tempfile.gettempdir()) / "edgar-catalog-fixtures" / digest
-    if not (root / "sample_submission_metadata.parquet").is_file():
-        write_catalog_fixtures(root)
-    return root
+    return materialize_dir(
+        root, "sample_submission_metadata.parquet", write_catalog_fixtures
+    )
 
 
 __all__ = [
