@@ -35,6 +35,7 @@ from edgar_sec.engine.tables.extraction.specs.families.stock_comp_specs import (
     STOCK_COMP_EVIDENCE_SPECS,
 )
 from edgar_sec.foundation.regex.builder import build_alternation
+from edgar_sec.foundation.text.date_patterns import YEAR_TOKEN_SEARCH_RE
 
 __all__ = [
     "StockCompSeparatorSurfaces",
@@ -151,7 +152,7 @@ class StockCompSeparatorVerdict:
 
 def year_span(text: StockCompSeparatorText) -> int:
     """Distinct year tokens over the grid (foundation home)."""
-    return distinct_year_span(text.table_text)
+    return distinct_year_span(text.table_text, YEAR_TOKEN_SEARCH_RE)
 
 
 def _seat_bound_fires(text: StockCompSeparatorText, leg) -> bool:

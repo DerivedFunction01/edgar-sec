@@ -114,10 +114,10 @@ def stub_header_text(rows) -> str:
     return stubs + " " + header
 
 
-def distinct_year_span(surface_text: str) -> int:
+def distinct_year_span(surface_text: str, pattern=YEAR_TOKEN_SEARCH_RE) -> int:
     """Distinct year tokens over one priced surface; the surface
     itself (stub+header vs whole grid text) is the parameter."""
-    return len(set(YEAR_TOKEN_SEARCH_RE.findall(surface_text)))
+    return len(set(pattern.findall(surface_text)))
 
 
 def purity_ratio(cells, is_good) -> float | None:
