@@ -141,6 +141,8 @@ def _fx_descriptor_values(text: str) -> tuple[str, ...]:
         if phrase not in values:
             values.append(phrase)
     return tuple(values)
+
+
 CURRENCIES = {
     "EUR": ("euro", "euros", "eur"),
     "GBP": ("british pound", "pounds sterling", "pound sterling", "gbp"),
@@ -513,9 +515,7 @@ def tag_geometry(
     )
     if not fx_fired and descriptors and any(b in text for b in _DERIVATIVE_BASES):
         fx_fired = True
-    fx_currencies = tuple(
-        dict.fromkeys(enumerated + descriptors)
-    ) if fx_fired else ()
+    fx_currencies = tuple(dict.fromkeys(enumerated + descriptors)) if fx_fired else ()
     # Stage two (scope binding + design rule): risk classes classify
     # within the fired set only. Tied names assign their class;
     # candidate names are decided by the underlyings the table's own
