@@ -19,7 +19,7 @@ from edgar_sec.domain.forms.common.vocabulary import (
 from edgar_sec.engine.document.page_markers.detector import is_page_marker_line
 from edgar_sec.engine.forms.cover.checkmarks.yes_no_pairs import YES_NO_LINE_RE
 from edgar_sec.engine.forms.cover.structure import is_exact_heading
-from edgar_sec.engine.forms.cover.toc.patterns import RE_TOC_HEADING
+from edgar_sec.engine.tables.toc.patterns import RE_TOC_HEADING
 
 
 def is_checkbox_answer_line(line: str) -> bool:

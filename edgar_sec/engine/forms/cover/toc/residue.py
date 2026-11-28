@@ -5,6 +5,9 @@ from __future__ import annotations
 from edgar_sec.engine.document.page_markers.detector import is_page_marker_line
 from edgar_sec.engine.forms.cover.structure import is_continuation_prose
 from edgar_sec.engine.tables.toc.patterns import (
+    _RE_WEAK_HEADING,
+    RE_TOC_HEADING,
+    RE_TOC_ITEM,
     RE_TOC_LEADER,
     is_toc_row,
     looks_like_toc_row,
@@ -14,11 +17,6 @@ from edgar_sec.foundation.text.tokens import BULLET_MARKERS
 from .analysis import (
     is_anachronistic_late_item,
     normalize_for_matching,
-)
-from .patterns import (
-    _RE_WEAK_HEADING,
-    RE_TOC_HEADING,
-    RE_TOC_ITEM,
 )
 
 

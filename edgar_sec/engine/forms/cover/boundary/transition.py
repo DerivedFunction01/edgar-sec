@@ -12,6 +12,8 @@ from edgar_sec.engine.forms.cover.structure import (
     match_structural_line,
 )
 from edgar_sec.engine.tables.toc.patterns import (
+    RE_TOC_HEADING,
+    RE_TOC_NUMERIC_LABEL,
     looks_like_toc_row,
     looks_like_toc_tabular,
 )
@@ -20,7 +22,6 @@ from edgar_sec.engine.tables.protection.tags import (
     TAGGED_TABLE_OPEN_RE,
 )
 
-from ..toc.patterns import RE_TOC_HEADING, RE_TOC_NUMERIC_LABEL
 from .corridor import (
     is_proxy_reference_disclosure,
     next_nonblank_line,

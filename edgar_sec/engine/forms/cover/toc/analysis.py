@@ -14,13 +14,12 @@ from edgar_sec.engine.forms.cover.structure import (
 )
 from edgar_sec.engine.tables.toc.patterns import (
     RE_TOC_ITEM_ROW,
+    RE_TOC_PART_ROW,
     is_toc_row,
     looks_like_toc_row,
     looks_like_toc_tabular,
 )
 from edgar_sec.foundation.text.patterns import RE_NON_ALNUM, RE_WHITESPACE
-
-from .patterns import RE_TOC_PART_ROW
 
 _RE_TABLE_TOC_ROW = re.compile(r"^(?P<label>.+?)(?P<gap>\s{2,})(?P<page>\d{1,4})\s*$")
 
