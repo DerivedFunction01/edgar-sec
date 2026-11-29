@@ -38,7 +38,6 @@ from edgar_sec.foundation.text.date_patterns import (
 )
 
 
-
 @dataclass(frozen=True, slots=True)
 class RestructuringText:
     """One geometry's gate text: caption, prose, grid lines."""
