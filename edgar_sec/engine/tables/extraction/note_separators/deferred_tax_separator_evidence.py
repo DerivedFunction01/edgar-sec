@@ -17,6 +17,12 @@ from edgar_sec.engine.tables.extraction.note_separators.deferred_tax_separator_s
     DEFERRED_TAX_SEPARATOR_SPECS,
     DeferredTaxSeparatorSpec,
 )
+from edgar_sec.engine.tables.extraction.note_separators.separator_text import (
+    SeparatorText,
+    SeparatorTextForm,
+    join_rows,
+    stub_phrases,
+)
 from edgar_sec.engine.tables.extraction.note_separators.tax_reconciliation_separator_evidence import (
     norm_phrase,
 )
@@ -37,27 +43,20 @@ LEG_SHARES = "shares_stub"
 LEG_GEO = "geo_stub"
 
 
-class DeferredTaxSeparatorText:
+_DEFERRED_FORM = SeparatorTextForm(caption="list")
+
+
+class DeferredTaxSeparatorText(SeparatorText):
     """One table's grid as the separator reads it: rows of cells."""
 
     def __init__(self, table_text: str = "", caption_stack=()):
-        self.table_text = table_text or ""
-        self.caption_stack = list(caption_stack or [])
-        lines = []
-        for ln in self.table_text.split("\n"):
-            cells = [c.strip() for c in ln.split("|")]
-            if any(cells):
-                lines.append(cells)
-        self.rows = lines
-        self.stub_phrases = [
-            norm_phrase(next((c for c in cells if c), "")) for cells in lines
-        ]
+        super().__init__(table_text, caption_stack, form=_DEFERRED_FORM)
+        self.stub_phrases = stub_phrases(self.rows, norm_phrase)
 
     @classmethod
     def from_rows(cls, rows, caption_stack=()) -> "DeferredTaxSeparatorText":
         """Grid text from raw context rows (production surface)."""
-        table_text = "\n".join(" | ".join(str(c) for c in row) for row in rows)
-        return cls(table_text, caption_stack)
+        return cls(join_rows(rows, _DEFERRED_FORM.cell_join), caption_stack)
 
     @classmethod
     def from_packet(cls, packet) -> "DeferredTaxSeparatorText":

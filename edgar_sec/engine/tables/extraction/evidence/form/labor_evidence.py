@@ -22,22 +22,11 @@ from edgar_sec.engine.tables.extraction.specs.families.labor_specs import (
     WORKFORCE_HDR,
     LaborEvidenceSpec,
 )
-from edgar_sec.engine.tables.extraction.core.text.normalize import collapse_text
+from edgar_sec.engine.tables.extraction.core.text import seat_text
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
-from edgar_sec.foundation.text.normalize import NORMALIZE_TO_SPACE
-from edgar_sec.foundation.text.patterns import RE_NAMED_ENTITY, RE_NUMERIC_ENTITY
 
 _FRAGMENT_LEAD = re.compile(r"^\(\d+\)")
 FRAGMENT_MAX_CELLS = 3
-_TO_SPACE = str.maketrans({**{ch: " " for ch in NORMALIZE_TO_SPACE}, "\u200b": " "})
-
-
-def _clean(cell: str) -> str:
-    """The pricing instrument's cell cleaning, ported exactly."""
-    text = cell.translate(_TO_SPACE)
-    text = RE_NUMERIC_ENTITY.sub(" ", text)
-    text = RE_NAMED_ENTITY.sub(" ", text)
-    return collapse_text(text).lower()
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,22 +41,13 @@ class LaborText:
     @classmethod
     def from_table(cls, table: TypedTable) -> LaborText:
         """Project from the table's grid rows (context.rows)."""
-        rows = []
-        for row in table.context.rows:
-            cells = tuple(_clean(cell) for cell in row)
-            if any(cells):
-                rows.append(cells)
-        header = " | ".join(cell for row in rows[:2] for cell in row)
-        stub = " | ".join(row[0] for row in rows if row)
-        lead = ""
-        for row in table.context.rows:
-            for cell in row:
-                if cell.strip():
-                    lead = cell.strip()
-                    break
-            if lead:
-                break
-        return cls(header, stub, sum(len(row) for row in rows), lead)
+        seat = seat_text.SeatText.from_table(table, form=seat_text.LABOR_FORM)
+        return cls(
+            header_text=seat.header_text,
+            stub_text=seat.stub_text,
+            cell_count=seat.cell_count,
+            lead_text=seat.lead,
+        )
 
     @property
     def is_fragment(self) -> bool:

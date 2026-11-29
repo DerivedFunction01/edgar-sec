@@ -27,7 +27,7 @@ from edgar_sec.engine.forms.cover.structure import (
     match_structural_line,
 )
 from edgar_sec.engine.forms.cover.toc.finder import find_toc_span
-from edgar_sec.engine.forms.cover.toc.patterns import RE_TOC_HEADING
+from edgar_sec.engine.tables.toc.patterns import RE_TOC_HEADING
 from edgar_sec.foundation.regex.builder import build_alternation
 
 # Amendment structural transitions ending a 10-K/A cover with no PART I /

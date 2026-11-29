@@ -22,8 +22,8 @@ from edgar_sec.engine.forms.cover.structure import (
     is_continuation_prose,
     match_structural_line,
 )
-from edgar_sec.engine.forms.cover.toc.patterns import RE_TOC_NUMERIC_LABEL
 from edgar_sec.engine.tables.toc.patterns import (
+    RE_TOC_NUMERIC_LABEL,
     looks_like_toc_row,
     looks_like_toc_tabular,
 )

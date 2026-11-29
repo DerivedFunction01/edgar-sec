@@ -7,6 +7,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from edgar_sec.engine.tables.extraction.core.text.seat_text import (
+    ROLLFORWARD_FORM,
+    SeatText,
+)
 from edgar_sec.engine.tables.numeric_cells import (
     DIGIT_RE,
     ROLLFORWARD_VALUE_POLICY,
@@ -74,13 +78,14 @@ class RollforwardGridText:
     @classmethod
     def from_rows(cls, rows) -> "RollforwardGridText":
         """Build from production geometry rows."""
-        return cls("\n".join(" | ".join(row) for row in rows))
+        seat = SeatText.from_rows(rows, form=ROLLFORWARD_FORM)
+        return cls(seat.table_text, seat.caption_text)
 
     @classmethod
     def from_packet(cls, packet: dict) -> "RollforwardGridText":
         """Build from a census packet record."""
-        caption = " ".join(packet.get("caption_stack") or [])
-        return cls(str(packet.get("table_text") or ""), caption)
+        seat = SeatText.from_packet(packet, form=ROLLFORWARD_FORM)
+        return cls(seat.table_text, seat.caption_text)
 
 
 @dataclass(frozen=True)

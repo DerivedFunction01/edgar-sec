@@ -17,7 +17,15 @@ from edgar_sec.engine.tables.extraction.note_separators.credit_separator_specs i
     CREDIT_SEPARATOR_SPECS,
     CreditSeparatorSpec,
 )
-from edgar_sec.foundation.text.patterns import RE_WHITESPACE
+from edgar_sec.engine.tables.extraction.note_separators.separator_text import (
+    ROW_RAW_LINES,
+    SeparatorText,
+    SeparatorTextForm,
+    drawn_text,
+    join_rows,
+    norm_cell,
+    normalized_stubs,
+)
 
 __all__ = [
     "CreditSeparatorText",
@@ -28,34 +36,23 @@ __all__ = [
 ]
 
 
-def _norm(cell) -> str:
-    return RE_WHITESPACE.sub(" ", str(cell).strip().lower())
+_CREDIT_FORM = SeparatorTextForm(cell_join="|", row_form=ROW_RAW_LINES, caption="tuple")
 
 
-def _row_cells(line: str) -> list[str]:
-    return [c for c in (_norm(c) for c in line.split("|")) if c]
-
-
-class CreditSeparatorText:
+class CreditSeparatorText(SeparatorText):
     """One table's separator surface: the seat's drawn text
     (caption stack over the grid) plus normalized row stubs."""
 
     def __init__(self, caption_stack=(), table_text: str = ""):
-        self.caption_stack = tuple(caption_stack)
-        self.table_text = table_text or ""
-        caption = " ".join(self.caption_stack)
-        self.drawn = (caption + " \n " + self.table_text).lower()
-        lines = self.table_text.split("\n")
-        self.has_rows = any(ln.strip() for ln in lines)
-        self.stubs = tuple(
-            cells[0] for cells in (_row_cells(ln) for ln in lines) if cells
-        )
+        super().__init__(table_text, caption_stack, form=_CREDIT_FORM)
+        self.drawn = drawn_text(self.caption_stack, self.table_text)
+        self.has_rows = any(ln.strip() for ln in self.table_text.split("\n"))
+        self.stubs = normalized_stubs(self.table_text, norm_cell)
 
     @classmethod
     def from_rows(cls, rows, caption_stack=()) -> "CreditSeparatorText":
         """Separator text from raw context rows (production)."""
-        table_text = "\n".join("|".join(str(c) for c in row) for row in rows)
-        return cls(caption_stack, table_text)
+        return cls(caption_stack, join_rows(rows, _CREDIT_FORM.cell_join))
 
     @classmethod
     def from_packet(cls, packet) -> "CreditSeparatorText":

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 from edgar_sec.engine.tables.extraction.core.term_index import TermEntry, TermIndex
+from edgar_sec.foundation.regex.builder import build_alternation
 from edgar_sec.foundation.text.date_patterns import (
     MONTH_NAMES,
     STRICT_MONTH_PATTERN,
@@ -40,6 +41,17 @@ _YEAR_RE = YEAR_TOKEN_SEARCH_RE
 
 _DATE_ONLY_RE = re.compile(
     rf"^(?:{STRICT_MONTH_PATTERN})\s+\d{{1,2}},\s+(?:{YEAR_TOKEN_PATTERN})$",
+    re.IGNORECASE,
+)
+
+_AT_DATE_RE = re.compile(
+    rf"^at\s+(?:{STRICT_MONTH_PATTERN})\s+\d{{1,2}},\s+(?:{YEAR_TOKEN_PATTERN})$",
+    re.IGNORECASE,
+)
+
+_AGGREGATE_DATE_RE = re.compile(
+    rf"^(?:[^,]*\b(?:equity|net assets)\b[^,]*),\s+"
+    rf"(?:{STRICT_MONTH_PATTERN})\s+\d{{1,2}},\s+(?:{YEAR_TOKEN_PATTERN})$",
     re.IGNORECASE,
 )
 
@@ -102,7 +114,11 @@ def _dated_balance_count(raw_stubs) -> int:
     count = 0
     for stub in raw_stubs:
         lowered = (stub or "").lower()
-        if _DATE_ONLY_RE.match(lowered.strip()):
+        stripped = lowered.strip()
+        if _DATE_ONLY_RE.match(stripped):
+            count += 1
+            continue
+        if _AT_DATE_RE.match(stripped) or _AGGREGATE_DATE_RE.match(stripped):
             count += 1
             continue
         if "balance" not in lowered and "net assets" not in lowered:
@@ -129,11 +145,36 @@ def _carries_period_date(texts) -> bool:
     return bool(_YEAR_RE.search(joined))
 
 
+_EQUITY_BOOKEND_RE = re.compile(
+    rf"(?:{build_alternation(['shareholders', 'stockholders', 'total', 'members?'])}) equity"
+)
+_BEGINNING_KEY = "beginning"
+_END_KEYS = ("end of", "ending")
+
+
+def _carries_equity_bookends(stub_keys) -> bool:
+    """An equity-aggregate bookend pair in the stub surface:
+    a beginning stub and an ending stub that each name the
+    equity aggregate itself."""
+    beginning = ending = False
+    for key in stub_keys:
+        if not _EQUITY_BOOKEND_RE.search(key):
+            continue
+        beginning = beginning or _BEGINNING_KEY in key
+        ending = ending or any(end in key for end in _END_KEYS)
+    return beginning and ending
+
+
 def _carries_component_keys(stub_keys, header_keys_, spec) -> bool:
     """A non-OCI equity component term on the surface: a
-    component stub key, or a component header token."""
+    component stub key, a component header token, or an
+    equity-aggregate bookend pair in the stubs."""
     stub_scan, header_scan = _key_scans(spec, stub_keys, header_keys_)
-    return "component_key" in stub_scan or "component_header" in header_scan
+    return (
+        "component_key" in stub_scan
+        or "component_header" in header_scan
+        or _carries_equity_bookends(stub_keys)
+    )
 
 
 def _carries_component(text, spec) -> bool:
@@ -210,7 +251,11 @@ def evaluate_equity_separator(
     if text.dated_balance_rows == 0:
         legs.append("core_gate")
     stub_scan, header_scan = _key_scans(spec, text.stub_keys, text.header_keys)
-    if "component_key" not in stub_scan and "component_header" not in header_scan:
+    if (
+        "component_key" not in stub_scan
+        and "component_header" not in header_scan
+        and not _carries_equity_bookends(text.stub_keys)
+    ):
         legs.append("component_gate")
     for key in spec.stub_keys:
         if key in stub_scan.get("stub_key", ()):

@@ -14,8 +14,11 @@ from edgar_sec.engine.tables.protection.tags import (
     TAGGED_TABLE_OPEN_RE,
 )
 from edgar_sec.engine.tables.toc.patterns import (
+    _RE_WEAK_HEADING,
     RE_PAGE_SUFFIX,
+    RE_TOC_HEADING,
     RE_TOC_ITEM_ROW,
+    RE_TOC_PART_ROW,
     is_toc_row,
     looks_like_toc_row,
 )
@@ -29,11 +32,6 @@ from .analysis import (
     score_block_toc_density,
 )
 from .models import TocEvidence, TocSpan
-from .patterns import (
-    _RE_WEAK_HEADING,
-    RE_TOC_HEADING,
-    RE_TOC_PART_ROW,
-)
 from .residue import consume_toc_residue
 
 # A heading whose rows begin beyond this window is mid-document navigation

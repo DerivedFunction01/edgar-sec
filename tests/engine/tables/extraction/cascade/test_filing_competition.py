@@ -381,8 +381,8 @@ def test_compete_filing_seats_the_vetoed_schedule() -> None:
         FormTestOutcome("ppe", "ppe_row_bound", "form", True, True, 0, 1.0, ""),
     )
     geometry = GeometryText(
-        stubs=("Elm Street Apartments", "Oak Plaza"),
-        grid_text=_ACQUISITION_GRID + " Land Buildings and Improvements",
+        stubs=("Elm Street Apartments", "Oak Plaza", "Land"),
+        grid_text=_ACQUISITION_GRID + " Land Buildings and Improvements Machinery",
         form_tests=outcomes,
     )
     out = compete_filing([geometry])

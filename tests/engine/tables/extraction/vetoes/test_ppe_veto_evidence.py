@@ -68,7 +68,9 @@ def test_specs_carry_the_arbitrated_strong_sets():
 
 
 def test_host_claim_no_longer_removes_ppe_on_two_shared_keys():
-    geo = GeometryText(stubs=("Total Assets", "Total Liabilities", "Land"))
+    geo = GeometryText(
+        stubs=("Total Assets", "Total Liabilities", "Land", "Buildings", "Equipment")
+    )
     groups = (
         ClaimGroup("ppe", 11.0, "claimed", "primary", {"stub": 11.0}, (), 0.0),
         ClaimGroup("balance_sheet", 5.0, "claimed", "primary", {"stub": 5.0}, (), 0.0),
@@ -94,7 +96,7 @@ def test_host_claim_no_longer_removes_ppe_on_two_shared_keys():
 
 
 def test_host_claim_needs_two_shared_keys():
-    geo = GeometryText(stubs=("Total Assets", "Land"))
+    geo = GeometryText(stubs=("Total Assets", "Land", "Buildings", "Equipment"))
     results = _apply(
         [geo],
         [_result(("ppe", "balance_sheet"), totals={"balance_sheet": 5.0})],
@@ -103,7 +105,9 @@ def test_host_claim_needs_two_shared_keys():
 
 
 def test_host_claim_needs_the_host_claiming():
-    geo = GeometryText(stubs=("Total Assets", "Total Liabilities", "Land"))
+    geo = GeometryText(
+        stubs=("Total Assets", "Total Liabilities", "Land", "Buildings", "Equipment")
+    )
     results = _apply([geo], [_result(("ppe",))])
     assert "ppe" in results[0].claims
 
@@ -166,7 +170,9 @@ def test_lead_balance_keeps_form_test_or_stub_mass():
 
 
 def test_context_carried_removes_with_cross_section_mate():
-    claim_geo = GeometryText(stubs=("Land", "Building"), section_item="Item 8")
+    claim_geo = GeometryText(
+        stubs=("Land", "Building", "Equipment"), section_item="Item 8"
+    )
     mate_geo = GeometryText(section_item="Item 7")
     claim = _result(("ppe",), totals={"ppe": 6.0}, channels={"ppe": {"context": 6.0}})
     mate = _unclaimed(_score("ppe", 9.0, {"stub": 9.0}))
@@ -177,7 +183,9 @@ def test_context_carried_removes_with_cross_section_mate():
 
 
 def test_context_carried_keeps_same_section_mate():
-    claim_geo = GeometryText(stubs=("Land", "Building"), section_item="Item 8")
+    claim_geo = GeometryText(
+        stubs=("Land", "Building", "Equipment"), section_item="Item 8"
+    )
     mate_geo = GeometryText(section_item="Item 8")
     claim = _result(("ppe",), totals={"ppe": 6.0}, channels={"ppe": {"context": 6.0}})
     mate = _unclaimed(_score("ppe", 9.0, {"stub": 9.0}))
@@ -186,7 +194,9 @@ def test_context_carried_keeps_same_section_mate():
 
 
 def test_context_carried_keeps_signature_earned_claim():
-    claim_geo = GeometryText(stubs=("Land", "Building"), section_item="Item 8")
+    claim_geo = GeometryText(
+        stubs=("Land", "Building", "Equipment"), section_item="Item 8"
+    )
     mate_geo = GeometryText(section_item="Item 7")
     claim = _result(
         ("ppe",),
@@ -199,7 +209,9 @@ def test_context_carried_keeps_signature_earned_claim():
 
 
 def test_context_carried_keeps_without_signature_earned_mate():
-    claim_geo = GeometryText(stubs=("Land", "Building"), section_item="Item 8")
+    claim_geo = GeometryText(
+        stubs=("Land", "Building", "Equipment"), section_item="Item 8"
+    )
     mate_geo = GeometryText(section_item="Item 7")
     claim = _result(("ppe",), totals={"ppe": 6.0}, channels={"ppe": {"context": 6.0}})
     mate = _unclaimed(_score("ppe", 3.0, {"context": 3.0}))
@@ -220,11 +232,15 @@ def test_note_names_every_fired_leg():
         ],
     )
     assert "ppe" not in results[0].claims
-    assert _gate_details(results[0]) == ["ppe veto: L6bal0.4, AcoexLead, COREfloor"]
+    assert _gate_details(results[0]) == [
+        "ppe veto: L6bal0.4, AcoexLead, COREfloor, COREband, CLASSfloor"
+    ]
 
 
 def test_removals_read_the_input_results_only():
-    claim_geo = GeometryText(stubs=("Land", "Building"), section_item="Item 8")
+    claim_geo = GeometryText(
+        stubs=("Land", "Building", "Equipment"), section_item="Item 8"
+    )
     mate_geo = GeometryText(section_item="Item 7")
     claim = _result(("ppe",), totals={"ppe": 6.0}, channels={"ppe": {"context": 6.0}})
     mate = _result(
@@ -297,7 +313,7 @@ def test_weak_signature_removes_weak_single_class():
         [_result(("ppe",), totals={"ppe": 3.0}, channels={"ppe": {"stub": 3.0}})],
     )
     assert "ppe" not in results[0].claims
-    assert _gate_details(results[0]) == ["ppe veto: B6sig5div1"]
+    assert _gate_details(results[0]) == ["ppe veto: B6sig5div1, COREband"]
 
 
 def test_weak_signature_keeps_diverse_classes():
@@ -310,7 +326,7 @@ def test_weak_signature_keeps_diverse_classes():
 
 
 def test_weak_signature_keeps_strong_signature():
-    geo = GeometryText(stubs=("Land",))
+    geo = GeometryText(stubs=("Land", "Buildings", "Equipment"))
     results = _apply(
         [geo],
         [_result(("ppe",), totals={"ppe": 7.0}, channels={"ppe": {"stub": 7.0}})],
@@ -319,7 +335,7 @@ def test_weak_signature_keeps_strong_signature():
 
 
 def test_coex_lead_removes_lead_only_with_rival():
-    geo = GeometryText(stubs=("Unfunded commitments", "Land"))
+    geo = GeometryText(stubs=("Unfunded commitments", "Land", "Buildings", "Equipment"))
     results = _apply(
         [geo],
         [
@@ -335,7 +351,7 @@ def test_coex_lead_removes_lead_only_with_rival():
 
 
 def test_coex_lead_keeps_stub_earned_signature():
-    geo = GeometryText(stubs=("Unfunded commitments", "Land"))
+    geo = GeometryText(stubs=("Unfunded commitments", "Land", "Buildings", "Equipment"))
     results = _apply(
         [geo],
         [
@@ -350,7 +366,7 @@ def test_coex_lead_keeps_stub_earned_signature():
 
 
 def test_coex_lead_keeps_without_rival():
-    geo = GeometryText(stubs=("Unfunded commitments", "Land"))
+    geo = GeometryText(stubs=("Unfunded commitments", "Land", "Buildings", "Equipment"))
     results = _apply(
         [geo],
         [
@@ -399,7 +415,7 @@ def test_note_names_the_new_legs_in_order():
         [_result(("ppe",), totals={"ppe": 3.0}, channels={"ppe": {"stub": 3.0}})],
     )
     assert "ppe" not in results[0].claims
-    assert _gate_details(results[0]) == ["ppe veto: B6sig5div1, Bstmt30x100"]
+    assert _gate_details(results[0]) == ["ppe veto: B6sig5div1, Bstmt30x100, COREband"]
 
 
 _BOTH_PASSED = (
@@ -427,14 +443,16 @@ def _seated_result(total, channels, evidence, state="admission", families=("ppe"
 
 
 def test_packet_legs_skip_a_form_test_admission_seat():
-    geo = GeometryText(stubs=("Land",))
+    geo = GeometryText(stubs=("Land", "Buildings", "Equipment"))
     results = _apply([geo], [_seated_result(3.0, {"stub": 3.0}, _BOTH_PASSED)])
     assert "ppe" in results[0].claims
     assert _gate_details(results[0]) == []
 
 
 def test_packet_legs_skip_statement_form_on_an_admission_seat():
-    geo = GeometryText(stubs=("Land",), data_rows=34, numeric_cells=102)
+    geo = GeometryText(
+        stubs=("Land", "Buildings", "Equipment"), data_rows=34, numeric_cells=102
+    )
     results = _apply([geo], [_seated_result(9.0, {"stub": 9.0}, _BOTH_PASSED)])
     assert "ppe" in results[0].claims
     assert _gate_details(results[0]) == []
@@ -468,7 +486,7 @@ def test_skip_needs_both_form_tests_passed():
     geo = GeometryText(stubs=("Land",))
     results = _apply([geo], [_seated_result(3.0, {"stub": 3.0}, _BOTH_PASSED[1:])])
     assert "ppe" not in results[0].claims
-    assert _gate_details(results[0]) == ["ppe veto: B6sig5div1"]
+    assert _gate_details(results[0]) == ["ppe veto: B6sig5div1, COREband"]
 
 
 def test_skip_needs_the_admission_state():
@@ -476,11 +494,13 @@ def test_skip_needs_the_admission_state():
     seated = _seated_result(3.0, {"stub": 3.0}, _BOTH_PASSED, state="claimed")
     results = _apply([geo], [seated])
     assert "ppe" not in results[0].claims
-    assert _gate_details(results[0]) == ["ppe veto: B6sig5div1"]
+    assert _gate_details(results[0]) == ["ppe veto: B6sig5div1, COREband"]
 
 
 def test_retired_legs_do_not_fire_on_an_admission_seat():
-    geo = GeometryText(stubs=("Total Assets", "Total Liabilities", "Land"))
+    geo = GeometryText(
+        stubs=("Total Assets", "Total Liabilities", "Land", "Buildings", "Equipment")
+    )
     seated = _seated_result(
         3.0, {"stub": 3.0}, _BOTH_PASSED, families=("ppe", "balance_sheet")
     )
@@ -493,7 +513,7 @@ def test_core_floor_removes_claim_without_in_table_core():
     geo = GeometryText(stubs=("Revenue", "Cost of sales", "Gross profit"))
     results = _apply([geo], [_result(("ppe",), channels={"ppe": {"stub": 11.0}})])
     assert "ppe" not in results[0].claims
-    assert _gate_details(results[0]) == ["ppe veto: COREfloor"]
+    assert _gate_details(results[0]) == ["ppe veto: COREfloor, COREband, CLASSfloor"]
 
 
 def test_core_floor_keeps_claim_with_in_table_core():
@@ -513,4 +533,52 @@ def test_core_floor_fires_on_a_form_test_admission_seat():
     geo = GeometryText(stubs=("Revenue", "Cost of sales"))
     results = _apply([geo], [_seated_result(9.0, {"stub": 9.0}, _BOTH_PASSED)])
     assert "ppe" not in results[0].claims
-    assert _gate_details(results[0]) == ["ppe veto: COREfloor"]
+    assert _gate_details(results[0]) == ["ppe veto: COREfloor, COREband, CLASSfloor"]
+
+
+def test_core_band_removes_claim_with_thin_core():
+    geo = GeometryText(stubs=("Land", "Buildings"))
+    results = _apply([geo], [_result(("ppe",), channels={"ppe": {"stub": 11.0}})])
+    assert "ppe" not in results[0].claims
+    assert _gate_details(results[0]) == ["ppe veto: COREband"]
+
+
+def test_core_band_keeps_claim_with_three_core_terms():
+    geo = GeometryText(stubs=("Land", "Buildings", "Equipment"))
+    results = _apply([geo], [_result(("ppe",))])
+    assert "ppe" in results[0].claims
+    assert _gate_details(results[0]) == []
+
+
+def test_class_floor_removes_claim_without_class_rows():
+    geo = GeometryText(stubs=("Property", "Plant", "Accumulated depreciation"))
+    results = _apply([geo], [_result(("ppe",), channels={"ppe": {"stub": 11.0}})])
+    assert "ppe" not in results[0].claims
+    assert _gate_details(results[0]) == ["ppe veto: CLASSfloor"]
+
+
+def test_class_floor_keeps_claim_with_a_class_row():
+    geo = GeometryText(stubs=("Land", "Buildings", "Equipment"))
+    results = _apply([geo], [_result(("ppe",))])
+    assert "ppe" in results[0].claims
+    assert _gate_details(results[0]) == []
+
+
+def test_s3_concur_removes_thin_schedule_three_seat():
+    geo = GeometryText(
+        stubs=("Land",),
+        grid_text="Encumbrances Initial cost Accumulated depreciation",
+    )
+    results = _apply([geo], [_result(("ppe",), channels={"ppe": {"stub": 11.0}})])
+    assert "ppe" not in results[0].claims
+    assert _gate_details(results[0]) == ["ppe veto: S3concur"]
+
+
+def test_s3_concur_keeps_seat_with_two_class_rows():
+    geo = GeometryText(
+        stubs=("Land", "Buildings"),
+        grid_text="Encumbrances Initial cost Accumulated depreciation",
+    )
+    results = _apply([geo], [_result(("ppe",))])
+    assert "ppe" in results[0].claims
+    assert _gate_details(results[0]) == []

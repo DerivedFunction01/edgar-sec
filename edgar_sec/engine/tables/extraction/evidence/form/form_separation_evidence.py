@@ -11,6 +11,10 @@ import re
 from dataclasses import dataclass
 
 from edgar_sec.engine.tables.extraction.core.term_index import TermEntry, TermIndex
+from edgar_sec.engine.tables.extraction.core.text.seat_text import (
+    FORM_SEPARATION_FORM,
+    SeatText,
+)
 from edgar_sec.foundation.regex.builder import build_alternation
 from edgar_sec.foundation.text.date_patterns import YEAR_TOKEN_RE
 from edgar_sec.engine.tables.extraction.specs.form_separation_specs import (
@@ -22,8 +26,6 @@ from edgar_sec.engine.tables.extraction.pension.pension_routed_evidence import (
     stub_key,
 )
 from edgar_sec.engine.tables.numeric_cells import STRICT_NUMERIC_CELL_RE
-
-_HEADER_LINES = 3
 
 _PAREN_RE = re.compile(r"\([^)]*\)")
 _FIRM_RE = re.compile(build_alternation(["CPA", "PLLC", "LLP", r"P\.A\."]))
@@ -140,12 +142,16 @@ class FormSeparationText:
     """The packet text surface the determiner reads."""
 
     def __init__(self, table_text, caption_stack=()):
-        lines = [ln for ln in (table_text or "").split("\n") if ln.strip()]
-        self.rows = [tuple(c.strip() for c in ln.split("|")) for ln in lines]
-        self.raw_stubs = tuple(row[0] for row in self.rows)
-        self.stubs = tuple(stub for stub in self.raw_stubs if stub)
-        self.headers = tuple(cell for row in self.rows[:_HEADER_LINES] for cell in row)
-        self.caption_stack = list(caption_stack or [])
+        seat = SeatText(
+            form=FORM_SEPARATION_FORM,
+            table_text=table_text or "",
+            caption_stack=caption_stack or (),
+        )
+        self.rows = list(seat.rows)
+        self.raw_stubs = seat.raw_stubs
+        self.stubs = seat.stubs
+        self.headers = seat.headers
+        self.caption_stack = list(seat.caption_stack)
         self.stub_keys = frozenset(
             key for key in (stub_key(stub) for stub in self.stubs) if key
         )
@@ -157,8 +163,8 @@ class FormSeparationText:
 
     @classmethod
     def from_rows(cls, rows, caption_stack=()):
-        table_text = "\n".join(" | ".join(str(c) for c in row) for row in rows)
-        return cls(table_text, caption_stack)
+        seat = SeatText.from_rows(rows, caption_stack, form=FORM_SEPARATION_FORM)
+        return cls(seat.table_text, caption_stack)
 
 
 @dataclass(frozen=True, slots=True)

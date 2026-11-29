@@ -14,6 +14,7 @@ from edgar_sec.engine.tables.extraction.specs.families.inventory_specs import (
     INVENTORY_EVIDENCE_SPECS_BY_TEST_ID,
     InventoryEvidenceSpec,
 )
+from edgar_sec.engine.tables.extraction.core.text import seat_text
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
 
 
@@ -31,11 +32,8 @@ class InventoryText:
     @classmethod
     def from_table(cls, table: TypedTable) -> InventoryText:
         """Seat text from a typed table: first cells, lowered."""
-        return cls(
-            stubs=tuple(
-                (row[0] if row else "").strip().lower() for row in table.context.rows
-            )
-        )
+        seat = seat_text.SeatText.from_table(table, form=seat_text.INVENTORY_FORM)
+        return cls(stubs=seat.stubs)
 
 
 @dataclass(frozen=True, slots=True)

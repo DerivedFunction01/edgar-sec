@@ -70,7 +70,6 @@ _FYE_ADOPTIONS: dict[tuple[str, str, str], tuple[str, ...]] = {
     ("income_statement", "lead", "scored"): ("bare",),
     ("income_statement", "body", "scored"): ("span",),
     ("comprehensive_income", "lead", "scored"): ("bare",),
-    ("cash_flow", "body", "hard"): ("span",),
     ("cash_flow", "lead", "scored"): ("bare",),
     ("cash_flow", "body", "scored"): ("span",),
     ("equity_statement", "lead", "scored"): ("bare",),

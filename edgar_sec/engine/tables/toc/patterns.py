@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from edgar_sec.foundation.regex.builder import build_alternation
+from edgar_sec.foundation.regex.builder import build_alternation, compact_alternation
 from edgar_sec.foundation.text.patterns import (
     ITEM_REFERENCE_CORE,
     PAGE_NUMBER_CORE,
@@ -38,6 +38,25 @@ RE_PAGE_SUFFIX = re.compile(
 _TOC_ITEM_CONJUNCTION = build_alternation(["and", "&", "-"], auto_escape=True)
 RE_TOC_ITEM = re.compile(
     rf"^\s*(?:[\|+]\s*)?ITEMS?\s+\d+[A-Z]?(?:[\s,]+(?:{_TOC_ITEM_CONJUNCTION})?[\s,]*\d+[A-Z]?)*[\.\s]",
+    re.IGNORECASE,
+)
+
+# Cover heading and PART forms: the whole-line contents heading, the
+# spaced PART mention, the PART row, the numeric label, and the weak
+# INDEX/REFERENCE headings that row evidence can promote.
+RE_TOC_HEADING = re.compile(
+    r"^\s*(?:[\|+]\s*)?(?:table\s+of\s+)?contents(?:\s*\([^)]*\))?(?:\s*[\|+])?\s*$",
+    re.IGNORECASE,
+)
+RE_TOC_PART_TEXT = re.compile(r"\bp\s*a\s*r\s*t\s+(?:[ivxlcdm]+|\d+)\b", re.IGNORECASE)
+RE_TOC_PART_ROW = re.compile(
+    r"^\s*(?:[\|+]\s*)?PART\s+([IVXLCDM]+|\d+)\b", re.IGNORECASE
+)
+RE_TOC_NUMERIC_LABEL = re.compile(r"^\s*\d{1,2}[A-Z]?[.\)]\s")
+
+WEAK_TOC_HEADINGS = ("index", "reference", "references")
+_RE_WEAK_HEADING = re.compile(
+    rf"^\s*(?:[\|+]\s*)?{compact_alternation(WEAK_TOC_HEADINGS)}(?:\s*[\|+])?\s*$",
     re.IGNORECASE,
 )
 
@@ -199,9 +218,14 @@ __all__ = [
     "RE_PART_REFERENCE",
     "RE_SECTION_REFERENCE",
     "RE_SEE_REFERENCE",
+    "RE_TOC_HEADING",
     "RE_TOC_ITEM",
     "RE_TOC_ITEM_ROW",
     "RE_TOC_LEADER",
+    "RE_TOC_NUMERIC_LABEL",
+    "RE_TOC_PART_ROW",
+    "RE_TOC_PART_TEXT",
+    "WEAK_TOC_HEADINGS",
     "is_toc_row",
     "looks_like_toc_row",
     "looks_like_toc_tabular",

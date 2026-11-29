@@ -87,7 +87,10 @@ def _column_walk(table: TypedTable, params: SeatTestSpec) -> int:
 
 
 def _walk_span(table, params, labels, begin_row, end_row) -> int:
-    """The single-span walk over one beginning/ending pair."""
+    """The single-span walk over one beginning/ending pair.
+
+    The ending cross-check binds only where the beginning
+    row itself presents the total relation."""
     movements = [
         index
         for index in range(begin_row + 1, end_row)
@@ -113,7 +116,13 @@ def _walk_span(table, params, labels, begin_row, end_row) -> int:
             closed += 1
     if closed and width >= 2:
         ending_values = table.rows[end_row].values
-        if all(value is not None for value in ending_values):
+        beginning_values = table.rows[begin_row].values
+        total_form = (
+            len(beginning_values) == len(ending_values)
+            and all(value is not None for value in beginning_values)
+            and _close(params, sum(beginning_values[:-1]), beginning_values[-1])
+        )
+        if total_form and all(value is not None for value in ending_values):
             if not _close(params, sum(ending_values[:-1]), ending_values[-1]):
                 closed = 0
     return closed

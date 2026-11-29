@@ -331,7 +331,6 @@ STATEMENT_VETO_ENTRIES: tuple[tuple[str, str, str, tuple[str, ...]], ...] = (
             "telephone number",
             "area code",
             "or for",
-            "year ended",
         ),
     ),
     (

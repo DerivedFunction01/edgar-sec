@@ -6,7 +6,8 @@ The non-alnum and whitespace recognizers live in
 from __future__ import annotations
 
 from edgar_sec.engine.forms.cover.boundary import corridor
-from edgar_sec.engine.forms.cover.toc import analysis, finder, patterns
+from edgar_sec.engine.forms.cover.toc import analysis, finder
+from edgar_sec.engine.tables.toc import patterns
 
 
 def test_toc_patterns_no_longer_defines_private_copies() -> None:

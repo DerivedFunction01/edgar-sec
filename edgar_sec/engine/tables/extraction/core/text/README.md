@@ -12,6 +12,7 @@ regions — the primitives every other extraction subpackage builds on.
 | Text normalization | [normalize.py](normalize.py) |
 | Note titles | [note_titles.py](note_titles.py) |
 | Period keys | [period_keys.py](period_keys.py) |
+| Seat text construction | [seat_text.py](seat_text.py) |
 | Placement facts | [placement.py](placement.py) |
 | Signature regions | [regions.py](regions.py) |
 

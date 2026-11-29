@@ -248,6 +248,49 @@ def test_equity_walk_closes_block_stacked_segments() -> None:
     assert _column_walk(single, spec) >= 1
 
 
+def test_equity_walk_closes_period_columns_without_total_relation() -> None:
+    from edgar_sec.engine.tables.extraction.seats.statement_seat import (
+        _column_walk,
+    )
+
+    spec = _spec("equity_statement")
+    table = _table(
+        (
+            ("Balance at beginning of year", (92000.0, 92000.0, 176000.0)),
+            ("Conversion of convertible preferred stock", (None, None, -84000.0)),
+            ("Balance at end of year", (92000.0, 92000.0, 92000.0)),
+            ("Balance at beginning of year", (59885.0, 59885.0, 52626.0)),
+            ("Conversion of convertible preferred stock", (None, None, 7259.0)),
+            ("Balance at end of year", (59885.0, 59885.0, 59885.0)),
+        )
+    )
+    assert _column_walk(table, spec) >= 1
+
+
+def test_equity_walk_total_cross_check_binds_on_total_form() -> None:
+    from edgar_sec.engine.tables.extraction.seats.statement_seat import (
+        _column_walk,
+    )
+
+    spec = _spec("equity_statement")
+    broken = _table(
+        (
+            ("Balance at beginning of period", (100.0, 50.0, 150.0)),
+            ("Net income", (10.0, -5.0, 5.0)),
+            ("Balance at end of period", (110.0, 45.0, 999.0)),
+        )
+    )
+    assert _column_walk(broken, spec) == 0
+    sound = _table(
+        (
+            ("Balance at beginning of period", (100.0, 50.0, 150.0)),
+            ("Net income", (10.0, -5.0, 5.0)),
+            ("Balance at end of period", (110.0, 45.0, 155.0)),
+        )
+    )
+    assert _column_walk(sound, spec) >= 1
+
+
 def test_equity_walk_closes_per_column_and_in_total() -> None:
     spec = _spec("equity_statement")
     columns = {"common_stock": (100.0, 10.0, 110.0), "retained": (50.0, -5.0, 45.0)}

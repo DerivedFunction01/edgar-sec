@@ -7,12 +7,15 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
+from edgar_sec.engine.tables.extraction.core.term_index import TermEntry, TermIndex
 from edgar_sec.engine.tables.extraction.form_specs.form_test_types import FormTestSpec
 from edgar_sec.engine.tables.extraction.specs.families.ppe_specs import (
     PPE_EVIDENCE_SPECS_BY_TEST_ID,
     PpeEvidenceSpec,
 )
+from edgar_sec.engine.tables.extraction.core.text import seat_text
 from edgar_sec.engine.tables.extraction.core.typed_rows import TypedTable
 from edgar_sec.foundation.text.date_patterns import (
     YEAR_TOKEN_PATTERN,
@@ -24,6 +27,35 @@ NET_LABEL_COMMA_RE = re.compile(r",\s*net\b")
 NET_LABEL_END_RE = re.compile(r"\bnet$")
 BOOKEND_DATED_RE = re.compile(rf"(balance|as of).{{0,40}}(?:{YEAR_TOKEN_PATTERN})")
 BOOKEND_YEAR_ROW_RE = re.compile(rf".*(?:{YEAR_TOKEN_PATTERN}).*")
+
+
+@lru_cache(maxsize=None)
+def _spec_index(spec: PpeEvidenceSpec) -> TermIndex:
+    """The spec's unified term index: each form once, with its kinds.
+    Every entry is a phrase entry (literal substring — the priced
+    semantics term for term); no term routes through word boundaries."""
+    groups = [
+        ("class", (*spec.class_terms, *spec.specific_terms)),
+        ("contra", (spec.contra_term,)),
+        ("net_close", spec.net_close_literals),
+        ("bs_guard", (spec.bs_guard_term,)),
+        ("lease_guard", spec.lease_guard_terms),
+        ("net_col", spec.net_col_terms),
+        ("col1_header", spec.col1_header_terms),
+        ("s3_marker", (spec.s3_marker_term,)),
+        ("s3_cost", spec.s3_cost_terms),
+        ("roll_stub", spec.roll_stub_terms),
+        ("rights", (spec.rights_term,)),
+        ("depletion", (spec.depletion_term,)),
+        ("comp_lead", spec.comp_lead_terms),
+        ("bk_begin", spec.bookend_begin_terms),
+        ("bk_end", spec.bookend_end_terms),
+        ("bk_fb", spec.bookend_forward_begin_terms),
+        ("bk_fe", spec.bookend_forward_end_terms),
+    ]
+    return TermIndex(
+        [TermEntry(term, kind) for kind, terms in groups for term in terms]
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,37 +70,28 @@ class PpeText:
     @property
     def stub_low(self) -> tuple[str, ...]:
         """Every row's first cell, lowercased."""
-        return tuple((row[0] if row else "").lower() for row in self.rows)
+        return seat_text.stub_low(self.rows)
 
     @property
     def stub_text(self) -> str:
         """Every stub label as one text: the priced surface."""
-        return " ".join(self.stub_low)
+        return seat_text.stub_text(self.rows)
 
     @property
     def all_text(self) -> str:
         """Every cell of every row as one lowercased text."""
-        return " ".join(" ".join(row) for row in self.rows).lower()
+        return seat_text.all_text(self.rows)
 
     @property
     def header_text(self) -> str:
         """The first row joined, lowercased."""
-        return " ".join(self.rows[0]).lower() if self.rows else ""
+        return seat_text.header_text(self.rows)
 
     @classmethod
     def from_table(cls, table: TypedTable) -> PpeText:
         """Seat text from a typed table's context."""
-        rows = []
-        for row in table.context.rows:
-            cells = [str(cell).strip() for cell in row]
-            while cells and cells[-1] == "":
-                cells.pop()
-            if any(cells):
-                rows.append(tuple(cells))
-        return cls(
-            rows=tuple(rows),
-            lead=(table.context.prose_before or "").lower(),
-        )
+        seat = seat_text.SeatText.from_table(table, form=seat_text.PPE_FORM)
+        return cls(rows=seat.rows, lead=seat.lead)
 
 
 def _bookend_r2(text: PpeText, spec: PpeEvidenceSpec) -> bool:
@@ -77,8 +100,10 @@ def _bookend_r2(text: PpeText, spec: PpeEvidenceSpec) -> bool:
     by word, by dated balance row, or by forward term."""
     stub = text.stub_low
     half = max(len(stub) // 2, 1)
-    begin_word = any(term in s for term in spec.bookend_begin_terms for s in stub)
-    end_word = any(term in s for term in spec.bookend_end_terms for s in stub)
+    index = _spec_index(spec)
+    per_stub = [index.scan(s) for s in stub]
+    begin_word = any("bk_begin" in hits for hits in per_stub)
+    end_word = any("bk_end" in hits for hits in per_stub)
     dated = [
         bool(BOOKEND_DATED_RE.search(s))
         or (bool(BOOKEND_YEAR_ROW_RE.fullmatch(s)) and "balance" in s)
@@ -92,8 +117,8 @@ def _bookend_r2(text: PpeText, spec: PpeEvidenceSpec) -> bool:
         and "as of" in stub[-1]
         and bool(YEAR_TOKEN_SEARCH_RE.search(stub[-1]))
     )
-    bf = any(term in s for term in spec.bookend_forward_begin_terms for s in stub)
-    cf = any(term in s for term in spec.bookend_forward_end_terms for s in stub)
+    bf = any("bk_fb" in hits for hits in per_stub)
+    cf = any("bk_fe" in hits for hits in per_stub)
     return (begin_word or begin_dated or bf) and (end_word or end_dated or cf)
 
 
@@ -161,16 +186,17 @@ def legs_for(text: PpeText, spec: PpeEvidenceSpec) -> PpeLegs:
     stub = text.stub_low
     stub_text = text.stub_text
     all_text = text.all_text
+    index = _spec_index(spec)
+    stub_hits = index.scan(stub_text)
+    all_hits = index.scan(all_text)
+    header_hits = index.scan(text.header_text)
+    lead_hits = index.scan(text.lead)
+    per_stub = [index.scan(s) for s in stub]
 
-    def count_stub(*terms: str) -> int:
-        return sum(1 for s in stub if any(t in s for t in terms))
-
-    class_rows = count_stub(*spec.class_terms, *spec.specific_terms)
+    class_rows = sum(1 for hits in per_stub if "class" in hits)
     classes2 = class_rows >= 2
-    contra = spec.contra_term in stub_text
-    net_close = bool(NET_CLOSE_RE.search(stub_text)) or any(
-        lit in stub_text for lit in spec.net_close_literals
-    )
+    contra = "contra" in stub_hits
+    net_close = bool(NET_CLOSE_RE.search(stub_text)) or "net_close" in stub_hits
     net_label = any(
         NET_LABEL_COMMA_RE.search(s)
         or NET_LABEL_END_RE.search(s)
@@ -186,16 +212,15 @@ def legs_for(text: PpeText, spec: PpeEvidenceSpec) -> PpeLegs:
             ):
                 net_bare = True
     net2 = net_close or net_label or net_bare
-    bs_guard = spec.bs_guard_term not in stub_text
-    lease_guard = all(term not in stub_text for term in spec.lease_guard_terms)
-    contra_all = spec.contra_term in all_text
+    bs_guard = "bs_guard" not in stub_hits
+    lease_guard = "lease_guard" not in stub_hits
+    contra_all = "contra" in all_hits
     second_row = text.rows[1] if len(text.rows) > 1 else ()
-    net_col = any(term in all_text for term in spec.net_col_terms) or any(
+    net_col = "net_col" in all_hits or any(
         cell.strip().lower() == "net" for cell in second_row
     )
     bookend_r2 = _bookend_r2(text, spec)
     newcore = classes2 and contra and net2 and bs_guard
-    header = text.header_text
     return PpeLegs(
         class_rows=class_rows,
         classes2=classes2,
@@ -214,21 +239,18 @@ def legs_for(text: PpeText, spec: PpeEvidenceSpec) -> PpeLegs:
         newcore_lg=newcore and lease_guard,
         col_form=classes2 and contra_all and net_col and not contra,
         col1_form=class_rows == 1
-        and all(term in header for term in spec.col1_header_terms),
-        s3_form=spec.s3_marker_term in all_text
-        and contra_all
-        and any(term in all_text for term in spec.s3_cost_terms),
+        and set(spec.col1_header_terms) <= header_hits.get("col1_header", frozenset()),
+        s3_form="s3_marker" in all_hits and contra_all and "s3_cost" in all_hits,
         roll_form=bookend_r2
-        and (all(term in stub_text for term in spec.roll_stub_terms) or classes2),
-        rights_form=count_stub(spec.rights_term) >= 2
-        and spec.depletion_term in stub_text
+        and (
+            set(spec.roll_stub_terms) <= stub_hits.get("roll_stub", frozenset())
+            or classes2
+        ),
+        rights_form=sum(1 for hits in per_stub if "rights" in hits) >= 2
+        and "depletion" in stub_hits
         and net_label,
-        comp_form=class_rows == 1
-        and contra
-        and any(term in text.lead for term in spec.comp_lead_terms),
-        face_form=any(lit in stub_text for lit in spec.net_close_literals)
-        and classes2
-        and not bs_guard,
+        comp_form=class_rows == 1 and contra and "comp_lead" in lead_hits,
+        face_form="net_close" in stub_hits and classes2 and not bs_guard,
     )
 
 

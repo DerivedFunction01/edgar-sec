@@ -7,6 +7,11 @@ from the Step 8 re-derivation pricing act over the packet surface
 import re
 from dataclasses import dataclass
 
+from edgar_sec.engine.tables.extraction.core.text.seat_text import (
+    CORE_FORM_FORM,
+    SeatText,
+    norml,
+)
 from edgar_sec.engine.tables.extraction.form_specs.core_form_specs import (
     CORE_FORM_SPECS,
 )
@@ -50,11 +55,6 @@ FULLDATE_RES = (
 LETTER_RE = re.compile(r"[a-z]")
 
 
-def norml(text):
-    """The frozen NORM: whitespace collapse, strip, lowercase."""
-    return RE_WHITESPACE.sub(" ", text or "").strip().lower()
-
-
 def stub_base(text):
     """Strip trailing parenthetical groups, repeatedly."""
     s = norml(text)
@@ -69,27 +69,21 @@ class CoreFormText:
     """The packet text surface the core-form signals read."""
 
     def __init__(self, table_text, caption_stack=(), prose_before=""):
-        self.table_text = table_text or ""
-        self.caption_stack = list(caption_stack or [])
-        self.prose_before = prose_before or ""
-        self.table = norml(self.table_text)
-        self.caption = norml(" ".join(self.caption_stack))
-        self.prose = norml(self.prose_before)
-        self.all = norml(
-            self.table_text
-            + " "
-            + " ".join(self.caption_stack)
-            + " "
-            + self.prose_before
+        seat = SeatText(
+            form=CORE_FORM_FORM,
+            table_text=table_text or "",
+            caption_stack=caption_stack or (),
+            prose_before=prose_before or "",
         )
-        self.rows = [
-            [c for c in line.split(" | ")] for line in self.table_text.split("\n")
-        ]
-        self.rows_nb = [
-            [c for c in line.split(" | ")]
-            for line in self.table_text.split("\n")
-            if line.strip()
-        ]
+        self.table_text = seat.table_text
+        self.caption_stack = list(seat.caption_stack)
+        self.prose_before = prose_before or ""
+        self.table = seat.table_norml
+        self.caption = seat.caption_text
+        self.prose = seat.prose
+        self.all = seat.all_norml
+        self.rows = [list(row) for row in seat.rows]
+        self.rows_nb = [list(row) for row in seat.rows_nb]
         self.stubs = [norml(r[0]) if r else "" for r in self.rows]
 
     @classmethod
@@ -102,8 +96,10 @@ class CoreFormText:
 
     @classmethod
     def from_rows(cls, rows, caption_stack=(), prose_before=""):
-        table_text = "\n".join(" | ".join(str(c) for c in row) for row in rows)
-        return cls(table_text, caption_stack, prose_before)
+        seat = SeatText.from_rows(
+            rows, caption_stack, prose_before, form=CORE_FORM_FORM
+        )
+        return cls(seat.table_text, caption_stack, prose_before)
 
 
 @dataclass(frozen=True)

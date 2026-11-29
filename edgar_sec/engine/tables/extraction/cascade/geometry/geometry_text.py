@@ -6,7 +6,6 @@ heading, stubs, grid); built from a typed table's context.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 
 from edgar_sec.engine.tables.extraction.form_specs.form_test_types import (
@@ -14,6 +13,7 @@ from edgar_sec.engine.tables.extraction.form_specs.form_test_types import (
 )
 from edgar_sec.engine.tables.extraction.form_tests.form_tests import evaluate_form_tests
 from edgar_sec.engine.tables.extraction.cascade.leadin_segmentation import (
+    is_framing_heading,
     lead_title_text,
     leadin_segment,
 )
@@ -34,9 +34,6 @@ from edgar_sec.engine.tables.extraction.separators.summary_separator import (
     evaluate_summary_separator,
 )
 from edgar_sec.engine.tables.extraction.vetoes.term_vetoes import lead_channel_text
-from edgar_sec.engine.tables.toc.patterns import RE_NOTE_HEADING_CUE
-
-_HEADING_NUMBERED = re.compile(r"^\d+\.\s+\S")
 
 
 def heading_text(prose_before: str, prose_after: str, caption: str) -> str:
@@ -47,14 +44,8 @@ def heading_text(prose_before: str, prose_after: str, caption: str) -> str:
             stripped = line.strip()
             if not stripped:
                 continue
-            if RE_NOTE_HEADING_CUE.search(stripped) or _HEADING_NUMBERED.match(
-                stripped
-            ):
-                if len(stripped) < 120:
-                    lines.append(stripped)
-            elif len(stripped) >= 8 and stripped == stripped.upper():
-                if any(ch.isalpha() for ch in stripped):
-                    lines.append(stripped)
+            if is_framing_heading(stripped):
+                lines.append(stripped)
     lines.append(caption or "")
     return normalize_text(" ".join(lines))
 

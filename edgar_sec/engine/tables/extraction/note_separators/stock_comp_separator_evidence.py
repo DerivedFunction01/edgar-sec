@@ -20,6 +20,13 @@ from edgar_sec.engine.tables.extraction.evidence.equity.stock_comp_evidence impo
     evaluate_stock_comp,
     legs_for,
 )
+from edgar_sec.engine.tables.extraction.note_separators.separator_text import (
+    ROW_KEEP_LINES,
+    SeparatorText,
+    SeparatorTextForm,
+    distinct_year_span,
+    join_rows,
+)
 from edgar_sec.engine.tables.extraction.note_separators.stock_comp_separator_specs import (
     STOCK_COMP_SEPARATOR_SPECS,
     StockCompSeparatorSpec,
@@ -103,22 +110,22 @@ def separator_surfaces_for(table) -> StockCompSeparatorSurfaces:
     )
 
 
-class StockCompSeparatorText:
+_STOCK_FORM = SeparatorTextForm(row_form=ROW_KEEP_LINES)
+
+
+class StockCompSeparatorText(SeparatorText):
     """One table's grid as the separator reads it: rows of
     cells, plus the C2 surface readings when built from a
     typed table (grid-only texts carry none)."""
 
     def __init__(self, table_text: str = "", surfaces=None):
-        self.table_text = table_text or ""
-        lines = [ln for ln in self.table_text.split("\n") if ln.strip()]
-        self.rows = [[c.strip() for c in ln.split("|")] for ln in lines]
+        super().__init__(table_text, form=_STOCK_FORM)
         self.surfaces = surfaces
 
     @classmethod
     def from_rows(cls, rows) -> "StockCompSeparatorText":
         """Grid text from raw context rows (production surface)."""
-        table_text = "\n".join(" | ".join(str(c) for c in row) for row in rows)
-        return cls(table_text)
+        return cls(join_rows(rows, _STOCK_FORM.cell_join))
 
     @classmethod
     def from_table(cls, table) -> "StockCompSeparatorText":
@@ -145,7 +152,7 @@ class StockCompSeparatorVerdict:
 
 def year_span(text: StockCompSeparatorText) -> int:
     """Distinct year tokens over the grid (foundation home)."""
-    return len(set(YEAR_TOKEN_SEARCH_RE.findall(text.table_text)))
+    return distinct_year_span(text.table_text, YEAR_TOKEN_SEARCH_RE)
 
 
 def _seat_bound_fires(text: StockCompSeparatorText, leg) -> bool:

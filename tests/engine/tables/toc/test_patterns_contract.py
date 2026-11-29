@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from edgar_sec.engine.forms.cover.toc.patterns import (
+from edgar_sec.engine.tables.toc.patterns import (
     RE_TOC_HEADING,
     RE_TOC_ITEM,
     RE_TOC_NUMERIC_LABEL,

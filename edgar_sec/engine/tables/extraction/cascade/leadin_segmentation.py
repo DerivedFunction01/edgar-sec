@@ -6,10 +6,11 @@ from __future__ import annotations
 
 import re
 
+from edgar_sec.engine.tables.toc.patterns import RE_NOTE_HEADING_CUE
 from edgar_sec.foundation.text.date_patterns import MONTH_ALIASES, MONTH_NAMES
 
 _TITLE_SPLIT = re.compile(r"\s*\|\s*|\n")
-_SEGMENT_HEADING_MAX_CHARS = 90
+SEGMENT_HEADING_MAX_CHARS = 90
 _SEGMENT_HEADING_MAX_WORDS = 12
 _PERIOD_LABEL_WORDS = frozenset(
     {
@@ -57,7 +58,7 @@ _PERIOD_LABEL_WORDS = frozenset(
 def _is_segment_heading(line: str) -> bool:
     """A standalone heading line: short, unpunctuated, not furniture."""
     stripped = line.strip()
-    if not 3 <= len(stripped) <= _SEGMENT_HEADING_MAX_CHARS:
+    if not 3 <= len(stripped) <= SEGMENT_HEADING_MAX_CHARS:
         return False
     if stripped[-1] in ".:;!?" or ". " in stripped:
         return False
@@ -108,3 +109,38 @@ def lead_title_text(prose_before: str) -> str:
         if len(segments) >= 3:
             break
     return " ".join(segments[:2])
+
+
+# Heading boundaries in a prose surface, the note-boundary form:
+# a numbered note heading or an all-caps statement title line.
+_NUMBERED_HEADING_BOUNDARY_RE = re.compile(r"\n\s*\d{1,2}\.\s+[A-Z]")
+_CAPS_HEADING_BOUNDARY_RE = re.compile(r"\n[ A-Z][A-Z0-9 ,&()'’\-]{7,}(?=\n|$)")
+
+
+def last_heading_boundary(text: str) -> int:
+    """Start index of the text's last heading boundary, or -1
+    when the text carries no heading boundary."""
+    start = -1
+    for pattern in (_NUMBERED_HEADING_BOUNDARY_RE, _CAPS_HEADING_BOUNDARY_RE):
+        for match in pattern.finditer(text):
+            start = max(start, match.start())
+    return start
+
+
+FRAMING_HEADING_MAX_CHARS = 120
+_FRAMING_HEADING_NUMBERED = re.compile(r"^\d+\.\s+\S")
+
+
+def is_framing_heading(line: str) -> bool:
+    """A framing heading line: a note-heading cue or a numbered
+    heading under the framing cap, or an all-caps title line."""
+    stripped = line.strip()
+    if RE_NOTE_HEADING_CUE.search(stripped) or _FRAMING_HEADING_NUMBERED.match(
+        stripped
+    ):
+        return len(stripped) < FRAMING_HEADING_MAX_CHARS
+    return (
+        len(stripped) >= 8
+        and stripped == stripped.upper()
+        and any(ch.isalpha() for ch in stripped)
+    )

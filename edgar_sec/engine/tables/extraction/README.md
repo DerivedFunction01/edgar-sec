@@ -24,6 +24,7 @@ The package is grouped into subpackages by intent; each owns its README.
 - `form_tests/` — the form-test stage's evaluators and form runtimes.
 - `seats/` — seats and gates (genre, section, TOC, primary, family seats).
 - `vetoes/` — term vetoes and the PPE veto.
+- `tags/` — cross-cutting tag overlays over host tables (ASC 815 set).
 - `cascade/` — the classification cascade and claiming competition.
 - `assembly/` — context production, filing passes, and statement assembly.
 
