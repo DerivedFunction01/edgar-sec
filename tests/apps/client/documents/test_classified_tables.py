@@ -124,9 +124,7 @@ def test_repeat_calls_run_the_cascade_once(monkeypatch) -> None:
         calls += 1
         return real_classify(tables)
 
-    monkeypatch.setattr(
-        classified_tables_module, "classify_filing", counting_classify
-    )
+    monkeypatch.setattr(classified_tables_module, "classify_filing", counting_classify)
     cache = ContentCache(64 * 1024 * 1024)
     filing = _filing()
     rows = classified_tables_fast(cache, filing)
