@@ -569,6 +569,26 @@ contract field empty is not created, armed, or staffed.
 The starting thread restates the Objective verbatim in its
 first progress checkpoint.
 
+Goal and plan files are pointer-only. A goal file — and a
+plan file in its header and standing sections — carries
+only what changes by decision: the commission (scope,
+boundaries, what the work owns); standing rules by
+citation to their single home, with the goal's own
+operative rules stated once; the records of record (the
+named files where the work's state, findings, and metrics
+live); and owed items in checkable form — each open item
+named with the record that discharges it, so an item
+whose discharging record exists is stale by construction
+and sweepable mechanically. Results live in the work's
+record files — pass reports, registers, reconciliation
+records — never in the goal file: a goal file carries no
+state lines at all, no copied counts, no pass states, no
+version numbers of other files' contents, no in-flight
+compositions. A volatile fact is cited as a pointer to
+the file that owns it, never copied. What changes by
+decision belongs in the goal file; what changes by work
+belongs on file in the results record.
+
 ## Defect routing
 
 **Inline class — route at diagnosis.** A defect in one of
