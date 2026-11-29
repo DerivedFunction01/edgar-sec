@@ -233,7 +233,7 @@ def test_note_names_every_fired_leg():
     )
     assert "ppe" not in results[0].claims
     assert _gate_details(results[0]) == [
-        "ppe veto: L6bal0.4, AcoexLead, COREfloor, COREband"
+        "ppe veto: L6bal0.4, AcoexLead, COREfloor, COREband, CLASSfloor"
     ]
 
 
@@ -513,7 +513,7 @@ def test_core_floor_removes_claim_without_in_table_core():
     geo = GeometryText(stubs=("Revenue", "Cost of sales", "Gross profit"))
     results = _apply([geo], [_result(("ppe",), channels={"ppe": {"stub": 11.0}})])
     assert "ppe" not in results[0].claims
-    assert _gate_details(results[0]) == ["ppe veto: COREfloor, COREband"]
+    assert _gate_details(results[0]) == ["ppe veto: COREfloor, COREband, CLASSfloor"]
 
 
 def test_core_floor_keeps_claim_with_in_table_core():
@@ -533,7 +533,7 @@ def test_core_floor_fires_on_a_form_test_admission_seat():
     geo = GeometryText(stubs=("Revenue", "Cost of sales"))
     results = _apply([geo], [_seated_result(9.0, {"stub": 9.0}, _BOTH_PASSED)])
     assert "ppe" not in results[0].claims
-    assert _gate_details(results[0]) == ["ppe veto: COREfloor, COREband"]
+    assert _gate_details(results[0]) == ["ppe veto: COREfloor, COREband, CLASSfloor"]
 
 
 def test_core_band_removes_claim_with_thin_core():
@@ -545,6 +545,40 @@ def test_core_band_removes_claim_with_thin_core():
 
 def test_core_band_keeps_claim_with_three_core_terms():
     geo = GeometryText(stubs=("Land", "Buildings", "Equipment"))
+    results = _apply([geo], [_result(("ppe",))])
+    assert "ppe" in results[0].claims
+    assert _gate_details(results[0]) == []
+
+
+def test_class_floor_removes_claim_without_class_rows():
+    geo = GeometryText(stubs=("Property", "Plant", "Accumulated depreciation"))
+    results = _apply([geo], [_result(("ppe",), channels={"ppe": {"stub": 11.0}})])
+    assert "ppe" not in results[0].claims
+    assert _gate_details(results[0]) == ["ppe veto: CLASSfloor"]
+
+
+def test_class_floor_keeps_claim_with_a_class_row():
+    geo = GeometryText(stubs=("Land", "Buildings", "Equipment"))
+    results = _apply([geo], [_result(("ppe",))])
+    assert "ppe" in results[0].claims
+    assert _gate_details(results[0]) == []
+
+
+def test_s3_concur_removes_thin_schedule_three_seat():
+    geo = GeometryText(
+        stubs=("Land",),
+        grid_text="Encumbrances Initial cost Accumulated depreciation",
+    )
+    results = _apply([geo], [_result(("ppe",), channels={"ppe": {"stub": 11.0}})])
+    assert "ppe" not in results[0].claims
+    assert _gate_details(results[0]) == ["ppe veto: S3concur"]
+
+
+def test_s3_concur_keeps_seat_with_two_class_rows():
+    geo = GeometryText(
+        stubs=("Land", "Buildings"),
+        grid_text="Encumbrances Initial cost Accumulated depreciation",
+    )
     results = _apply([geo], [_result(("ppe",))])
     assert "ppe" in results[0].claims
     assert _gate_details(results[0]) == []

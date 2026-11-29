@@ -22,10 +22,12 @@ from edgar_sec.engine.tables.extraction.vetoes.ppe_veto_specs import (
     DISCIPLINE_NUMERIC_MIN,
     DISCIPLINE_S3_NUMERIC_MIN,
     LEAD_BALANCE_MIN,
+    LEG_CLASS_FLOOR,
     LEG_COEX_LEAD,
     LEG_CONTEXT_CARRIED,
     LEG_CORE_BAND,
     LEG_CORE_FLOOR,
+    LEG_S3_CONCUR,
     LEG_LEAD_BALANCE,
     LEG_STATEMENT_FORM,
     LEG_WEAK_SIGNATURE,
@@ -277,6 +279,50 @@ def _core_band_fires(geometry) -> bool:
     return sum(1 for term in CORE_FLOOR_TERMS if term in text) <= CORE_BAND_MAX
 
 
+def _class_rows(geometry, spec) -> int:
+    """Stub rows carrying a seat class or specific term:
+    the seat's own class-row count, on the veto surface."""
+    terms = (*spec.class_terms, *spec.specific_terms)
+    return sum(1 for s in geometry.stubs if any(t in s.lower() for t in terms))
+
+
+def _class_floor_fires(geometry) -> bool:
+    """No class row in the table's stub column: the claim
+    carries no class evidence of its own. A geometry with
+    no table text is not evaluable; the floor abstains."""
+    text = normalize_text(
+        " ".join([*geometry.stubs, *geometry.headers, geometry.grid_text])
+    )
+    if not text:
+        return False
+    spec = PPE_EVIDENCE_SPECS[PPE_FAMILY]
+    return _class_rows(geometry, spec) == 0
+
+
+def _s3_concur_fires(geometry) -> bool:
+    """A Schedule III form seated with under two class
+    rows: the seat's concurrence is absent. Under two
+    rows the core and column forms cannot fire first,
+    so the seat leg's priority is mirrored exactly."""
+    spec = PPE_EVIDENCE_SPECS[PPE_FAMILY]
+    if _class_rows(geometry, spec) >= 2:
+        return False
+    all_text = " ".join(
+        [*geometry.stubs, *geometry.headers, geometry.grid_text]
+    ).lower()
+    if spec.s3_marker_term not in all_text:
+        return False
+    if spec.contra_term not in all_text:
+        return False
+    if not any(term in all_text for term in spec.s3_cost_terms):
+        return False
+    if _class_rows(geometry, spec) == 1:
+        header = " ".join(geometry.headers).lower()
+        if all(term in header for term in spec.col1_header_terms):
+            return False
+    return True
+
+
 def _fired_legs(geometries, results, stages, index):
     """Every priced leg firing on one PPE-claimed geometry."""
     geometry = geometries[index]
@@ -305,6 +351,13 @@ def _fired_legs(geometries, results, stages, index):
         legs.append(LEG_CORE_FLOOR)
     if _core_band_fires(geometry):
         legs.append(LEG_CORE_BAND)
+    # The class floor and the s3 concurrence are claim
+    # conditions beside them: no class row at all, or a
+    # Schedule III form seated without concurrence.
+    if _class_floor_fires(geometry):
+        legs.append(LEG_CLASS_FLOOR)
+    if _s3_concur_fires(geometry):
+        legs.append(LEG_S3_CONCUR)
     return tuple(legs)
 
 
