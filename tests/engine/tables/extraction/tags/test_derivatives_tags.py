@@ -89,15 +89,15 @@ def test_risk_class_classifies_within_the_fired_set():
 def test_unenumerated_currency_descriptor_fires_fx():
     tagging = tag_geometry(
         _geometry(
-            "norwegian krone options and danish krone forwards, notional",
+            "norwegian krone options and icelandic krona forwards, notional",
             caption="derivative instruments",
         ),
         None,
     )
     assert tagging is not None
     assert tagging.fx_fired
-    assert "norwegian krone" in tagging.fx_currencies
-    assert "danish krone" in tagging.fx_currencies
+    assert "NOK" in tagging.fx_currencies
+    assert "icelandic krona" in tagging.fx_currencies
 
 
 def test_bare_unsafe_unit_never_fires():

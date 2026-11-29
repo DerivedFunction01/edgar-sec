@@ -110,16 +110,38 @@ UNIT_WORDS = UNSAFE_BARE_UNITS + (
 _DESCRIPTOR_STOPS = frozenset(
     ("the", "a", "an", "in", "of", "on", "and", "or", "to", "per", "its", "with")
 )
-_DERIVATIVE_BASES = (
+_INSTRUMENT_BASES = (
     "swap",
     "forward",
     "futures",
     "option",
     "contract",
-    "derivative",
     "collar",
     "swaption",
 )
+# fx_regex fences its currency compounds away from the crypto-side
+# descriptors: "digital currency option" is crypto, never FX.
+_FX_FENCE = ("digital", "virtual", "crypto", "single")
+
+
+def _fx_phrase_counts(phrase: str, text: str) -> bool:
+    """Whether an FX phrase fires, with the crypto fence applied to
+    the bare "currency <base>" compounds."""
+    start = 0
+    while True:
+        idx = text.find(phrase, start)
+        if idx < 0:
+            return False
+        if phrase.startswith("currency "):
+            before = text[:idx].rstrip().rsplit(" ", 1)[-1]
+            if before in _FX_FENCE:
+                start = idx + 1
+                continue
+        return True
+
+
+def _fx_vocab_hit(text: str) -> bool:
+    return any(_fx_phrase_counts(p, text) for p in FX_VOCAB)
 
 
 _PAIR_RE = re.compile(r"\b([a-z]{3})/([a-z]{3})\b")
@@ -353,7 +375,7 @@ def _has_signature(text: str) -> bool:
     if any(p in text for p in CANDIDATE_VOCAB) or QUANTO in text:
         return True
     if any(c in text for c in CRYPTO_CORES) and any(
-        b in text for b in _DERIVATIVE_BASES + ("hedge",)
+        b in text for b in _INSTRUMENT_BASES + ("hedge",)
     ):
         return True
     return any(phrase in text for phrases in TIED_VOCAB.values() for phrase in phrases)
@@ -500,17 +522,16 @@ def tag_geometry(
         tags.append("disclosure-seller-of-credit-protection")
     if "embedded derivative" in text or "bifurcat" in text:
         tags.append("boundary-embedded-derivative-bifurcation")
-    fx_fired = any(v in text for v in FX_VOCAB)
+    fx_fired = _fx_vocab_hit(text)
     enumerated = tuple(
         code
         for code, names in CURRENCIES.items()
         if any(name in text for name in names)
     )
     _enumerated_names = {n for names in CURRENCIES.values() for n in names}
-    descriptors = tuple(
-        v for v in _fx_descriptor_values(text) if v not in _enumerated_names
-    )
-    if not fx_fired and descriptors and any(b in text for b in _DERIVATIVE_BASES):
+    raw_descriptors = _fx_descriptor_values(text)
+    descriptors = tuple(v for v in raw_descriptors if v not in _enumerated_names)
+    if not fx_fired and raw_descriptors and any(b in text for b in _INSTRUMENT_BASES):
         fx_fired = True
     fx_currencies = tuple(dict.fromkeys(enumerated + descriptors)) if fx_fired else ()
     # Stage two (scope binding + design rule): risk classes classify
@@ -521,12 +542,15 @@ def tag_geometry(
     classes: list[str] = []
     for code in RISK_CLASS_ORDER:
         phrases = FX_VOCAB if code == "FX" else TIED_VOCAB[code]
-        hits = [p for p in phrases if p in text]
+        if code == "FX":
+            hits = [p for p in phrases if _fx_phrase_counts(p, text)]
+        else:
+            hits = [p for p in phrases if p in text]
         if code == "FX" and fx_fired and not hits:
             hits = list(descriptors)
         if code == "CRYPTO" and not hits:
             cores = [c for c in CRYPTO_CORES if c in text]
-            if cores and any(b in text for b in _DERIVATIVE_BASES + ("hedge",)):
+            if cores and any(b in text for b in _INSTRUMENT_BASES + ("hedge",)):
                 hits = cores
         if hits:
             classes.append(code)
