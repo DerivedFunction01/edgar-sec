@@ -1335,6 +1335,20 @@ not generalization. Tracked form holds only what a fresh
 instance would hold; instance data lives in the
 deployment's untracked overlay.
 
+The platform carries one canonical synthetic fixture
+persona: a fictional operator with its programmes,
+handlers, jobs, and venue records, rich enough to cover
+every shape the tests and fixtures exercise. Tests,
+fixtures, seeds, and examples draw only from the
+persona. Project-specific handlers are deployment
+bindings, held in the untracked binding layer; tracked
+code carries the handler mechanism and the persona's
+handlers only. Real workload data in a test or fixture
+is a defect of the same class as real workload data in
+code — the persona is the supply side that makes that
+enforceable, and a shape the persona cannot express is
+a gap in the persona, cured by extending it.
+
 Tracked surfaces are register-required: where a tracked
 tree holds a set of entries a loader or gate acts on, a
 tracked register names every member with its class, and
