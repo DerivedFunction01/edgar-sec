@@ -301,9 +301,8 @@ def _class_floor_fires(geometry) -> bool:
 
 def _s3_concur_fires(geometry) -> bool:
     """A Schedule III form seated with under two class
-    rows: the seat's concurrence is absent. Under two
-    rows the core and column forms cannot fire first,
-    so the seat leg's priority is mirrored exactly."""
+    rows: the seat's concurrence is absent, so the
+    seat leg's priority is mirrored exactly."""
     spec = PPE_EVIDENCE_SPECS[PPE_FAMILY]
     if _class_rows(geometry, spec) >= 2:
         return False
