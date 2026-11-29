@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import replace
 
+import edgar_sec.apps.client.documents.classified_tables as classified_tables_module
 from edgar_sec.apps.client.documents.classified_tables import (
     ORIGIN_FAST,
     build_stamp,
@@ -111,6 +113,40 @@ def test_cached_products_carry_table_geometries() -> None:
     contexts = cached.production.contexts
     assert contexts
     assert all(context.geometry.rows for context in contexts)
+
+
+def test_repeat_calls_run_the_cascade_once(monkeypatch) -> None:
+    calls = 0
+    real_classify = classified_tables_module.classify_filing
+
+    def counting_classify(tables):
+        nonlocal calls
+        calls += 1
+        return real_classify(tables)
+
+    monkeypatch.setattr(
+        classified_tables_module, "classify_filing", counting_classify
+    )
+    cache = ContentCache(64 * 1024 * 1024)
+    filing = _filing()
+    rows = classified_tables_fast(cache, filing)
+    assert rows
+    for _ in range(3):
+        assert classified_tables_fast(cache, filing) == rows
+    assert calls == 1
+
+
+def test_family_slices_union_to_the_whole_result() -> None:
+    cache = ContentCache(64 * 1024 * 1024)
+    rows = classified_tables_fast(cache, _filing())
+    assert rows
+    sliced = [
+        row
+        for family in {row.family for row in rows}
+        for row in rows
+        if row.family == family
+    ]
+    assert Counter(sliced) == Counter(rows)
 
 
 def test_fast_path_empty_when_no_payload() -> None:

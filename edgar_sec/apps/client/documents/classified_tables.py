@@ -71,6 +71,7 @@ class _CachedProduction:
 
     production: ProductionResult
     stamp: str
+    tables: tuple[ClassifiedTable, ...] = ()
 
 
 def _renderer_version(results: list[NormalizationResult], fallback: str) -> str:
@@ -82,10 +83,31 @@ def _renderer_version(results: list[NormalizationResult], fallback: str) -> str:
     return fallback
 
 
+def _classify(production: ProductionResult, stamp: str) -> tuple[ClassifiedTable, ...]:
+    """Structure one production's contexts and classify them into rows."""
+    contexts = production.contexts
+    if not contexts:
+        return ()
+    tables = [structure_table(context) for context in contexts]
+    classifications, _scores = classify_filing(tables)
+    return tuple(
+        ClassifiedTable(
+            table_index=context.table_index,
+            source_document=context.source_document,
+            family=result.family,
+            tier=result.tier,
+            score=result.score,
+            origin=ORIGIN_FAST,
+            stamp=stamp,
+        )
+        for context, result in zip(contexts, classifications, strict=True)
+    )
+
+
 def _produce(
     filing: FilingAggregate, stratum: str | None, normalize_version: str
 ) -> _CachedProduction:
-    """Normalize the filing's documents and produce their contexts."""
+    """Normalize the filing's documents, produce contexts, classify them."""
     raw = filing.raw()
     if raw is None:
         stamp = build_stamp(
@@ -137,7 +159,8 @@ def _produce(
         normalize_version=normalize_version,
         renderer_version=_renderer_version(results, normalize_version),
     )
-    return _CachedProduction(produce_contexts(tuple(documents)), stamp)
+    production = produce_contexts(tuple(documents))
+    return _CachedProduction(production, stamp, _classify(production, stamp))
 
 
 def classified_tables_fast(
@@ -148,8 +171,8 @@ def classified_tables_fast(
 ) -> tuple[ClassifiedTable, ...]:
     """Classify one filing's tables on demand, caching the products.
 
-    Produced contexts (HTML geometries included) are cached under the
-    stamped kind for the filing's stratum; the cascade re-runs per call.
+    Produced contexts (HTML geometries included) and their classification
+    are cached under the stamped kind for the filing's stratum.
     """
     normalize_version = get_profile(filing.form).version
     kind = cache_kind(normalize_version=normalize_version, stratum=stratum)
@@ -161,20 +184,4 @@ def classified_tables_fast(
     cached: _CachedProduction = cache.get_or_build(
         (kind, filing.accession.value), build
     )
-    contexts = cached.production.contexts
-    if not contexts:
-        return ()
-    tables = [structure_table(context) for context in contexts]
-    classifications, _scores = classify_filing(tables)
-    return tuple(
-        ClassifiedTable(
-            table_index=context.table_index,
-            source_document=context.source_document,
-            family=result.family,
-            tier=result.tier,
-            score=result.score,
-            origin=ORIGIN_FAST,
-            stamp=cached.stamp,
-        )
-        for context, result in zip(contexts, classifications, strict=True)
-    )
+    return cached.tables
