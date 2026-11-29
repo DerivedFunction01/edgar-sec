@@ -754,6 +754,22 @@ the run records: the sweep's state carries only the
 latest checkpoint per lane, no history, so it is
 not a sweep-served field.
 
+An idle venue is a defect. A live venue carrying no
+work while staffable work waits — open programme work
+unplaced, or threads awaiting runs queued or stacked
+on other venues — is a defect, not a state. The sweep
+actuates placement in the same pass it measures the
+idleness: it commissions the owning coordinator or
+lane to place the waiting work on the idle venue,
+expects a run record on that venue by the next pass,
+and reports the venue, the waiting work, and the
+non-placement to the parent thread when an idle venue
+survives a pass unplaced. A thread awaiting a run's
+completion does not clear the defect while other
+staffable work could ride the idle venue;
+serialization onto one venue while another idles is
+the named defect form.
+
 The sweep's armed rows are the check. The limits are the hard-stop floor
 (Hard-stop floor): never push, never send anything
 external, never approve a hard stop, never start
