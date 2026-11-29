@@ -44,11 +44,9 @@ DISCLOSURE_TAGS = (
     "disclosure-seller-of-credit-protection",
 )
 BOUNDARY_TAGS = ("boundary-embedded-derivative-bifurcation",)
-# Value splits of the objective-strategy tag, in its priced
-# phrase-triggered form: the class phrases the tag's own firing set
-# distinguishes. "price risk" fires the tag unsplit (its split
-# phrases priced at zero); "other risks" likewise priced at zero
-# and not carried. STRATEGY is the risk-management value.
+# Value splits of the objective-strategy tag in its priced phrase
+# form; "price risk" fires unsplit, "other risks" is not carried
+# (both priced at zero). STRATEGY is the risk-management value.
 STRATEGY_SPLITS = {
     "IR": ("interest rate risk",),
     "FX": ("foreign currency risk", "foreign exchange risk"),
