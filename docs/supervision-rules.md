@@ -1350,6 +1350,19 @@ tracked in fact. Instance data lives in the deployment's
 untracked overlay, never in the register, which carries
 ids and classes in generic form only.
 
+Scheduler job registration is declarative and
+commit-free: a job is a declaration its loader reads,
+never a tracked-tree commit, so creating a job changes
+no tracked file. The tracked jobs set is a closed
+enumeration of the generic system jobs — it holds the
+system's own jobs and does not grow by job creation.
+Instance jobs — a programme's, a client's, a person's —
+are declared in the untracked overlay beside the tracked
+set, and the loader reads both. The register gate bounds
+the tracked set: a tracked job outside the enumeration
+fails, and amending the register never ratifies an
+instance entry into the tracked set.
+
 Test-tree mirroring: the test tree mirrors the source tree
 package for package, so a test file sits at the same
 relative path as the module it covers — one test file per
