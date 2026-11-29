@@ -20,8 +20,16 @@ never competes, and never displaces a host family's claim.
 - **Designation is extracted, not inferred**: a stated designation type
   is reported where the table's text states one; otherwise the
   not-stated tag carries the absence.
+- **Strategy values and the IR anchor gate**: the objective-strategy
+  tag carries its priced phrase splits as values (IR/FX/CP/CR plus the
+  risk-management value); the IR carrier's anchor count is recorded
+  as a candidate gate read, never enforced as a firing condition.
 
 ## Deliberate gaps
 
 - The classification determination (ASC 815-40 / 480 / 470-20) is a
   determination, not a tag set; it is not built here.
+- Equity and "other" splits of the objective-strategy tag priced at
+  zero on the classifier's population (their phrases never fire
+  there) and are not carried; the equity presence is the risk-axis
+  tag itself.

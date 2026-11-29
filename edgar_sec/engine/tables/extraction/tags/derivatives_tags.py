@@ -44,6 +44,22 @@ DISCLOSURE_TAGS = (
     "disclosure-seller-of-credit-protection",
 )
 BOUNDARY_TAGS = ("boundary-embedded-derivative-bifurcation",)
+# Value splits of the objective-strategy tag, in its priced
+# phrase-triggered form: the class phrases the tag's own firing set
+# distinguishes. "price risk" fires the tag unsplit (its split
+# phrases priced at zero); "other risks" likewise priced at zero
+# and not carried. STRATEGY is the risk-management value.
+STRATEGY_SPLITS = {
+    "IR": ("interest rate risk",),
+    "FX": ("foreign currency risk", "foreign exchange risk"),
+    "CP": ("commodity price risk",),
+    "CR": ("credit risk",),
+    "STRATEGY": ("risk management",),
+}
+# The IR anchor-gate candidate form, priced on both programmes'
+# populations: anchors earn as gates on the carrier ("interest
+# rate" with a swap in window), never as a union.
+ANCHOR_GATE_ANCHORS = ("designated", "notional", "fair value")
 TAG_AXES = {
     "designation": DESIGNATION_TAGS,
     "balance_sheet": BALANCE_SHEET_TAGS,
@@ -358,6 +374,8 @@ class DerivativesTagging:
     risk_underlyings: tuple[str, ...]
     candidate_classes: tuple[str, ...]
     generic: bool
+    strategy_values: tuple[str, ...]
+    ir_anchor_gate: int | None
 
 
 def _has_signature(text: str) -> bool:
@@ -585,6 +603,16 @@ def tag_geometry(
     instrument_fired = (
         bool(classes) or bool(candidates) or any(v in text for v in GENERIC_VOCAB)
     )
+    strategy_values: tuple[str, ...] = ()
+    if "disclosure-objective-strategy-by-underlying-risk" in tags:
+        strategy_values = tuple(
+            code
+            for code, phrases in STRATEGY_SPLITS.items()
+            if any(p in text for p in phrases)
+        )
+    ir_anchor_gate: int | None = None
+    if "interest rate" in text and "swap" in text:
+        ir_anchor_gate = sum(1 for a in ANCHOR_GATE_ANCHORS if a in text)
     return DerivativesTagging(
         tags=tuple(tags),
         designation=tuple(t for t in tags if t.startswith("desig-")),
@@ -594,4 +622,6 @@ def tag_geometry(
         risk_underlyings=tuple(underlyings),
         candidate_classes=unresolved,
         generic=instrument_fired and not classes,
+        strategy_values=strategy_values,
+        ir_anchor_gate=ir_anchor_gate,
     )

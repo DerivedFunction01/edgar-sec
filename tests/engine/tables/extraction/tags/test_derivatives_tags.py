@@ -166,3 +166,70 @@ def test_fx_presence_alone_never_fires():
     assert tagging is not None
     assert not tagging.fx_fired
     assert tagging.fx_currencies == ()
+
+
+def test_strategy_values_split_the_objective_tag_by_class_phrase():
+    tagging = tag_geometry(
+        _geometry(
+            "the company manages credit risk and interest rate risk "
+            "with derivative instruments",
+            caption="derivative instruments",
+        ),
+        None,
+    )
+    assert tagging is not None
+    assert "disclosure-objective-strategy-by-underlying-risk" in tagging.tags
+    assert tagging.strategy_values == ("IR", "CR")
+
+
+def test_strategy_price_risk_alone_fires_the_tag_unsplit():
+    tagging = tag_geometry(
+        _geometry(
+            "price risk is managed with derivative contracts",
+            caption="derivatives",
+        ),
+        None,
+    )
+    assert tagging is not None
+    assert "disclosure-objective-strategy-by-underlying-risk" in tagging.tags
+    assert tagging.strategy_values == ()
+
+
+def test_strategy_risk_management_is_the_strategy_value():
+    tagging = tag_geometry(
+        _geometry(
+            "risk management activities include derivative hedging",
+            caption="derivatives",
+        ),
+        None,
+    )
+    assert tagging is not None
+    assert tagging.strategy_values == ("STRATEGY",)
+
+
+def test_ir_anchor_gate_counts_anchors_on_the_carrier():
+    tagging = tag_geometry(
+        _geometry(
+            "interest rate swap contracts designated as cash flow "
+            "hedges, notional amounts at fair value",
+            caption="derivative instruments",
+        ),
+        None,
+    )
+    assert tagging is not None
+    assert tagging.ir_anchor_gate == 3
+
+
+def test_ir_anchor_gate_zero_without_anchors_and_none_off_carrier():
+    carrier = tag_geometry(
+        _geometry("interest rate swap agreements", caption="derivatives"),
+        None,
+    )
+    assert carrier is not None
+    assert carrier.ir_anchor_gate == 0
+    off_carrier = tag_geometry(
+        _geometry("commodity swap agreements designated", caption="d"),
+        None,
+    )
+    assert off_carrier is not None
+    assert off_carrier.ir_anchor_gate is None
