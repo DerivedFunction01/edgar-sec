@@ -133,7 +133,9 @@ def test_parse_cusip_normalization_and_rejection() -> None:
     assert parse_cusip("90354D 104 **") == "90354D104"
     assert parse_cusip("63886 Q109 – Common Stock") == "63886Q109"
     assert parse_cusip("64125S1042") == "64125S104"
-    assert parse_cusip("155118V207") == "155118V20"
+    # 155118V207: the ten-character slice's first nine fail the check
+    # digit (payload 155118V2 computes 5, carries 0) — no CUSIP present.
+    assert parse_cusip("155118V207") is None
     assert parse_cusip("22906C1027") == "22906C102"
     assert (
         parse_cusip(
@@ -155,6 +157,46 @@ def test_parse_cusip_normalization_and_rejection() -> None:
         is None
     )
     assert parse_cusip(None) is None
+
+
+def test_cusip_check_digit_contract() -> None:
+    """Verify the check-digit contract: nine characters verify, eight stay structural."""
+    from edgar_sec.engine.forms.common.identity.entities import (
+        cusip_check_digit,
+        is_valid_cusip,
+    )
+
+    # Filed CUSIPs verify, incl. letter-bearing and CINS first-letter values.
+    assert is_valid_cusip("037833100")
+    assert is_valid_cusip("594918104")
+    assert is_valid_cusip("459200101")
+    assert is_valid_cusip("45765Y105")
+    assert is_valid_cusip("G8742C102")
+    assert is_valid_cusip("64125S104")
+    assert is_valid_cusip("g8742c102")
+    assert is_valid_cusip("037833100", length=9)
+    # Symbol character values (* = 36) participate in the checksum.
+    assert cusip_check_digit("0378331*") == 1
+    assert is_valid_cusip("0378331*1")
+    # Off-by-one check-digit corruptions and name fragments fail.
+    assert not is_valid_cusip("037833101")
+    assert not is_valid_cusip("594918105")
+    assert not is_valid_cusip("037833101", length=9)
+    assert not is_valid_cusip("1ISCOVERY")
+    assert not is_valid_cusip("DISCOVERY")
+    # Eight characters carry no check digit: structural prefix check only.
+    assert is_valid_cusip("00133968", length=8)
+    assert is_valid_cusip("03783310")
+    assert not is_valid_cusip("03783310", length=9)
+    # The helper itself: exact digits, and None outside the payload shape.
+    assert cusip_check_digit("03783310") == 0
+    assert cusip_check_digit("G8742C10") == 2
+    assert cusip_check_digit("59491810") == 4
+    assert cusip_check_digit("0378331") is None
+    assert cusip_check_digit("037833100") is None
+    assert cusip_check_digit("0378331!") is None
+    assert cusip_check_digit(None) is None
+    assert cusip_check_digit("") is None
 
 
 def test_commission_file_token_re_matches_bare_file_numbers() -> None:

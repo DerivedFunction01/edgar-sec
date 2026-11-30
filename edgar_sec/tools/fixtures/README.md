@@ -28,6 +28,12 @@ shards, and prices it, and candidates are scored for tagged content.
   untracked captured-fixture cache from
   `tests/fixtures/captured_manifest.json`; full-form rows verify against
   the manifest sha256, live-form rows fetch only as the dynamic-proof diff.
+- **Captured-corpus checks run on their own terms**: the checks whose
+  specimens are full-form cache rows live in
+  `tests/tools/fixtures/captured/` as `*_check.py` files, outside the
+  offline suite's collection and the gate lineage's `test_*` net. They run
+  by name after the cache is populated:
+  `python -m pytest tests/tools/fixtures/captured/earnings_extraction_check.py tests/tools/fixtures/captured/earnings_exhibit_check.py tests/tools/fixtures/captured/normalize_sections_forms_40_check.py tests/tools/fixtures/captured/normalize_sections_fund_reports_check.py tests/tools/fixtures/captured/parser_idx_check.py`.
 
 ## Deliberate gaps
 

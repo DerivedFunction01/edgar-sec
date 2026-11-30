@@ -29,6 +29,8 @@ def _parse_security(row_elem: ET.Element) -> NMfpSecurity:
     cusip = find_child_element(row_elem, "CUSIPMember")
     if cusip is None:
         cusip = find_child_element(row_elem, "cusipNumber")
+    if cusip is None:
+        cusip = find_child_element(row_elem, "InvestmentIdentifier")
     return NMfpSecurity(
         issuer_name=xml_element_text_or_none(
             find_child_element(row_elem, "nameOfIssuer")
@@ -39,6 +41,9 @@ def _parse_security(row_elem: ET.Element) -> NMfpSecurity:
         cusip=xml_element_text_or_none(cusip) or "",
         lei=xml_element_text_or_none(find_child_element(row_elem, "LEIID")),
         isin=xml_element_text_or_none(find_child_element(row_elem, "ISINId")),
+        other_unique_id=xml_element_text_or_none(
+            find_child_element(row_elem, "otherUniqueId")
+        ),
         investment_category=xml_element_text_or_none(
             find_child_element(row_elem, "investmentCategory")
         ),
@@ -114,6 +119,18 @@ def parse_nmfp_xml(raw_bytes: bytes) -> FormNMfpDocument:
             ),
             series_id=xml_element_text_or_none(find_child_element(root, "seriesId")),
         )
+    registrant_name = (
+        xml_element_text_or_none(find_child_element(general, "registrantFullName"))
+        if general is not None
+        else None
+    )
+    if registrant_name is None:
+        # Generation 2 has no registrantFullName element; the registrant
+        # name is carried only by the signature block.
+        signature = find_child_element(form_data, "signature")
+        registrant_name = xml_element_text_or_none(
+            find_child_element(signature, "registrant")
+        )
     return FormNMfpDocument(
         submission_type=(
             xml_element_text_or_none(find_child_element(header, "submissionType")) or ""
@@ -127,11 +144,7 @@ def parse_nmfp_xml(raw_bytes: bytes) -> FormNMfpDocument:
             if general is not None
             else None
         ),
-        registrant_name=(
-            xml_element_text_or_none(find_child_element(general, "registrantFullName"))
-            if general is not None
-            else None
-        ),
+        registrant_name=registrant_name,
         registrant_cik=(
             xml_element_text_or_none(find_child_element(general, "cik"))
             if general is not None

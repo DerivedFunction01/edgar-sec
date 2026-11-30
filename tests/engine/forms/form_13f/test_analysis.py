@@ -12,7 +12,7 @@ from edgar_sec.engine.forms.form_13f.renderer import build_form_13f_xml
 _ROW = InfoTableRow(
     name_of_issuer="ACME CORP",
     title_of_class="COM",
-    cusip="001000000",
+    cusip="001000009",
     value=1250,
     shares_or_principal=100,
     amount_type="SH",
@@ -21,6 +21,21 @@ _ROW = InfoTableRow(
     voting_shared=0,
     voting_none=0,
 )
+
+
+def _row(cusip: str) -> InfoTableRow:
+    return InfoTableRow(
+        name_of_issuer="ACME CORP",
+        title_of_class="COM",
+        cusip=cusip,
+        value=1250,
+        shares_or_principal=100,
+        amount_type="SH",
+        investment_discretion="SOLE",
+        voting_sole=100,
+        voting_shared=0,
+        voting_none=0,
+    )
 
 
 def _case_dir(tmp_path: Path, doc: Form13FDocument) -> Path:
@@ -83,6 +98,61 @@ def test_analyze_submission_only_signals_companion(tmp_path: Path) -> None:
     report = analyze_case(_case_dir(tmp_path, doc))
     assert report is not None
     assert report["review_signals"] == ["holdings_in_companion_document"]
+
+
+def test_analyze_masked_cusip_row_is_masked_not_malformed(
+    tmp_path: Path,
+) -> None:
+    """A row filed with a masked identifier reads as masked, not malformed."""
+    doc = Form13FDocument(
+        submission_type="13F-HR",
+        manager_name="ACME ADVISORS",
+        holdings=(_row("74347R###"),),
+        period_of_report="December 31, 2001",
+        report_type="13F HOLDINGS REPORT",
+        table_entry_total=1,
+        table_value_total=1250,
+    )
+    report = analyze_case(_case_dir(tmp_path, doc))
+    assert report is not None
+    assert report["anomalies"] == []
+    assert report["review_signals"] == ["masked_cusip_rows: 1"]
+
+
+def test_analyze_bad_check_digit_row_is_malformed(tmp_path: Path) -> None:
+    """A row whose CUSIP fails the check digit still reads as malformed."""
+    doc = Form13FDocument(
+        submission_type="13F-HR",
+        manager_name="ACME ADVISORS",
+        holdings=(_row("001000000"),),
+        period_of_report="December 31, 2001",
+        report_type="13F HOLDINGS REPORT",
+        table_entry_total=1,
+        table_value_total=1250,
+    )
+    report = analyze_case(_case_dir(tmp_path, doc))
+    assert report is not None
+    assert report["anomalies"] == ["malformed_cusip_rows: 1"]
+    assert report["review_signals"] == []
+
+
+def test_analyze_masked_and_malformed_rows_counted_separately(
+    tmp_path: Path,
+) -> None:
+    """Masked and malformed rows are counted in their own classes."""
+    doc = Form13FDocument(
+        submission_type="13F-HR",
+        manager_name="ACME ADVISORS",
+        holdings=(_row("74347R###"), _row("001000000")),
+        period_of_report="December 31, 2001",
+        report_type="13F HOLDINGS REPORT",
+        table_entry_total=2,
+        table_value_total=2500,
+    )
+    report = analyze_case(_case_dir(tmp_path, doc))
+    assert report is not None
+    assert report["anomalies"] == ["malformed_cusip_rows: 1"]
+    assert report["review_signals"] == ["masked_cusip_rows: 1"]
 
 
 def test_summarize_cases() -> None:

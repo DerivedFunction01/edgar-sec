@@ -18,6 +18,7 @@ from edgar_sec.domain.forms.common.checkmarks import (
 )
 from edgar_sec.engine.forms.common.identity.entities import (
     IRS_RE,
+    STRIP_BOX_NUM_RE,
     is_boilerplate_entity_name,
     is_street_address_value,
 )
@@ -40,6 +41,11 @@ from edgar_sec.engine.forms.common.tables.tables import strip_markup_tags
 from edgar_sec.engine.forms.cover.registrant import extract_irs_number
 from edgar_sec.engine.tables.toc.patterns import RE_SEE_REFERENCE
 from edgar_sec.foundation.regex.builder import build_alternation
+from edgar_sec.engine.forms.beneficial_ownership.cover_cleanup import (
+    COVER_ROW_ANCHORS,
+    cover_name_before,
+    is_prose_number,
+)
 from edgar_sec.engine.forms.beneficial_ownership.vocabulary import (
     RE_GROUP_OPTION,
     RE_PERSON_WITH_NOISE,
@@ -254,11 +260,18 @@ _ID_ONLY_ALT = build_alternation(
     compact=True,
 )
 _RE_ID_ONLY = re.compile(rf"(?i)^\s*(?:{_ID_ONLY_ALT})\s*$")
+_TAX_ID_WORD_ALT = build_alternation(
+    ("id", "no.", "number"), auto_escape=True, compact=True
+)
+_RE_TAX_LABEL = re.compile(rf"(?i)\b(?:{_TAX_ID_ALT})\s*(?:{_TAX_ID_WORD_ALT})?\s*#")
+_RE_ROW12_LABEL = re.compile(r"(?i)\bcheck\s+(?:box\s+)?if\s+the\s+aggregate\b")
+_RE_TRAILING_ROW_NUM = re.compile(r"\s+\d{1,2}\.\s*$")
 _CHECK_BOX_GROUP_ALT = build_alternation(
     (
         r"(?:\(?\b(?:ITEM\s+2|2)\)?\s*[.:)]*\s*)?CHECK\s+(?:(?:THE\s+)?APPROPRIATE\s+)?(?:BOX|\[?LINE\]?)",
         r"(?:\(?\b(?:ITEM\s+2|2)\)?\s*[.:)]+\s*)CHECK\b",
         r"(?:\(?\b(?:ITEM\s+2|2)\)?\s*[.:)]+\s*)MEMBER\s+OF\s+(?:A\s+)?GROUP\b",
+        r"MEMBER\s+OF\s+(?:A\s+)?GROUP\b",
     ),
     auto_escape=False,
     compact=False,
@@ -310,6 +323,27 @@ def parse_reporting_person_matrix(
             )
             slot_spans.append((tag, slot_num, actual_start, actual_end, pat, embedded))
             cur_pos = actual_end
+
+    found_tags = {span[0] for span in slot_spans}
+    for tag, slot_num, pat in slot_defs:
+        if tag not in {"aggregateAmountOwned", "percentOfClass"}:
+            continue
+        if tag in found_tags:
+            continue
+        match = pat.search(person_text)
+        if match is None:
+            continue
+        if any(
+            match.start() < span[3] and span[2] < match.end() for span in slot_spans
+        ):
+            continue
+        embedded = tuple(
+            value.strip()
+            for value in match.groupdict().values()
+            if value and value.strip()
+        )
+        slot_spans.append((tag, slot_num, match.start(), match.end(), pat, embedded))
+    slot_spans.sort(key=lambda span: span[2])
 
     items: list[CoverItemEvidence] = []
     comment: str | None = None
@@ -364,10 +398,16 @@ def parse_reporting_person_matrix(
             val = _RE_LABEL_LEGAL.sub("", val.strip())
         elif tag == "aggregateAmountOwned":
             val = _RE_LABEL_AGGREGATE.sub("", val.strip())
+            if row12 := _RE_ROW12_LABEL.search(val):
+                val = _RE_TRAILING_ROW_NUM.sub("", val[: row12.start()])
+            if is_prose_number(val):
+                val = ""
         elif tag == "isAggregateExcludeShares":
             val = _RE_LABEL_EXCLUDES.sub("", val.strip())
         elif tag == "percentOfClass":
             val = _RE_LABEL_PERCENT.sub("", val.strip())
+            if is_prose_number(val):
+                val = ""
         elif tag == "typeOfReportingPerson":
             val = _RE_LABEL_INSTRUCTIONS.sub("", val.strip())
 
@@ -442,6 +482,12 @@ def parse_reporting_person_matrix(
                 w.isalpha() for w in IRS_RE.sub("", val)
             ):
                 val = ""
+            tax_label = _RE_TAX_LABEL.search(val)
+            if tax_label is not None:
+                candidate = val[: tax_label.start()].strip(" ,;")
+                if candidate and any(char.isalpha() for char in candidate):
+                    val = candidate
+            val = STRIP_BOX_NUM_RE.sub("", val)
             if is_boilerplate_entity_name(val) or is_street_address_value(val):
                 val = ""
 
@@ -497,9 +543,35 @@ def parse_reporting_person_matrix(
                 end_offset=base_offset + val_end,
             )
         )
+    if not any(it.tag == "reportingPersonName" and it.value for it in items):
+        group_span = next(
+            ((span[2], span[3]) for span in slot_spans if span[0] == "memberOfGroup"),
+            None,
+        )
+        if group_span is not None:
+            captured = cover_name_before(person_text, group_span[0])
+            if captured is not None:
+                candidate, candidate_start = captured
+                name_num = next(
+                    num for tag, num, _ in slot_defs if tag == "reportingPersonName"
+                )
+                items.append(
+                    CoverItemEvidence(
+                        number=name_num,
+                        tag="reportingPersonName",
+                        source_text=candidate,
+                        value=candidate,
+                        state=EvidenceState.VALUE,
+                        start_offset=base_offset + candidate_start,
+                        end_offset=base_offset + candidate_start + len(candidate),
+                    )
+                )
     resolved_items: list[CoverItemEvidence] = []
     by_num = {it.number: it for it in items}
     for it in items:
+        if it.tag == "reportingPersonName":
+            resolved_items.append(it)
+            continue
         if it.value:
             has_num = (
                 normalize_schema_number(
@@ -533,6 +605,24 @@ def parse_reporting_person_matrix(
                         end_offset=it.end_offset,
                     )
         resolved_items.append(it)
+    for index, it in enumerate(resolved_items):
+        if (
+            it.tag == "reportingPersonName"
+            and it.value
+            and (
+                is_boilerplate_entity_name(it.value)
+                or is_street_address_value(it.value)
+            )
+        ):
+            resolved_items[index] = CoverItemEvidence(
+                number=it.number,
+                tag=it.tag,
+                source_text=it.source_text,
+                value=None,
+                state=EvidenceState.BLANK,
+                start_offset=it.start_offset,
+                end_offset=it.end_offset,
+            )
     agg_item = next(
         (it for it in resolved_items if it.tag == "aggregateAmountOwned"), None
     )
@@ -595,7 +685,14 @@ def extract_reporting_person_covers(
     """Extracts all reporting person disclosure matrices from the cover slice."""
     splits = list(_RE_PERSON_SPLIT.finditer(cover_text))
     if not splits:
-        return ()
+        upper = cover_text.upper()
+        anchors = sum(1 for anchor in COVER_ROW_ANCHORS if anchor in upper)
+        if anchors < 2:
+            return ()
+        person = parse_reporting_person_matrix(
+            cover_text, family, base_offset=base_offset
+        )
+        return (person,) if person.items else ()
 
     people: list[ReportingPersonCover] = []
     for idx, match in enumerate(splits):

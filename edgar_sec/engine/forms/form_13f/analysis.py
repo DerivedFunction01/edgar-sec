@@ -9,6 +9,7 @@ from typing import Any
 from edgar_sec.domain.forms.families.form_13f.models import Form13FDocument
 from edgar_sec.engine.forms.common.identity.entities import is_valid_cusip
 from edgar_sec.engine.forms.common.scaffold.family_scaffold import empty_report
+from edgar_sec.engine.forms.form_13f.text_values import _masked_cusip
 from edgar_sec.engine.forms.form_13f.xml_parser import parse_form_13f_xml
 
 _CORE_FIELDS = (
@@ -65,9 +66,17 @@ def analyze_case(
     if has_cover and not doc.report_type:
         anomalies.append("missing_report_type")
 
-    malformed = sum(1 for row in doc.holdings if not is_valid_cusip(row.cusip))
+    masked = 0
+    malformed = 0
+    for row in doc.holdings:
+        if _masked_cusip(row.cusip):
+            masked += 1
+        elif not is_valid_cusip(row.cusip):
+            malformed += 1
     if malformed:
         anomalies.append(f"malformed_cusip_rows: {malformed}")
+    if masked:
+        signals.append(f"masked_cusip_rows: {masked}")
     negative = sum(1 for row in doc.holdings if (row.value or 0) < 0)
     if negative:
         anomalies.append(f"negative_value_rows: {negative}")

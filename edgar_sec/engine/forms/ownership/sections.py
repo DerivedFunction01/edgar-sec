@@ -210,11 +210,16 @@ def _classify_table_text(
 
 def _find_table_i_split(rows: tuple[tuple[str, ...], ...]) -> int | None:
     for i in range(1, len(rows)):
-        row_text = " ".join(rows[i]).lower()
+        row_text = " ".join(" ".join(rows[i]).split()).lower()
         if "table ii" in row_text:
             continue
+        banner_cell = any(
+            " ".join(cell.split()).lower().startswith("table i")
+            and "table ii" not in " ".join(cell.split()).lower()
+            for cell in rows[i]
+        )
         if (
-            "table i" in row_text
+            banner_cell
             and any(
                 k in row_text
                 for k in (

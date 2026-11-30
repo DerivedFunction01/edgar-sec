@@ -12,7 +12,7 @@ SAMPLE_XML = """<edgarSubmission xmlns="http://www.sec.gov/edgar/schedule13D">
       <securitiesClassTitle>Common Stock</securitiesClassTitle>
       <dateOfEvent>01-02-2024</dateOfEvent>
       <issuerInfo><issuerName>Example Corp</issuerName>
-        <issuerCusips><issuerCusipNumber>123456789</issuerCusipNumber></issuerCusips>
+        <issuerCusips><issuerCusipNumber>123456782</issuerCusipNumber></issuerCusips>
       </issuerInfo>
     </coverPageHeader>
     <reportingPersons><reportingPersonInfo>
@@ -75,7 +75,7 @@ def test_analysis_flags_cover_values_with_table_residue(tmp_path: Path) -> None:
 
 def test_analysis_flags_invalid_numeric_fields_and_cusips(tmp_path: Path) -> None:
     xml = SAMPLE_XML.replace(
-        "<issuerCusipNumber>123456789</issuerCusipNumber>",
+        "<issuerCusipNumber>123456782</issuerCusipNumber>",
         "<issuerCusipNumber>12ABC</issuerCusipNumber>",
     ).replace(
         "<legalProceedings>N</legalProceedings>",
@@ -145,7 +145,7 @@ def test_analysis_accepts_qualified_cover_numbers_as_review_signals(
 
 def test_analysis_classifies_unavailable_cusip_separately(tmp_path: Path) -> None:
     xml = SAMPLE_XML.replace(
-        "<issuerCusipNumber>123456789</issuerCusipNumber>",
+        "<issuerCusipNumber>123456782</issuerCusipNumber>",
         "<issuerCusipNumber>None.</issuerCusipNumber>",
     )
     report = analyze_case(_write_case(tmp_path, xml), {"accession": "a"})
@@ -160,7 +160,7 @@ def test_analysis_classifies_eight_character_cusip_as_source_variation(
     tmp_path: Path,
 ) -> None:
     xml = SAMPLE_XML.replace(
-        "<issuerCusipNumber>123456789</issuerCusipNumber>",
+        "<issuerCusipNumber>123456782</issuerCusipNumber>",
         "<issuerCusipNumber>001-33968</issuerCusipNumber>",
     )
     report = analyze_case(_write_case(tmp_path, xml), {"accession": "a"})
@@ -286,7 +286,7 @@ def test_analysis_identifies_common_cover_header_residue(tmp_path: Path) -> None
             "<dateOfEvent>________ February 2, 2011________</dateOfEvent>",
         )
         .replace(
-            "<issuerCusipNumber>123456789</issuerCusipNumber>",
+            "<issuerCusipNumber>123456782</issuerCusipNumber>",
             "<issuerCusipNumber>_______254546104_________</issuerCusipNumber>",
         )
         .replace(
@@ -434,7 +434,7 @@ def test_analysis_accepts_ten_digit_cusips_as_review_signals(
 ) -> None:
     """Verify 10-character CUSIPs with valid 9-char roots emit review signals without anomalies."""
     xml = SAMPLE_XML.replace(
-        "<issuerCusipNumber>123456789</issuerCusipNumber>",
+        "<issuerCusipNumber>123456782</issuerCusipNumber>",
         "<issuerCusipNumber>64125S1042</issuerCusipNumber>",
     )
     report = analyze_case(_write_case(tmp_path, xml), {"accession": "a"})

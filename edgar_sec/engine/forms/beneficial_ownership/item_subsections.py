@@ -36,7 +36,9 @@ from edgar_sec.engine.document.page_markers.candidates import looks_like_prose
 from edgar_sec.engine.forms.common.identity.entities import (
     ORGANIZATION_SUFFIX_ALT,
     is_boilerplate_entity_name,
+    parse_cusip,
 )
+from edgar_sec.foundation.text.dates import parse_date
 from edgar_sec.engine.forms.common.values.none_markers import (
     NOT_APPLICABLE_13G_TERMS,
 )
@@ -364,6 +366,23 @@ _RE_CERTIFICATION_HEADER = re.compile(
 )
 
 
+_RE_SHARES_OUTSTANDING_TAIL = re.compile(
+    r"\s+(?:common\s+)?(?:shares\s+)?outstanding\b"
+)
+
+
+def _is_class_outstanding(text: str, match: re.Match[str]) -> bool:
+    before = text[max(0, match.start() - 80) : match.start()].lower()
+    after = text[match.end() : match.end() + 40].lower()
+    if "issued and outstanding" in before:
+        return True
+    if not _RE_SHARES_OUTSTANDING_TAIL.match(after):
+        return False
+    return not any(
+        verb in before for verb in ("own", "owned", "beneficially", "deemed")
+    )
+
+
 def extract_prose_ownership(text: str) -> tuple[str | None, str | None]:
     """Extracts aggregate share count and class percent from prose text."""
     clean_text = strip_markup_tags(text)
@@ -371,8 +390,9 @@ def extract_prose_ownership(text: str) -> tuple[str | None, str | None]:
         return "0", "0"
     shares: str | None = None
     pct: str | None = None
-    m_s = _RE_SHARE_COUNT.search(clean_text)
-    if m_s:
+    for m_s in _RE_SHARE_COUNT.finditer(clean_text):
+        if _is_class_outstanding(clean_text, m_s):
+            continue
         shares = normalize_schema_number(
             m_s.group(1),
             integer=True,
@@ -380,6 +400,8 @@ def extract_prose_ownership(text: str) -> tuple[str | None, str | None]:
             strip_footnotes=True,
             extract_leading_number=True,
         )
+        if shares:
+            break
     m_p = PERCENT_OF_CLASS_RE.search(clean_text)
     if m_p:
         pct = normalize_schema_number(
@@ -424,6 +446,30 @@ def extract_item3_fund_codes(text: str) -> str | None:
     return ", ".join(codes) if codes else None
 
 
+def _relabel_by_value_label(raw_val: str, tag: str, item_number: int) -> str:
+    if item_number not in {1, 2}:
+        return tag
+    own_pattern = _LABEL_PATTERNS.get(tag)
+    if own_pattern is not None and own_pattern.match(raw_val):
+        return tag
+    for other_tag, pattern in _LABEL_PATTERNS.items():
+        if other_tag != tag and pattern.match(raw_val):
+            return other_tag
+    return tag
+
+
+def _numeric_value_is_prose(text: str) -> bool:
+    stripped = text.strip()
+    parsed = parse_date(stripped)
+    if parsed is not None and parsed.source == stripped:
+        return True
+    words = stripped.split()
+    if len(words) <= 6:
+        return False
+    head = [word.strip(".,:").lower() for word in words[:2]]
+    return head[0] in {"none", "n/a"} or head[:2] == ["not", "applicable"]
+
+
 def clean_subsection_value(tag: str, raw_value: str) -> str:
     """Strips leading statutory labels, HTML tags, and padding from a subsection value."""
     text = strip_markup_tags(raw_value)
@@ -441,6 +487,8 @@ def clean_subsection_value(tag: str, raw_value: str) -> str:
             return ""
         return clean_entity_name(text)
     if tag in _NUMERIC_FIELD_TAGS or tag == "percentOfClass":
+        if _numeric_value_is_prose(text):
+            return ""
         is_int = tag != "percentOfClass"
         norm = normalize_schema_number(
             text,
@@ -451,6 +499,9 @@ def clean_subsection_value(tag: str, raw_value: str) -> str:
             extract_leading_number=True,
         )
         return norm if norm is not None else ""
+    if tag == "cusip":
+        parsed_cusip = parse_cusip(text)
+        return parsed_cusip if parsed_cusip else text
     return text
 
 
@@ -615,6 +666,7 @@ def extract_subsections(
         if b_match := _RE_SUBSECTION_BOUNDARY.search(raw_val):
             val_end = val_start + b_match.start()
             raw_val = item_text[val_start:val_end]
+        tag = _relabel_by_value_label(raw_val, tag, item_number)
 
         if tag == "votingAndDispositivePowers":
             sub_matches = list(_RE_ROMAN_SPLIT.finditer(raw_val))

@@ -92,7 +92,7 @@ def analyze_ownership_xml(
     )
     analyzed_sections: list[dict[str, Any]] = []
     period_text = _element_text(root.find("periodOfReport"))
-    reference_year = reported_year((period_text,))
+    reference_year = reported_year((period_text,), allow_two_digit_anchor=False)
 
     for elem in root.iter():
         element_counts[elem.tag] += 1

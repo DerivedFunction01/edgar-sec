@@ -1,365 +1,278 @@
 """Parser for Form 13F plain-text filings of the text era.
 
-The text era carries cover page, summary page, and the fixed-column
-information table in one body; table column spans come from the
-dash-rule line, and stated values (thousands) normalize to dollars.
+The text era carries cover page, summary page, and the information
+table in one body; holdings are recovered by competing column
+grammars and stated totals arbitrate scale and grammar choice.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import replace
 import re
 
 from edgar_sec.domain.forms.families.form_13f.models import (
     Form13FDocument,
     InfoTableRow,
-    ManagerAddress,
 )
-from edgar_sec.engine.forms.common.identity.entities import is_valid_cusip, parse_cusip
-from edgar_sec.foundation.text.date_patterns import REPORT_QUARTER_ENDED_RE
-
-_VALUE_SCALE = 1000
-_DASH_RUN = re.compile(r"-{2,}")
-_NUMBER = re.compile(r"^[\d,]+(?:\.\d+)?$")
-_DOCUMENT_RE = re.compile(
-    r"<DOCUMENT>\s*<TYPE>([^<\n]+)(.*?)(?:</DOCUMENT>|\Z)",
-    re.IGNORECASE | re.DOTALL,
+from edgar_sec.domain.forms.families.form_13f.taxonomy import (
+    FORM13F_INVESTMENT_DISCRETION_MAP,
 )
-_TEXT_RE = re.compile(r"<TEXT>(.*)", re.IGNORECASE | re.DOTALL)
-_ADDRESS_RE = re.compile(r"Address:\s*(.+)\n\s*(.+)", re.IGNORECASE)
-_CITY_STATE_RE = re.compile(r"(.+?)[,\s]+([A-Z]{2})\s+(\d{5}(?:-\d{4})?)?$")
-_RESTATEMENT_RE = re.compile(r"\[\s*X\s*\]\s*is a restatement", re.IGNORECASE)
-_NEW_HOLDINGS_RE = re.compile(r"\[\s*X\s*\]\s*adds new holdings", re.IGNORECASE)
-_AMENDMENT_RE = re.compile(
-    r"(?:Check here if Amendment\s*\[\s*X\s*\]"
-    r"|If Amended report check here:\s*\|\s*X\s*\|)",
-    re.IGNORECASE,
+from edgar_sec.engine.forms.form_13f.cover import _filing_text, _parse_cover
+from edgar_sec.engine.forms.form_13f.text_values import _DISCRETION_WORDS
+from edgar_sec.engine.forms.form_13f.token_grammar import (
+    _parse_holdings_token,
+    _token_cusip,
 )
-_PERIOD_RE = REPORT_QUARTER_ENDED_RE
-_CAPTION_RES = (
-    re.compile(r"^\(Name and Address of Institutional Investment Manager"),
-    re.compile(r"^Name of Institutional Investment Manager\s*$"),
+from edgar_sec.engine.forms.form_13f.zone_grammar import (
+    _parse_holdings,
+    _parse_holdings_marker,
 )
-_TABLE_START_RE = re.compile(r"COLUMN 1", re.IGNORECASE)
-_MANAGER_NAME_RE = re.compile(
-    r"Institutional Investment Manager Filing this Report:\s*\n\s*Name:\s*(.+)",
-    re.IGNORECASE,
-)
-_NAME_LINE_RE = re.compile(r"^\s*Name:\s*(.+)", re.IGNORECASE | re.MULTILINE)
-_FILE_NUMBER_RE = re.compile(r"Form 13F File Number:\s*([0-9]+-[0-9]+)", re.IGNORECASE)
-_AMENDMENT_NUMBER_RE = re.compile(r"Amendment Number:\s*(\d+)", re.IGNORECASE)
-_MANAGERS_COUNT_RE = re.compile(
-    r"Number of Other Included Managers:\s*_*\s*([\d,]+)", re.IGNORECASE
-)
-_ENTRY_TOTAL_RE = re.compile(
-    r"Information Table Entry Total:\s*_*\s*([\d,]+)", re.IGNORECASE
-)
-_VALUE_TOTAL_RE = re.compile(
-    r"Information Table Value Total:[_\s]*\$?[_\s]*([\d,]+)", re.IGNORECASE
-)
-_CHECKED = r"(?:\[\s*X\s*\]|\(\s*X\s*\)|\|\s*X\s*\|)\s*"
-_REPORT_TYPE_RES = tuple(
-    (name, re.compile(_CHECKED + re.escape(name), re.IGNORECASE))
-    for name in ("13F HOLDINGS REPORT", "13F NOTICE", "13F COMBINATION REPORT")
-)
+from edgar_sec.foundation.regex.builder import build_alternation
+
+_BLEED_ALT = build_alternation(("SOLE", "DEFINED", "SHARED", "OTHER", "DFND", "OTR"))
+_BLEED_RE = re.compile(rf"^({_BLEED_ALT})\s+([\d][\d,\s]*)$", re.IGNORECASE)
+_SCALE_ASSIGNMENTS = ((1000, 1000), (1, 1000), (1000, 1), (1, 1))
 
 
-@dataclass(frozen=True, slots=True)
-class _CoverFields:
-    """Cover and summary values extracted from a text-era filing."""
-
-    manager_name: str = ""
-    address: ManagerAddress | None = None
-    period: str | None = None
-    file_number: str | None = None
-    report_type: str | None = None
-    is_amendment: bool = False
-    amendment_number: int | None = None
-    amendment_type: str | None = None
-    managers_count: int | None = None
-    entry_total: int | None = None
-    value_total: int | None = None
-
-
-def _clean(text: str) -> str:
-    return text.strip().strip("_").strip()
-
-
-def _search(pattern: re.Pattern[str], text: str) -> str | None:
-    match = pattern.search(text)
-    if match is None:
-        return None
-    return _clean(match.group(1)) or None
+def _normalize_row(row: InfoTableRow) -> InfoTableRow:
+    """Map printed discretion text onto the taxonomy's code set."""
+    discretion = row.investment_discretion
+    if discretion is None:
+        return row
+    text = discretion.strip()
+    managers = row.other_managers
+    bleed = _BLEED_RE.match(text)
+    if bleed is not None:
+        code = FORM13F_INVESTMENT_DISCRETION_MAP[bleed.group(1).upper()]
+        if managers is None:
+            managers = bleed.group(2).replace(" ", "")
+        return replace(row, investment_discretion=code, other_managers=managers)
+    upper = text.upper().rstrip("/")
+    if upper in FORM13F_INVESTMENT_DISCRETION_MAP:
+        code = FORM13F_INVESTMENT_DISCRETION_MAP[upper]
+    elif upper in ("NO DISC", "NODISC", "X", ""):
+        code = None
+    else:
+        return row
+    if code == discretion and managers is row.other_managers:
+        return row
+    return replace(row, investment_discretion=code, other_managers=managers)
 
 
-def _to_int(text: str | None) -> int | None:
-    if not text:
-        return None
-    try:
-        return int(float(text.replace(",", "").replace("$", "")))
-    except ValueError:
-        return None
+def _invalid_count(rows: tuple[InfoTableRow, ...]) -> int:
+    bad = 0
+    for row in rows:
+        if row.investment_discretion not in (None, "SOLE", "DFND", "OTR"):
+            bad += 1
+        elif (
+            row.other_managers is not None
+            and row.other_managers.strip().upper() in _DISCRETION_WORDS
+        ):
+            bad += 1
+        elif row.value is None:
+            bad += 1
+        elif (
+            row.amount_type != "PRN"
+            and row.shares_or_principal is not None
+            and any(
+                vote is not None and vote > row.shares_or_principal
+                for vote in (row.voting_sole, row.voting_shared, row.voting_none)
+            )
+        ):
+            bad += 1
+    return bad
 
 
-def _filing_text(raw_bytes: bytes) -> tuple[str, str]:
-    """Return (document text, submission type) unwrapping SEC envelopes."""
-    text = raw_bytes.decode("utf-8", errors="replace")
-    submission_type = ""
-    doc_match = _DOCUMENT_RE.search(text)
-    if doc_match is not None and doc_match.group(1).strip().upper().startswith("13F"):
-        submission_type = doc_match.group(1).strip().upper()
-        body = doc_match.group(2)
-        text_match = _TEXT_RE.search(body)
-        if text_match is not None:
-            text = text_match.group(1)
-    return text, submission_type
-
-
-def _manager_from_caption(lines: list[str]) -> str | None:
-    """Old covers put the manager name above its caption line."""
-    for index, line in enumerate(lines):
-        stripped = line.strip()
-        if not any(pattern.match(stripped) for pattern in _CAPTION_RES):
+def _value_fit(
+    rows: tuple[InfoTableRow, ...],
+    stated_raw: int | None,
+    row_scale: int | None = None,
+) -> tuple[bool, float, tuple[int, int]]:
+    """Best (row, total) scale assignment against the stated total."""
+    if stated_raw is None:
+        return True, 0.0, (1000, 1000)
+    total_raw = sum(row.value for row in rows if row.value is not None)
+    best: tuple[tuple[bool, float], tuple[int, int]] | None = None
+    for assignment in _SCALE_ASSIGNMENTS:
+        if row_scale is not None and assignment[0] != row_scale:
             continue
-        above: list[str] = []
-        cursor = index - 1
-        while cursor >= 0 and len(above) < 2:
-            candidate = lines[cursor].strip()
-            cursor -= 1
-            if not candidate or set(candidate) <= {"-", "_", "="}:
-                continue
-            above.append(candidate)
-        if not above:
-            return None
-        if len(above) == 2 and "," in above[0] and any(ch.isdigit() for ch in above[0]):
-            return _clean(above[1])
-        return _clean(above[0])
+        row_scale, total_scale = assignment
+        lhs = total_raw * row_scale
+        rhs = stated_raw * total_scale
+        diff = abs(lhs - rhs)
+        err = diff / rhs if rhs else (0.0 if diff == 0 else 1.0)
+        consistent = diff <= 1000 or (rhs > 0 and diff <= 0.001 * rhs)
+        key = (not consistent, err)
+        if best is None or key < best[0]:
+            best = (key, assignment)
+    assert best is not None
+    (not_consistent, err), assignment = best
+    return not not_consistent, err, assignment
+
+
+def _dedupe_variant(
+    rows: tuple[InfoTableRow, ...], declared: int | None
+) -> tuple[InfoTableRow, ...] | None:
+    """Collapse a twice-printed table to its multiset union."""
+    if declared is None or len(rows) <= declared:
+        return None
+    total = len(rows)
+    for half in (total // 2, total // 2 - 1, total // 2 + 1):
+        if half <= 0 or 2 * half > total + 1:
+            continue
+        first = Counter(rows[:half])
+        second = Counter(rows[half : 2 * half])
+        shared = sum((first & second).values())
+        if shared < 0.9 * min(half, len(rows[half : 2 * half])):
+            continue
+        union = list((first | second).elements())
+        candidate = tuple(union) + rows[2 * half :]
+        if len(candidate) == declared:
+            return candidate
     return None
 
 
-def _parse_cover(text: str) -> _CoverFields:
-    period = _search(_PERIOD_RE, text)
-    manager_name = (
-        _search(_MANAGER_NAME_RE, text)
-        or _search(_NAME_LINE_RE, text)
-        or _manager_from_caption(text.splitlines())
-    )
-    table_start = _TABLE_START_RE.search(text)
-    summary_scope = text[: table_start.start()] if table_start else text
-    address = None
-    address_match = _ADDRESS_RE.search(text)
-    if address_match is not None:
-        street = _clean(address_match.group(1))
-        city_line = _clean(address_match.group(2))
-        city_state = _CITY_STATE_RE.match(city_line)
-        if city_state is not None:
-            address = ManagerAddress(
-                street,
-                None,
-                city_state.group(1).strip(),
-                city_state.group(2),
-                city_state.group(3),
-            )
-    report_type = None
-    for candidate, pattern in _REPORT_TYPE_RES:
-        if pattern.search(text):
-            report_type = candidate
-            break
-    amendment_type = None
-    if _RESTATEMENT_RE.search(text):
-        amendment_type = "RESTATEMENT"
-    elif _NEW_HOLDINGS_RE.search(text):
-        amendment_type = "NEW HOLDINGS"
-    stated_total = _to_int(_search(_VALUE_TOTAL_RE, summary_scope))
-    return _CoverFields(
-        manager_name=manager_name or "",
-        address=address,
-        period=period,
-        file_number=_search(_FILE_NUMBER_RE, text),
-        report_type=report_type,
-        is_amendment=bool(_AMENDMENT_RE.search(text)),
-        amendment_number=_to_int(_search(_AMENDMENT_NUMBER_RE, text)),
-        amendment_type=amendment_type,
-        managers_count=_to_int(_search(_MANAGERS_COUNT_RE, summary_scope)),
-        entry_total=_to_int(_search(_ENTRY_TOTAL_RE, summary_scope)),
-        value_total=stated_total * _VALUE_SCALE if stated_total is not None else None,
-    )
-
-
-def _dash_spans(line: str) -> list[tuple[int, int]] | None:
-    spans = [(m.start(), m.end()) for m in _DASH_RUN.finditer(line)]
-    if len(spans) < 8:
+def _segment_drop_variant(
+    tagged: list[tuple[InfoTableRow, int, str]], declared: int | None
+) -> tuple[InfoTableRow, ...] | None:
+    """Drop one whole table segment when that lands on the declared count."""
+    if declared is None or len(tagged) <= declared:
         return None
-    return spans
+    counts = Counter(segment for _row, segment, _kind in tagged)
+    for segment, count in counts.items():
+        if len(tagged) - count == declared:
+            return tuple(row for row, seg, _kind in tagged if seg != segment)
+    return None
 
 
-def _zone(line: str, spans: list[tuple[int, int]], index: int) -> str:
-    start = spans[index][0]
-    if index + 1 < len(spans):
-        end = spans[index + 1][0]
-    else:
-        end = spans[index][1] + 14
-    return line[start:end] if len(line) > start else ""
+_THOUSANDS_RE = re.compile(
+    r"\(\s*x\s*\$?\s*1,?000\s*\)|\bx\s*\$?\s*1,?000\b", re.IGNORECASE
+)
 
 
-def _parse_table_row(line: str, spans: list[tuple[int, int]]) -> InfoTableRow | None:
-    cusip_text = _zone(line, spans, 2).strip()
-    cusip = parse_cusip(cusip_text) if cusip_text else None
-    if cusip is None or not is_valid_cusip(cusip):
-        return None
-    value = _to_int(_zone(line, spans, 3).strip())
-    shares = None
-    amount_type = None
-    put_call = None
-    if len(spans) >= 11:
-        # Fine-grained rule: every sub-column has its own dash run; the
-        # other-managers run (index 8) exists only in the 12-run form.
-        shares = _to_int(_zone(line, spans, 4).strip())
-        type_token = _zone(line, spans, 5).strip().upper()
-        if type_token in ("SH", "PRN"):
-            amount_type = type_token
-        put_token = _zone(line, spans, 6).strip().upper()
-        if put_token in ("PUT", "CALL"):
-            put_call = put_token.capitalize()
-        discretion = _clean(_zone(line, spans, 7)) or None
-        other_managers = (
-            _clean(_zone(line, spans, 8)) or None if len(spans) >= 12 else None
-        )
-        voting_sole = _to_int(_zone(line, spans, len(spans) - 3).strip())
-        voting_shared = _to_int(_zone(line, spans, len(spans) - 2).strip())
-        voting_none = _to_int(_zone(line, spans, len(spans) - 1).strip())
-    else:
-        for token in _zone(line, spans, 4).split():
-            upper = token.upper()
-            if shares is None and _NUMBER.match(token):
-                shares = _to_int(token)
-            elif upper in ("SH", "PRN"):
-                amount_type = upper
-            elif upper in ("PUT", "CALL"):
-                put_call = upper.capitalize()
-        votes = [
-            _to_int(token)
-            for token in _zone(line, spans, 7).split()
-            if _NUMBER.match(token)
-        ]
-        discretion = _clean(_zone(line, spans, 5)) or None
-        other_managers = _clean(_zone(line, spans, 6)) or None
-        voting_sole = votes[0] if len(votes) > 0 else None
-        voting_shared = votes[1] if len(votes) > 1 else None
-        voting_none = votes[2] if len(votes) > 2 else None
-    if discretion is not None and discretion.upper() in _MISALIGNED_DISCRETION:
-        return None
-    if value is not None and value < 0:
-        return None
-    return InfoTableRow(
-        name_of_issuer=_clean(_zone(line, spans, 0)),
-        title_of_class=_clean(_zone(line, spans, 1)),
-        cusip=cusip,
-        value=value * _VALUE_SCALE if value is not None else None,
-        shares_or_principal=shares,
-        amount_type=amount_type,
-        investment_discretion=discretion,
-        voting_sole=voting_sole,
-        voting_shared=voting_shared,
-        voting_none=voting_none,
-        put_call=put_call,
-        other_managers=other_managers,
-    )
-
-
-def _parse_holdings(lines: list[str]) -> tuple[InfoTableRow, ...]:
-    rows: list[InfoTableRow] = []
-    spans = None
-    for line in lines:
-        refreshed = _dash_spans(line)
-        if refreshed is not None:
-            spans = refreshed
-            continue
-        if spans is None:
-            continue
-        row = _parse_table_row(line, spans)
-        if row is not None:
-            rows.append(row)
-    if not rows:
-        return _parse_holdings_vertical(lines)
-    return tuple(rows)
-
-
-_DISCRETION_TOKENS = ("SOLE", "DFND", "OTR")
-_MISALIGNED_DISCRETION = ("SH", "PRN", "PUT", "CALL")
-
-
-def _vertical_row(lines: list[str], cusip_index: int) -> InfoTableRow | None:
-    """Assemble one row around a bare-CUSIP line in a vertical table."""
-    cusip = parse_cusip(lines[cusip_index].strip())
-    if cusip is None or not is_valid_cusip(cusip):
-        return None
-    above: list[str] = []
-    cursor = cusip_index - 1
-    while cursor >= 0 and len(above) < 2:
-        candidate = lines[cursor].strip()
-        cursor -= 1
-        if candidate:
-            above.append(candidate)
-    if len(above) < 2:
-        return None
-    title_of_class, name_of_issuer = above[0], above[1]
-    numbers: list[int | None] = []
-    amount_type = None
-    put_call = None
-    discretion = None
-    cursor = cusip_index + 1
-    while cursor < len(lines) and len(numbers) < 5:
-        token = lines[cursor].strip()
-        cursor += 1
-        if not token:
-            continue
-        upper = token.upper()
-        if _NUMBER.match(token):
-            numbers.append(_to_int(token))
-        elif upper in ("SH", "PRN"):
-            amount_type = upper
-        elif upper in ("PUT", "CALL"):
-            put_call = upper.capitalize()
-        elif upper in _DISCRETION_TOKENS or upper in ("S", "D", "O"):
-            discretion = upper
-        else:
-            break
-    if len(numbers) < 2:
-        return None
-    votes = numbers[2:]
-    return InfoTableRow(
-        name_of_issuer=_clean(name_of_issuer),
-        title_of_class=_clean(title_of_class),
-        cusip=cusip,
-        value=numbers[0] * _VALUE_SCALE if numbers[0] is not None else None,
-        shares_or_principal=numbers[1],
-        amount_type=amount_type,
-        investment_discretion=discretion,
-        voting_sole=votes[0] if len(votes) > 0 else None,
-        voting_shared=votes[1] if len(votes) > 1 else None,
-        voting_none=votes[2] if len(votes) > 2 else None,
-        put_call=put_call,
-    )
-
-
-def _parse_holdings_vertical(lines: list[str]) -> tuple[InfoTableRow, ...]:
-    rows: list[InfoTableRow] = []
-    for index, line in enumerate(lines):
-        token = line.strip()
-        if len(token) != 9:
-            continue
-        row = _vertical_row(lines, index)
-        if row is not None:
-            rows.append(row)
-    return tuple(rows)
+def _header_thousands(lines: list[str]) -> bool:
+    """Whether the table header declares its values in thousands."""
+    return any(_THOUSANDS_RE.search(line) for line in lines[:400])
 
 
 def parse_form_13f_text(raw_bytes: bytes) -> Form13FDocument:
     """Parse a pre-2013 Form 13F text filing into the domain model."""
     text, submission_type = _filing_text(raw_bytes)
     cover = _parse_cover(text)
-    holdings = _parse_holdings(text.splitlines())
+    lines = text.splitlines()
+    declared = cover.entry_total
+    stated_raw = cover.value_total
+    row_hint = 1000 if _header_thousands(lines) else None
+    base = tuple(_normalize_row(row) for row in _parse_holdings(lines, scale=1))
+    base_consistent, base_err, base_assignment = _value_fit(base, stated_raw, row_hint)
+    base_count_err = abs(len(base) - declared) if declared is not None else 0
+    base_invalid = _invalid_count(base)
+    base_badness = (
+        min(base_err, 1.0)
+        + (base_count_err / declared if declared else 0.0)
+        + base_invalid / max(1, len(base))
+    )
+    base_clean = (
+        base_consistent
+        and base_assignment == (1000, 1000)
+        and base_count_err == 0
+        and base_invalid == 0
+        and (len(base) > 0 or declared == 0)
+    )
+    holdings = base
+    row_scale, total_scale = 1000, 1000
+    if not base_clean:
+        candidates: list[tuple[InfoTableRow, ...]] = [base]
+        marker_std = _parse_holdings_marker(lines, std=True)
+        marker = _parse_holdings_marker(lines)
+        token = _parse_holdings_token(lines)
+        for tagged in (marker_std, marker, token):
+            plain = tuple(row for row, _segment, _kind in tagged)
+            candidates.append(tuple(_normalize_row(row) for row in plain))
+            dropped = _segment_drop_variant(tagged, declared)
+            if dropped is not None:
+                candidates.append(tuple(_normalize_row(row) for row in dropped))
+        token_main = tuple(
+            _normalize_row(row) for row, _segment, kind in token if kind == "row"
+        )
+        if 0 < len(token_main) < len(token):
+            candidates.append(token_main)
+        for candidate in list(candidates):
+            deduped = _dedupe_variant(candidate, declared)
+            if deduped is not None:
+                candidates.append(deduped)
+        corner = declared is None and stated_raw is None
+        best_score: tuple[bool, int, float, float, int, int] | None = None
+        best_index = 0
+        best_assignment = (1000, 1000)
+        for order, candidate in enumerate(candidates):
+            consistent, err, assignment = _value_fit(candidate, stated_raw, row_hint)
+            count_err = abs(len(candidate) - declared) if declared is not None else 0
+            invalid_rate = _invalid_count(candidate) / max(1, len(candidate))
+            if corner:
+                score = (
+                    not consistent,
+                    0 if len(candidate) > 0 else 1,
+                    invalid_rate,
+                    err,
+                    count_err,
+                    order,
+                )
+            else:
+                badness = (
+                    min(err, 1.0)
+                    + (count_err / declared if declared else 0.0)
+                    + invalid_rate
+                )
+                score = (
+                    not consistent,
+                    badness,
+                    invalid_rate,
+                    count_err,
+                    order,
+                )
+            if best_score is None or score < best_score:
+                best_score = score
+                best_index = order
+                best_assignment = assignment
+        if best_index == 0 and base_consistent:
+            row_scale, total_scale = best_assignment
+        if best_index != 0:
+            winner = candidates[best_index]
+            winner_consistent, winner_err, _wa = _value_fit(
+                winner, stated_raw, row_hint
+            )
+            winner_count_err = (
+                abs(len(winner) - declared) if declared is not None else 0
+            )
+            winner_rate = _invalid_count(winner) / max(1, len(winner))
+            winner_badness = (
+                min(winner_err, 1.0)
+                + (winner_count_err / declared if declared else 0.0)
+                + winner_rate
+            )
+            displaces = winner_consistent or winner_badness < base_badness
+            if not displaces and len(base) == 0 and winner_rate < 0.10:
+                if not corner:
+                    displaces = True
+                else:
+                    anchors = 0
+                    for line in lines:
+                        tokens = line.split()
+                        if any(
+                            _token_cusip(tokens, position)[0] is not None
+                            for position in range(len(tokens))
+                        ):
+                            anchors += 1
+                    displaces = len(winner) >= 0.5 * max(1, anchors)
+            if displaces:
+                holdings = winner
+                row_scale, total_scale = best_assignment
+    holdings = tuple(
+        replace(row, value=row.value * row_scale) if row.value is not None else row
+        for row in holdings
+    )
     return Form13FDocument(
         submission_type=submission_type,
         manager_name=cover.manager_name,
@@ -374,7 +287,9 @@ def parse_form_13f_text(raw_bytes: bytes) -> Form13FDocument:
         manager_address=cover.address,
         other_included_managers_count=cover.managers_count,
         table_entry_total=cover.entry_total,
-        table_value_total=cover.value_total,
+        table_value_total=(
+            stated_raw * total_scale if stated_raw is not None else None
+        ),
     )
 
 

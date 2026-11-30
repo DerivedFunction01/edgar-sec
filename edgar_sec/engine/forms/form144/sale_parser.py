@@ -24,6 +24,7 @@ from edgar_sec.engine.forms.common.identity.entities import (
 )
 from edgar_sec.engine.forms.common.tables.tables import (
     is_instruction_row,
+    split_leading_unit,
     split_street_city,
 )
 from edgar_sec.engine.forms.common.values.numbers import (
@@ -205,6 +206,13 @@ def _parse_broker(lines: list[str]) -> BrokerDetails | None:
             street = street or (
                 " ".join(address_lines[:-1]) if len(address_lines) > 1 else None
             )
+            if city and street:
+                # A unit designator trailing the street lines belongs to
+                # the street, not to the city it landed in.
+                unit, rest = split_leading_unit(city)
+                if unit and rest:
+                    street = f"{street.rstrip(' ,')} {unit}"
+                    city = rest
         else:
             street = " ".join(address_lines)
     else:
@@ -213,6 +221,22 @@ def _parse_broker(lines: list[str]) -> BrokerDetails | None:
             state = state_zip.group(1)
             zip_code = state_zip.group(2)
             street = name[: state_zip.start()].strip()
+            segments = [s.strip() for s in street.rstrip(",").split(",") if s.strip()]
+            street_start = next(
+                (
+                    i
+                    for i, s in enumerate(segments)
+                    if s[:1].isdigit() or is_street_or_address_line(s)
+                ),
+                None,
+            )
+            if street_start is not None and street_start >= 1:
+                # One line carries name + address: the name is every
+                # segment before the first street-like segment.
+                name = ", ".join(segments[:street_start])
+                rest = segments[street_start:]
+                street = rest[0]
+                city = rest[-1] if len(rest) > 1 else None
 
     return BrokerDetails(
         name=name,

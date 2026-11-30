@@ -45,7 +45,10 @@ from edgar_sec.engine.forms.ownership.tables.relationship_box import (
 )
 from edgar_sec.engine.forms.ownership.sections import ClassifiedSection
 from edgar_sec.foundation.text.date_patterns import (
+    ISO_DATE_RE,
+    MONTH_NAME_YEAR_RE,
     MONTH_RE,
+    MONTH_YEAR_TOKEN_RE,
     NUMERIC_DATE_RE,
     FULL_DATE_ANY_RE,
 )
@@ -188,12 +191,27 @@ def _canonical_period(
     """Canonicalize the reported period, anchoring two-digit years to the source."""
     return replace(
         period,
-        period_of_report=_canonical_date(
-            period.period_of_report,
-            OWNERSHIP_METADATA_FIELDS["periodOfReport"],
-            year,
+        period_of_report=(
+            None
+            if _is_prose_dated_line(period.period_of_report, year)
+            else _canonical_date(
+                period.period_of_report,
+                OWNERSHIP_METADATA_FIELDS["periodOfReport"],
+                year,
+            )
         ),
         date_of_original=_canonical_original_date(period.date_of_original, year),
+    )
+
+
+def _candidate_has_date(text: str) -> bool:
+    """A period-box value may be a full date or a month/year form."""
+    return bool(
+        NUMERIC_DATE_RE.search(text)
+        or FULL_DATE_ANY_RE.search(text)
+        or MONTH_YEAR_TOKEN_RE.search(text)
+        or MONTH_NAME_YEAR_RE.search(text)
+        or ISO_DATE_RE.search(text)
     )
 
 
@@ -259,14 +277,22 @@ def parse_metadata(
                     if not any(
                         term in line.lower() for term in _PERIOD_LABEL_LINE_TERMS
                     )
+                    and not any(term in line.lower() for term in _OWNER_LABEL_MARKERS)
+                    and "if amendment" not in line.lower()
+                    and "date of original" not in line.lower()
+                    and not line.strip().lower().startswith("date of")
+                    and "(month/year)" not in line.lower()
+                    and "(month/day/year)" not in line.lower()
+                    and not line.strip().startswith("---")
+                    and BARE_BOX_NUM_RE.match(line.strip()) is None
+                    and not is_instruction_row(line)
+                    and STATUTORY_PAGE_ARTIFACT_RE.search(line) is None
+                    and HEADER_LEAK_RE.search(line) is None
                 ).strip()
                 if (
                     not any(term in lower for term in _OWNER_LABEL_MARKERS)
-                    and not is_instruction_row(value)
                     and BARE_BOX_NUM_RE.match(value) is None
                     and PAREN_BOX_NUM_RE.match(value) is None
-                    and STATUTORY_PAGE_ARTIFACT_RE.search(value) is None
-                    and HEADER_LEAK_RE.search(value) is None
                     and value
                     and value not in owner_seen
                 ):
@@ -338,11 +364,7 @@ def parse_metadata(
                 if (
                     right
                     and not BARE_BOX_NUM_RE.match(right)
-                    and (
-                        NUMERIC_DATE_RE.search(right)
-                        or FULL_DATE_ANY_RE.search(right)
-                        or (MONTH_RE.search(right) and any(c.isdigit() for c in right))
-                    )
+                    and _candidate_has_date(right)
                     and not any(
                         marker in right.lower()
                         for marker in _PERIOD_LOOKAHEAD_EXCLUSIONS
@@ -360,18 +382,13 @@ def parse_metadata(
                         )
                         below = target_row[target_index].strip()
                         below_lower = lowered_rows[next_row][target_index]
-                        has_date = bool(
-                            NUMERIC_DATE_RE.search(below)
-                            or FULL_DATE_ANY_RE.search(below)
-                        )
+                        has_date = _candidate_has_date(below)
                         if not has_date:
                             for offset in (1, -1):
                                 candidate_index = target_index + offset
                                 if 0 <= candidate_index < len(target_row):
                                     adjacent = target_row[candidate_index].strip()
-                                    if NUMERIC_DATE_RE.search(
-                                        adjacent
-                                    ) or FULL_DATE_ANY_RE.search(adjacent):
+                                    if _candidate_has_date(adjacent):
                                         below = adjacent
                                         below_lower = lowered_rows[next_row][
                                             candidate_index
@@ -545,7 +562,8 @@ def parse_metadata(
     year = reference_year
     if year is None:
         year = reported_year(
-            (period.period_of_report, period.date_of_original, signature_date)
+            (period.period_of_report, period.date_of_original, signature_date),
+            allow_two_digit_anchor=False,
         )
     return OwnershipMetadata(
         issuer=issuer,

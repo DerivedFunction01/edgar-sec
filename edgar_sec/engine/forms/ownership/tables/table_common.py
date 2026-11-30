@@ -147,8 +147,27 @@ def split_ownership_row_cells_with_positions(
     return tuple(cells)
 
 
+_HEADER_FRAGMENT_TITLES = frozenset(
+    {
+        "date",
+        "code",
+        "amount",
+        "price",
+        "owned at end",
+        "(city) (state) (zip)",
+        "date exercisable",
+        "date exer- cisable",
+        "title",
+        "derivative security",
+        "end of month",
+    }
+)
+
+
 def is_valid_row_security_title(title: str) -> bool:
     if not title or is_numeric_cell(title) or _FOOTNOTE_REF_RE.fullmatch(title):
+        return False
+    if title.strip().lower() in _HEADER_FRAGMENT_TITLES:
         return False
     lower = title.lower()
     if (
@@ -230,6 +249,14 @@ def find_ad_code(
         ):
             return m.group(1).upper()
     return None
+
+
+_SIGNED_AMOUNT_RE = re.compile(r"^-\s*[\d,]+(?:\.\d+)?$")
+
+
+def is_signed_amount_cell(cell: str) -> bool:
+    """A signed amount cell: the sign carries direction, the code carries it too."""
+    return bool(_SIGNED_AMOUNT_RE.match(cell.strip()))
 
 
 def find_remaining_numbers(
@@ -632,6 +659,7 @@ __all__ = [
     "find_ad_code",
     "find_remaining_numbers",
     "find_trans_code",
+    "is_signed_amount_cell",
     "is_valid_row_security_title",
     "iter_clean_table_rows",
     "split_composite_underlying_cell",

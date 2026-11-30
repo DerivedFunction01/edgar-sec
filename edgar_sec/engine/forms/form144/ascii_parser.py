@@ -25,6 +25,17 @@ from edgar_sec.engine.forms.common.tables.tables import (
     strip_markup_tags,
 )
 from edgar_sec.engine.forms.cover.registrant import extract_irs_number
+from edgar_sec.engine.forms.form144.ascii_tables import (
+    REMARKS_HEADING_RE,
+    TABLE_I_HEADING_RE,
+    TABLE_II_HEADING_RE,
+    extract_columnar_table,
+)
+from edgar_sec.engine.forms.form144.ascii_tables_seq import (
+    extract_pairwise_table,
+    extract_pipe_table,
+    extract_transposed_table,
+)
 from edgar_sec.engine.forms.form144.ascii_scan import (
     ProposedSaleRecord,
     extract_ascii_proposed_sales,
@@ -59,9 +70,6 @@ from edgar_sec.foundation.text.dates import parse_date
 from edgar_sec.foundation.text.patterns import RE_WHITESPACE_SPLIT
 
 _SUBBOX_LINE_RE = re.compile(r"^\s*(?:\d\s*)?\([a-e]\)")
-_TABLE_I_HEADING_RE = re.compile(r"^\s*table\s+i\b(?!i)", re.IGNORECASE)
-_TABLE_II_HEADING_RE = re.compile(r"^\s*table\s+ii\b", re.IGNORECASE)
-_REMARKS_HEADING_RE = re.compile(r"^\s*remarks\b", re.IGNORECASE)
 _WIDE_WHITESPACE_RE = re.compile(r"\s{4,}")
 
 _TABLE_I_LABELS = (
@@ -100,6 +108,8 @@ class Form144AsciiSlots:
     filer_address: str | None = None
     table_i_values: dict[str, str] = field(default_factory=dict)
     table_ii_values: dict[str, str] = field(default_factory=dict)
+    table_i_rows: list[dict[str, str]] = field(default_factory=list)
+    table_ii_rows: list[dict[str, str]] = field(default_factory=list)
     proposed_sales: list[ProposedSaleRecord] = field(default_factory=list)
     sig_name: str | None = None
     sig_date: str | None = None
@@ -445,21 +455,40 @@ def _labelled_region_values(
     return values
 
 
-def _extract_ascii_tables(lines: list[str], slots: Form144AsciiSlots) -> None:
+def _extract_ascii_tables(
+    lines: list[str], raw_lines: list[str], slots: Form144AsciiSlots
+) -> None:
     t1 = next(
-        (i for i, raw in enumerate(lines) if _TABLE_I_HEADING_RE.search(raw)), None
+        (i for i, raw in enumerate(lines) if TABLE_I_HEADING_RE.search(raw)), None
     )
     if t1 is not None:
         slots.table_i_values = _labelled_region_values(
-            lines, t1 + 1, (_TABLE_II_HEADING_RE, _REMARKS_HEADING_RE), _TABLE_I_LABELS
+            lines, t1 + 1, (TABLE_II_HEADING_RE, REMARKS_HEADING_RE), _TABLE_I_LABELS
         )
     t2 = next(
-        (i for i, raw in enumerate(lines) if _TABLE_II_HEADING_RE.search(raw)), None
+        (i for i, raw in enumerate(lines) if TABLE_II_HEADING_RE.search(raw)), None
     )
     if t2 is not None:
         slots.table_ii_values = _labelled_region_values(
-            lines, t2 + 1, (_REMARKS_HEADING_RE,), _TABLE_II_LABELS
+            lines, t2 + 1, (REMARKS_HEADING_RE,), _TABLE_II_LABELS
         )
+    # Columnar geometry is positional: run it over the raw lines,
+    # whose indentation the line healing does not preserve. The rows
+    # are a fallback: they are used only when the labelled grid fails.
+    slots.table_i_rows = extract_columnar_table(raw_lines, "table_i")
+    if not slots.table_i_rows:
+        slots.table_i_rows = extract_pipe_table(raw_lines, "table_i")
+    if not slots.table_i_rows:
+        slots.table_i_rows = extract_transposed_table(raw_lines, "table_i")
+    if not slots.table_i_rows:
+        slots.table_i_rows = extract_pairwise_table(raw_lines, "table_i")
+    slots.table_ii_rows = extract_columnar_table(raw_lines, "table_ii")
+    if not slots.table_ii_rows:
+        slots.table_ii_rows = extract_pipe_table(raw_lines, "table_ii")
+    if not slots.table_ii_rows:
+        slots.table_ii_rows = extract_transposed_table(raw_lines, "table_ii")
+    if not slots.table_ii_rows:
+        slots.table_ii_rows = extract_pairwise_table(raw_lines, "table_ii")
 
 
 def _table_grid(
@@ -479,6 +508,33 @@ def _table_grid(
     row = tuple(values.get(key, "") for _l, key, _h in labels)
     return ResolvedGrid(
         rows=(headers, row), column_alignments=(), column_widths=(), confidence=1.0
+    )
+
+
+def _table_grid_multi(
+    labels: tuple[tuple[str, str, str], ...],
+    rows_values: list[dict[str, str]],
+    *,
+    date_key: str,
+    amount_key: str,
+) -> ResolvedGrid | None:
+    kept = [
+        values
+        for values in rows_values
+        if values.get("class_title")
+        and (
+            parse_date(values.get(date_key, ""), reference_year=None) is not None
+            or NUMERIC_TOKEN_RE.match(values.get(amount_key, "")) is not None
+        )
+    ]
+    if not kept:
+        return None
+    headers = tuple(header for _l, _k, header in labels)
+    rows = tuple(
+        tuple(values.get(key, "") for _l, key, _h in labels) for values in kept
+    )
+    return ResolvedGrid(
+        rows=(headers, *rows), column_alignments=(), column_widths=(), confidence=1.0
     )
 
 
@@ -572,7 +628,7 @@ def parse_ascii_form144(
 
     _extract_cover_fields(lines, slots)
     slots.proposed_sales = extract_ascii_proposed_sales(lines, reference_year)
-    _extract_ascii_tables(lines, slots)
+    _extract_ascii_tables(lines, raw_lines, slots)
 
     # Require at least issuer_name or reporting_person to consider it a Form 144
     if not slots.issuer_name and not slots.reporting_person:
@@ -585,12 +641,26 @@ def parse_ascii_form144(
         date_key="acquired_date",
         amount_key="amount_acquired",
     )
+    if t1_grid is None and slots.table_i_rows:
+        t1_grid = _table_grid_multi(
+            _TABLE_I_LABELS,
+            slots.table_i_rows,
+            date_key="acquired_date",
+            amount_key="amount_acquired",
+        )
     t2_grid = _table_grid(
         _TABLE_II_LABELS,
         slots.table_ii_values,
         date_key="sale_date",
         amount_key="amount_sold",
     )
+    if t2_grid is None and slots.table_ii_rows:
+        t2_grid = _table_grid_multi(
+            _TABLE_II_LABELS,
+            slots.table_ii_rows,
+            date_key="sale_date",
+            amount_key="amount_sold",
+        )
 
     return Form144Sections(
         cover_box_1_2=ClassifiedSection(SectionRole.COVER_BOX_1_2, 0, None, cover_grid),

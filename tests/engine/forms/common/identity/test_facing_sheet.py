@@ -16,7 +16,7 @@ Registration No. 333-287547
 NEW FOUND GOLD CORP.
 (Exact name of Registrant as specified in its charter)
 CALCULATION OF REGISTRATION FEE
-CUSIP 87636T100
+CUSIP 87636T105
 """
 
 
@@ -39,7 +39,7 @@ def test_facing_sheet_fields_extract_the_cover_fields() -> None:
     assert "NEW FOUND GOLD" in fields["registrant_name"].upper()
     assert fields["document_kind"] == "registration_statement"
     assert fields["fee_table_present"] is True
-    assert fields["cusip"] == "87636T100"
+    assert fields["cusip"] == "87636T105"
 
 
 def test_facing_sheet_fields_report_absence_honestly() -> None:

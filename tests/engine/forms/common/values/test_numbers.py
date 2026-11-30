@@ -101,6 +101,81 @@ def test_schema_extraction_accepts_whitespace_in_thousands_grouping() -> None:
     assert extract_schema_number("13, 87") is None
 
 
+def test_spaced_thousands_healing_shared_by_normalize_and_extract() -> None:
+    # Attested space-corruption specimens heal to the printed digits.
+    assert normalize_schema_number("20,621,7 00", integer=True) == "20621700"
+    assert normalize_schema_number("20,621,7 00", integer=False) == "20621700"
+    assert (
+        normalize_schema_number(
+            "20,621,7 00", integer=True, extract_leading_number=True
+        )
+        == "20621700"
+    )
+    assert normalize_schema_integral_decimal("20,621,7 00") == "20621700"
+    assert extract_schema_number("20,621,7 00") == "20621700"
+    # The comma-space shape heals identically on both paths, never truncated.
+    assert normalize_schema_number("20,621, 700", integer=True) == "20621700"
+    assert (
+        normalize_schema_number(
+            "20,621, 700", integer=True, extract_leading_number=True
+        )
+        == "20621700"
+    )
+    assert extract_schema_number("20,621, 700") == "20621700"
+    assert (
+        normalize_schema_number("20,621,7 00 shares", integer=True, strip_units=True)
+        == "20621700"
+    )
+    # Tab is a separator of the same class and must heal, never crash.
+    assert normalize_schema_number("13,\t875", integer=True) == "13875"
+    assert normalize_schema_number("20,621,7\t00", integer=True) == "20621700"
+
+
+def test_spaced_thousands_healing_refuses_nonconforming_shapes() -> None:
+    # A short group after a comma-space is not a thousands group.
+    assert normalize_schema_number("13, 87", integer=True) is None
+    # Healing never invents digits for prose or multi-value text.
+    assert normalize_schema_number("20,621,7 00 shares", integer=True) is None
+    assert extract_schema_number("13, 87") is None
+
+
+def test_spaced_thousands_healing_requires_a_split_final_group() -> None:
+    # A space splitting the final thousands group heals ("79,6 00").
+    assert normalize_schema_number("79,6 00", integer=True) == "79600"
+    # A digit-complete head plus a stray tail token (a footnote marker
+    # merged by extraction) never glues: its final group is over-long.
+    assert normalize_schema_number("7,379731 1", integer=True) is None
+    assert (
+        normalize_schema_number("7,379731 1", integer=True, extract_leading_number=True)
+        is None
+    )
+
+
+def test_spaced_thousands_healing_never_overrides_a_complete_head() -> None:
+    # Two complete values in one string keep the leading-number behaviour:
+    # the head is already complete, so no cross-value value is fabricated.
+    assert (
+        normalize_schema_number(
+            "5,000 6,000", integer=True, extract_leading_number=True
+        )
+        == "5000"
+    )
+    assert normalize_schema_number("1,234 567", integer=True) is None
+    assert normalize_schema_number("40 827268", integer=True) is None
+    assert extract_schema_number("5,000 6,000") == "5000"
+
+
+def test_clean_numeric_refuses_partially_consumed_tokens() -> None:
+    # Baseline fabricated 206217 from the attested specimen; now refused.
+    assert clean_numeric("20,621,7 00") is None
+    assert clean_numeric("20,621, 700") is None
+    assert clean_numeric("12/31/2024") is None
+    assert clean_numeric("5,000 6,000") is None
+    # Fully consumed tokens still parse.
+    assert clean_numeric("20,621,700") == 20621700
+    assert clean_numeric("$1,234.56") == 1234.56
+
+
 def test_integral_decimal_normalizer_collapses_integral_values() -> None:
     assert normalize_schema_integral_decimal("150000.00") == "150000"
     assert normalize_schema_integral_decimal("150000.50") == "150000.50"

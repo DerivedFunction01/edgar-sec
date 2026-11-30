@@ -773,6 +773,13 @@ def partition_form144_tables(
             if not signatures and ascii_secs.signatures:
                 signatures = ascii_secs.signatures
 
+    if table_i is None or table_ii is None:
+        from edgar_sec.engine.forms.form144.ascii_parser import parse_ascii_form144
+
+        ascii_secs = parse_ascii_form144(html_text, reference_year)
+        if ascii_secs is not None:
+            table_i = table_i or ascii_secs.table_i
+            table_ii = table_ii or ascii_secs.table_ii
     return Form144Sections(
         cover_box_1_2=cover_box_1_2,
         proposed_sale_box_3=proposed_sale_box_3,

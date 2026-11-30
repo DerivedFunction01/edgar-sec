@@ -30,13 +30,29 @@ from edgar_sec.engine.forms.common.identity.entities import (
 from edgar_sec.engine.forms.common.signatures.names import (
     extract_clean_signatory_name,
 )
-from edgar_sec.engine.forms.common.tables.tables import parse_address_parts
+from edgar_sec.engine.forms.common.tables.tables import (
+    merge_split_address_lines,
+    parse_address_parts,
+    split_city_state_tail,
+)
 from edgar_sec.engine.forms.ownership.patterns import is_ownership_boilerplate
 from edgar_sec.engine.forms.ownership.tables.relationship_box import RelationshipBox
 from edgar_sec.foundation.text.dates import parse_date
 from edgar_sec.foundation.text.patterns import RE_WHITESPACE
 
 _REPORTING_PERSON_PLURAL_RE = re.compile(r"^\(s\)\s*", re.IGNORECASE)
+_MARK_ONLY_RE = re.compile(r"^[\[\(\{_\s]*[xX✓☒][\]\)\}_\s]*$")
+
+
+def _looks_like_person_name(text: str) -> bool:
+    """A name candidate carries letters, no banner or rule-line furniture."""
+    if not any(char.isalpha() for char in text):
+        return False
+    if text[0].isdigit() or "--" in text or "<" in text or "table" in text.lower():
+        return False
+    return True
+
+
 _OFFICER_TITLE_BOUNDARY_RE = re.compile(
     r"\b7\.\s*individual|\bindividual or joint", re.IGNORECASE
 )
@@ -120,14 +136,16 @@ def parse_reporting_owner(
     state = fields.get("state")
     zip_code = fields.get("zip")
 
-    raw_lines = _clean_template_artifacts(cell_text).splitlines()
+    raw_lines = merge_split_address_lines(
+        _clean_template_artifacts(cell_text).splitlines(), OWNERSHIP_STATE_CODES
+    )
     csz_idx = -1
     street_candidates: list[tuple[int, str]] = []
     name_candidates: list[str] = []
 
     for index, raw_line in enumerate(raw_lines):
         line = raw_line.strip()
-        if not line or BARE_BOX_NUM_RE.match(line):
+        if not line or BARE_BOX_NUM_RE.match(line) or _MARK_ONLY_RE.match(line):
             continue
         lower = line.lower()
         if irs_number is None and (irs_match := IRS_RE.search(line)):
@@ -203,6 +221,19 @@ def parse_reporting_owner(
                 city = city_candidate
             csz_idx = index
             continue
+        if csz_idx == -1 and (city_tail := split_city_state_tail(line)):
+            city_candidate, code = city_tail
+            if (
+                code in OWNERSHIP_STATE_CODES
+                and city_candidate
+                and "," not in city_candidate
+                and not city_candidate[0].isdigit()
+                and len(city_candidate) <= 40
+            ):
+                state = code
+                city = city_candidate
+                csz_idx = index
+                continue
         if csz_idx == -1 and (intl := INTERNATIONAL_ADDRESS_RE.match(line)):
             country = edgar_jurisdiction_code(intl.group("country"))
             if country:
@@ -240,6 +271,7 @@ def parse_reporting_owner(
             and 1 <= len(clean_no_footnote.split()) <= 20
             and len(clean_no_footnote) <= 160
             and not _FORM_MASTHEAD_RE.match(clean_no_footnote)
+            and _looks_like_person_name(clean_no_footnote)
         ):
             name_candidates.append(clean_no_footnote)
 

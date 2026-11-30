@@ -203,6 +203,87 @@ _TABLE_II_SCHEMA = TableSchema(
 )
 
 
+def _expand_multiline_row(row: tuple[str, ...]) -> list[tuple[str, ...]]:
+    """Split a row whose cells carry line-aligned sub-entries into sub-rows."""
+    counts = [len(cell.splitlines()) if cell.strip() else 1 for cell in row]
+    width = max(counts, default=1)
+    if width < 2:
+        return [row]
+    mismatched = [i for i, c in enumerate(counts) if c not in (1, width)]
+    if len(mismatched) > 1 or (mismatched and mismatched[0] != 0):
+        return [row]
+    anchor = False
+    for cell, count in zip(row, counts):
+        if count != width or not cell.strip():
+            continue
+        lines = [line.strip() for line in cell.splitlines() if line.strip()]
+        if len(lines) != width:
+            continue
+        if all(_date_cell_match(line) for line in lines) or all(
+            is_numeric_cell(line) for line in lines
+        ):
+            anchor = True
+    if not anchor:
+        return [row]
+    expanded: list[tuple[str, ...]] = []
+    for k in range(width):
+        expanded.append(
+            tuple(
+                cell.splitlines()[k].strip()
+                if count == width
+                else "\n".join(
+                    line.strip() for line in cell.splitlines() if line.strip()
+                )
+                if count > 1
+                else cell.strip()
+                for cell, count in zip(row, counts)
+            )
+        )
+    return expanded
+
+
+def _expanded_rows(
+    section: ClassifiedSection,
+) -> list[tuple[str, ...]]:
+    return [
+        sub
+        for grid_row in section.resolved_grid.rows
+        for sub in _expand_multiline_row(grid_row)
+    ]
+
+
+def _positional_table_i(cells: list[str]) -> dict[str, object] | None:
+    """Map a full-width Table I row positionally when its anchors validate."""
+    if len(cells) != 7:
+        return None
+    if not _date_cell_match(cells[1]) or _integer_or_token(cells[4]) is None:
+        return None
+    return {
+        "class_title": cells[0],
+        "acquired_date": _extract_date_text(cells[1]),
+        "nature_of_acquisition": cells[2],
+        "donor_or_seller_name": cells[3],
+        "amount_acquired": _integer_or_token(cells[4]),
+        "payment_date": _extract_date_text(cells[5]),
+        "nature_of_payment": cells[6],
+    }
+
+
+def _positional_table_ii(cells: list[str]) -> dict[str, object] | None:
+    """Map a full-width Table II row positionally when its anchors validate."""
+    if len(cells) != 5:
+        return None
+    if not _date_cell_match(cells[2]) or _integer_or_token(cells[3]) is None:
+        return None
+    return {
+        "seller_name": cells[0],
+        "class_title": cells[1],
+        "sale_date": _extract_date_text(cells[2]),
+        "amount_sold": _integer_or_token(cells[3]),
+        "gross_proceeds": normalize_decimal_stripping_currency(cells[4]),
+    }
+
+
 def parse_table_i_rows(
     section: ClassifiedSection | None,
     reference_year: int | None = None,
@@ -212,7 +293,7 @@ def parse_table_i_rows(
         return []
 
     items: list[TableISecurityItem] = []
-    for row in section.resolved_grid.rows:
+    for row in _expanded_rows(section):
         raw_cells = [c.strip() for c in row if c.strip()]
         if not raw_cells:
             continue
@@ -223,10 +304,18 @@ def parse_table_i_rows(
         if any(term in row_lower for term in _TABLE_I_TERMINATORS):
             break
 
-        if _is_form144_instruction(row_str) or _is_table_i_header(row):
+        if _is_table_i_header(row):
             continue
 
-        aligned = align_row_to_schema(tuple(raw_cells), _TABLE_I_SCHEMA)
+        aligned = _positional_table_i(raw_cells) or align_row_to_schema(
+            tuple(raw_cells), _TABLE_I_SCHEMA
+        )
+        if (
+            aligned is not None
+            and aligned.get("acquired_date") is None
+            and aligned.get("amount_acquired") is None
+        ):
+            aligned = None
         if aligned is not None:
             acq_d = aligned.get("acquired_date")
             pay_d = aligned.get("payment_date") or acq_d
@@ -245,6 +334,9 @@ def parse_table_i_rows(
                     nature_of_payment=aligned.get("nature_of_payment"),
                 )
             )
+            continue
+
+        if _is_form144_instruction(row_str):
             continue
 
         dates = list(scan_date_cells(raw_cells))
@@ -275,7 +367,7 @@ def parse_table_i_rows(
         donor_seller = text_cells[2] if len(text_cells) > 2 else None
         pay_nature = text_cells[3] if len(text_cells) > 3 else None
 
-        if not any((class_title, acquired_date, nature, donor_seller, amount_val)):
+        if acquired_date is None and amount_val is None:
             continue
 
         items.append(
@@ -325,7 +417,7 @@ def parse_table_ii_rows(
         return True, []
 
     items: list[TableIISecuritySoldItem] = []
-    for row in section.resolved_grid.rows:
+    for row in _expanded_rows(section):
         raw_cells = [c.strip() for c in row if c.strip()]
         if not raw_cells:
             continue
@@ -339,10 +431,19 @@ def parse_table_ii_rows(
         if any(term in row_lower for term in _TABLE_TERMINATORS):
             break
 
-        if _is_form144_instruction(row_str) or _is_table_ii_header(row):
+        if _is_table_ii_header(row):
             continue
 
-        aligned = align_row_to_schema(tuple(raw_cells), _TABLE_II_SCHEMA)
+        aligned = _positional_table_ii(raw_cells) or align_row_to_schema(
+            tuple(raw_cells), _TABLE_II_SCHEMA
+        )
+        if (
+            aligned is not None
+            and aligned.get("sale_date") is None
+            and aligned.get("amount_sold") is None
+            and aligned.get("gross_proceeds") is None
+        ):
+            aligned = None
         if aligned is not None:
             items.append(
                 TableIISecuritySoldItem(
@@ -353,6 +454,9 @@ def parse_table_ii_rows(
                     gross_proceeds=aligned.get("gross_proceeds"),
                 )
             )
+            continue
+
+        if _is_form144_instruction(row_str):
             continue
 
         scanned_dates = scan_date_cells(raw_cells)
@@ -412,7 +516,7 @@ def parse_table_ii_rows(
         ):
             continue
 
-        if not any((seller, sec_title, sale_date, amount_sold, gross_proceeds)):
+        if sale_date is None and amount_sold is None and gross_proceeds is None:
             continue
 
         items.append(

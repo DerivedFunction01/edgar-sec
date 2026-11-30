@@ -9,9 +9,25 @@ from edgar_sec.engine.forms.common.values.periods import (
     BOX5_SPLIT_RE,
     PERIOD_PREFIX_RE,
 )
-from edgar_sec.foundation.text.date_patterns import NUMERIC_DATE_RE, FULL_DATE_ANY_RE
+from edgar_sec.foundation.text.date_patterns import (
+    ISO_DATE_RE,
+    MONTH_NAME_YEAR_RE,
+    MONTH_YEAR_TOKEN_RE,
+    NUMERIC_DATE_RE,
+    FULL_DATE_ANY_RE,
+)
 
 _DIGIT_CHAR_RE = re.compile(r"\d")
+
+
+def _has_date_token(text: str) -> bool:
+    return bool(
+        NUMERIC_DATE_RE.search(text)
+        or FULL_DATE_ANY_RE.search(text)
+        or MONTH_YEAR_TOKEN_RE.search(text)
+        or ISO_DATE_RE.search(text)
+        or MONTH_NAME_YEAR_RE.search(text)
+    )
 
 
 def parse_period(cell_text: str) -> FilingPeriod:
@@ -50,11 +66,11 @@ def parse_period(cell_text: str) -> FilingPeriod:
                     break
                 continue
             cleaned = AMEND_DATE_CLEAN_RE.sub("", line).strip()
-            if cleaned and any(char.isdigit() for char in cleaned):
+            if cleaned and _has_date_token(cleaned):
                 amend_date = cleaned
                 break
 
-    is_amendment = bool(amend_date and any(char.isdigit() for char in amend_date))
+    is_amendment = bool(amend_date and _has_date_token(amend_date))
     if not period and is_amendment:
         period = amend_date
     return FilingPeriod(

@@ -86,7 +86,7 @@ AMERICAN HOME PRODUCTS CORP.            COM      026609107    18,408     300,000
 AMERICAN INTL. GROUP INC.               COM      026874107    60,294     759,375 SH        SOLE                759,375
 APPLERA CORP.                           COM      038020103     8,247     210,000 SH        SOLE                210,000
 BJ WHOLESALE CLUB                       COM      05548J106    14,884     337,500 SH        SOLE                337,500
-BJ WHOLESALE CLUB                       PUT      05548J956     1,543      35,000       PUT
+BJ WHOLESALE CLUB                       PUT      05548J957     1,543      35,000       PUT
 """.encode()
 
 
@@ -130,7 +130,7 @@ CUSIP
 <C>
 ACME CORP
 COM
-001000000
+001000009
 1,250
 10,000
 SH
@@ -169,5 +169,195 @@ def test_parse_text_holdings_rows() -> None:
     assert first.voting_sole == 350000
     put_rows = [row for row in doc.holdings if row.put_call == "Put"]
     assert len(put_rows) == 1
-    assert put_rows[0].cusip == "05548J956"
+    assert put_rows[0].cusip == "05548J957"
     assert put_rows[0].shares_or_principal == 35000
+
+
+def _zone_row(name, title, cusip, value, shares, disc, mgr, votes) -> str:
+    return (
+        f"{name:<30}{title:<7}{cusip:<11}{value:<10}"
+        f"{shares:<10}{disc:<8}{mgr:<8}{votes}"
+    )
+
+
+_ZONE_DASHES = (
+    "-" * 29
+    + " "
+    + "-" * 6
+    + " "
+    + "-" * 10
+    + " "
+    + "-" * 9
+    + " "
+    + "-" * 9
+    + " "
+    + "-" * 7
+    + " "
+    + "-" * 7
+    + " "
+    + "-" * 8
+)
+
+_MASKED_ZONE = (
+    "<DOCUMENT>\n<TYPE>13F-HR\n<TEXT>\nForm 13F COVER PAGE\n"
+    "Form 13F Information Table Entry Total: ____5______\n"
+    "Form 13F Information Table Value Total: $_1,331______\n"
+    "FORM 13F INFORMATION TABLE\n"
+    + _ZONE_DASHES
+    + "\n"
+    + "\n".join(
+        [
+            _zone_row(
+                "ACME CORP",
+                "COM",
+                "001000009",
+                "1,250",
+                "10,000 SH",
+                "Sole",
+                "",
+                "10,000",
+            ),
+            _zone_row(
+                "BETA INC",
+                "OPT",
+                "00508Y###",
+                "51",
+                "1,800 SH",
+                "Defined",
+                "8",
+                "0",
+            ),
+            _zone_row(
+                "GAMMA LLC",
+                "OPT",
+                "12345A###",
+                "-##",
+                "-#### SH",
+                "Defined",
+                "8",
+                "0",
+            ),
+            _zone_row(
+                "EPSILON INC",
+                "COM",
+                "0010009",
+                "10",
+                "100 SH",
+                "Sole",
+                "",
+                "100",
+            ),
+            _zone_row(
+                "ZETA CO",
+                "COM",
+                "0010009",
+                "20",
+                "200 SH",
+                "Sole",
+                "",
+                "200",
+            ),
+            _zone_row(
+                "DELTA CO",
+                "COM",
+                "001000008",
+                "10",
+                "100 SH",
+                "Sole",
+                "",
+                "100",
+            ),
+        ]
+    )
+    + "\n"
+).encode()
+
+
+def test_parse_text_masked_identifier_rows() -> None:
+    """Masked identifiers anchor rows as filed; a bad check digit does not."""
+    doc = parse_form_13f_text(_MASKED_ZONE)
+    assert [row.cusip for row in doc.holdings] == [
+        "001000009",
+        "00508Y###",
+        "12345A###",
+        "000010009",
+        "000010009",
+    ]
+    printed = doc.holdings[1]
+    assert printed.name_of_issuer == "BETA INC"
+    assert printed.value == 51 * 1000
+    assert printed.shares_or_principal == 1800
+    assert printed.amount_type == "SH"
+    assert printed.investment_discretion == "DFND"
+    masked_numbers = doc.holdings[2]
+    assert masked_numbers.value is None
+    assert masked_numbers.shares_or_principal is None
+    assert masked_numbers.amount_type == "SH"
+
+
+_MASKED_TOKEN = b"""<DOCUMENT>
+<TYPE>13F-HR
+<TEXT>
+Form 13F COVER PAGE
+NAME OF ISSUER  TITLE  CUSIP  VALUE  SHARES  TYPE  DISCRETION
+ACME CORP COM 00508Y### 51 1800 SH Put Defined 8 0 1800 0
+BETA INC OPT 12345A### -## -#### SH Put Defined 8 0 -1100 0
+"""
+
+
+def test_parse_text_masked_token_rows() -> None:
+    """Token grammar carries a masked row only when its numbers are printed."""
+    doc = parse_form_13f_text(_MASKED_TOKEN)
+    assert len(doc.holdings) == 1
+    row = doc.holdings[0]
+    assert row.cusip == "00508Y###"
+    assert row.value == 51 * 1000
+    assert row.shares_or_principal == 1800
+    assert row.put_call == "Put"
+
+
+_MASKED_VERTICAL = b"""<DOCUMENT>
+<TYPE>13F-HR
+<TEXT>
+Form 13F COVER PAGE
+Report for the Quarter Ended June 30, 1999
+
+                  AMERICAN FINANCIAL GROUP, INC.
+                 One East Fourth Street, Cincinnati, Ohio 45202
+     ----------------------------------------------------------------
+     (Name and Address of Institutional Investment Manager Filing this Report)
+
+                         Form 13F File Number:  28-4389
+Report Type (Check only one.):
+|X| 13F HOLDINGS REPORT.
+<TABLE>
+<CAPTION>
+FORM 13F INFORMATION TABLE
+COLUMN 1
+-------------------------------
+NAME OF ISSUER
+<S>
+COLUMN 3
+----------
+CUSIP
+<C>
+ACME CORP
+COM
+00508Y###
+1,250
+10,000
+SH
+SOLE
+10,000
+</TABLE>
+"""
+
+
+def test_parse_text_masked_vertical_row() -> None:
+    """A bare masked-identifier line anchors a vertical-table row."""
+    doc = parse_form_13f_text(_MASKED_VERTICAL)
+    assert len(doc.holdings) == 1
+    row = doc.holdings[0]
+    assert row.cusip == "00508Y###"
+    assert row.value == 1250 * 1000
+    assert row.shares_or_principal == 10000

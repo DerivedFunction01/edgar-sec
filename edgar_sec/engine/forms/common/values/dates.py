@@ -9,6 +9,7 @@ from edgar_sec.foundation.text.date_patterns import (
     ORDINAL_SUFFIX_PATTERN,
     YEAR_TOKEN_PATTERN,
 )
+from edgar_sec.foundation.text.date_formats import ALL_SEC_DATE_FORMATS
 from edgar_sec.foundation.text.dates import DateComponents, ParsedDate, parse_date
 
 _RE_CALENDAR_YEAR = re.compile(
@@ -63,8 +64,11 @@ def normalize_iso_date(
     return parsed.iso if parsed is not None else None
 
 
-def reported_year(values: Iterable[str | None]) -> int | None:
-    for value in values:
+def reported_year(
+    values: Iterable[str | None], *, allow_two_digit_anchor: bool = True
+) -> int | None:
+    materialized = tuple(values)
+    for value in materialized:
         parsed = parse_date(value) if value else None
         if (
             parsed is not None
@@ -72,23 +76,60 @@ def reported_year(values: Iterable[str | None]) -> int | None:
             and "2digit" not in parsed.format_id
         ):
             return parsed.components.year
+    if allow_two_digit_anchor:
+        for value in materialized:
+            anchor = _two_digit_anchor_year(value)
+            if anchor is not None:
+                return anchor
+    return None
+
+
+def _two_digit_anchor_year(value: str | None) -> int | None:
+    text = (value or "").strip()
+    if not text:
+        return None
+    for fmt in ALL_SEC_DATE_FORMATS:
+        if "2digit" not in fmt.id:
+            continue
+        match = fmt.pattern.fullmatch(text)
+        if match is None:
+            continue
+        year_group = match.groupdict().get("year")
+        if year_group is None or not year_group.isdigit():
+            continue
+        short_year = int(year_group)
+        anchor = 2000 + short_year if short_year < 50 else 1900 + short_year
+        parsed = parse_date(text, reference_year=anchor)
+        if (
+            parsed is not None
+            and not parsed.ambiguous
+            and parsed.components.year == anchor
+        ):
+            return anchor
     return None
 
 
 def external_reference_year(
-    report_date: str | None, filing_date: str | None
+    report_date: str | None,
+    filing_date: str | None,
+    *,
+    allow_two_digit_anchor: bool = True,
 ) -> int | None:
-    return reported_year((report_date, filing_date))
+    return reported_year(
+        (report_date, filing_date), allow_two_digit_anchor=allow_two_digit_anchor
+    )
 
 
 def resolve_reference_year(
     report_date: str | None,
     filing_date: str | None,
     source_dates: Iterable[str | None] = (),
+    *,
+    allow_two_digit_anchor: bool = True,
 ) -> int | None:
-    return external_reference_year(report_date, filing_date) or reported_year(
-        source_dates
-    )
+    return external_reference_year(
+        report_date, filing_date, allow_two_digit_anchor=allow_two_digit_anchor
+    ) or reported_year(source_dates, allow_two_digit_anchor=allow_two_digit_anchor)
 
 
 def format_iso_date(value: str | None, *, month_first: bool) -> str | None:
