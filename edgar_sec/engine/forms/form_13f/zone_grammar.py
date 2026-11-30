@@ -22,6 +22,7 @@ from edgar_sec.engine.forms.form_13f.text_values import (
     _NUMBER,
     _VALUE_SCALE,
     _clean,
+    _masked_cusip,
     _to_int,
 )
 
@@ -133,7 +134,10 @@ def _parse_table_row(
         if cusip_check_digit(padded[:8]) == int(padded[8]):
             cusip = padded
     if cusip is None or not is_valid_cusip(cusip):
-        return None
+        masked = _masked_cusip(cusip_text)
+        if masked is None:
+            return None
+        cusip = masked
     value = _to_int(_zone(line, spans, 3).strip())
     compact = cusip_text.replace(" ", "").replace("-", "")
     value_zone = _zone(line, spans, 3)
@@ -320,7 +324,10 @@ def _vertical_row(
     """Assemble one row around a bare-CUSIP line in a vertical table."""
     cusip = parse_cusip(lines[cusip_index].strip())
     if cusip is None or not is_valid_cusip(cusip):
-        return None
+        masked = _masked_cusip(lines[cusip_index])
+        if masked is None:
+            return None
+        cusip = masked
     above: list[str] = []
     cursor = cusip_index - 1
     while cursor >= 0 and len(above) < 2:

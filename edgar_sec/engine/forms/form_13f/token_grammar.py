@@ -1,7 +1,7 @@
 """Token grammar for Form 13F text-era holdings tables.
 
-A valid CUSIP token anchors each row; the post-CUSIP tail is read
-by a phase machine over numeric and vocabulary tokens.
+A valid CUSIP token anchors each row, a masked identifier token
+anchors beside it; the tail is read by a numeric phase machine.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from edgar_sec.engine.forms.common.identity.entities import (
     is_valid_cusip,
     parse_cusip,
 )
+from edgar_sec.engine.forms.form_13f.text_values import _masked_cusip
 from edgar_sec.engine.forms.form_13f.zone_grammar import _dash_spans
 from edgar_sec.foundation.text.date_patterns import (
     STRICT_MONTH_PATTERN,
@@ -24,6 +25,7 @@ from edgar_sec.foundation.text.date_patterns import (
 from edgar_sec.foundation.text.patterns import RE_TABLE_OPEN
 
 _TOKEN_NUMBER = re.compile(r"^-?[\d,]+(?:\.\d+)?$")
+_NUMERIC_MASK_RE = re.compile(r"^-?#+$")
 _DATE_LINE_RE = re.compile(
     rf"^(?:{STRICT_MONTH_PATTERN})\s+\d{{1,2}},\s+{YEAR_TOKEN_PATTERN}$",
     re.IGNORECASE,
@@ -62,6 +64,9 @@ def _token_cusip(tokens: list[str], index: int) -> tuple[str | None, int, int]:
             and len(joined) == 9
         ):
             return joined, 3, 1
+    masked = _masked_cusip(token)
+    if masked is not None:
+        return masked, 1, 2
     return None, 0, 9
 
 
@@ -132,6 +137,12 @@ def _token_tail(
 def _token_row(
     tokens: list[str], cusip_index: int, cusip: str, span: int, name_lead: list[str]
 ) -> InfoTableRow | None:
+    if _masked_cusip(cusip) is not None and any(
+        _NUMERIC_MASK_RE.match(token) for token in tokens[cusip_index + span :]
+    ):
+        # The row's numeric fields are masked as well: the tail's
+        # first numbers would be later columns, not value/shares.
+        return None
     tail = _token_tail(tokens[cusip_index + span :])
     value, shares, amount_type, put_call, discretion, managers, votes = tail
     if value is None or shares is None:
