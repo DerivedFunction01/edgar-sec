@@ -36,6 +36,12 @@ def test_build_round_trip() -> None:
                 cusip="912797PU5",
                 percent_of_net_assets="0.88",
             ),
+            NMfpSecurity(
+                issuer_name="ACME MASTER PORTFOLIO",
+                title="ACME MASTER PORTFOLIO",
+                cusip="",
+                other_unique_id="FDeamKE0A",
+            ),
         ),
         generation=3,
         series_name="ACME GOVERNMENT FUND",
@@ -45,6 +51,7 @@ def test_build_round_trip() -> None:
     reparsed = parse_nmfp_xml(output.content)
     assert reparsed.series_name == "ACME GOVERNMENT FUND"
     assert reparsed.securities[0].cusip == "912797PU5"
+    assert reparsed.securities[1].other_unique_id == "FDeamKE0A"
 
 
 def test_registry_and_capability() -> None:

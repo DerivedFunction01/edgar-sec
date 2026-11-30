@@ -25,8 +25,9 @@ the shared builder, and semantic review analysis.
 
 ## Deliberate gaps
 
-- **Text-era layout tail**: Text layouts outside the two attested shapes
-  yield a cover-only canonical document and a review signal, not rows
-  guessed from free text.
+- **Bodies without a vote record**: Filings whose body states no votes
+  were cast, incorporates the record by reference, or reports votes only
+  as narrative prose yield a cover-only canonical document; rows are
+  never guessed from free text.
 - **CTR cover tail**: The CTR summary fields beyond the shared cover core
   ride pass-through unmodelled.

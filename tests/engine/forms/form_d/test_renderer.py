@@ -1,5 +1,7 @@
 """Tests for Form D XML renderer."""
 
+import pytest
+
 from edgar_sec.domain.forms.families.form_d.models import (
     FormDDocument,
     IssuerAddress,
@@ -44,6 +46,55 @@ def test_build_form_d_xml_from_model() -> None:
     output = build_form_d_xml(doc)
     assert b"ASPEN GROUP, INC." in output.content
     assert b"<submissionType>D</submissionType>" in output.content
+
+
+_YEAR_XML = b"""<?xml version="1.0"?>
+<edgarSubmission>
+    <primaryIssuer>
+        <cik>0001487198</cik>
+        <entityName>ASPEN GROUP, INC.</entityName>
+        <yearOfInc>
+            <withinFiveYears><value>2019</value></withinFiveYears>
+        </yearOfInc>
+    </primaryIssuer>
+</edgarSubmission>"""
+
+_OVER_FIVE_XML = b"""<?xml version="1.0"?>
+<edgarSubmission>
+    <primaryIssuer>
+        <cik>0001487198</cik>
+        <entityName>ASPEN GROUP, INC.</entityName>
+        <yearOfInc>
+            <overFiveYears>true</overFiveYears>
+        </yearOfInc>
+    </primaryIssuer>
+</edgarSubmission>"""
+
+
+def test_year_of_inc_round_trips_through_build() -> None:
+    """Verify yearOfInc is re-emitted in both of its native shapes."""
+    within = build_form_d_xml(parse_form_d_xml(_YEAR_XML))
+    assert (
+        b"<yearOfInc><withinFiveYears><value>2019</value></withinFiveYears>"
+        b"</yearOfInc>" in within.content
+    )
+    over = build_form_d_xml(parse_form_d_xml(_OVER_FIVE_XML))
+    assert b"<yearOfInc><overFiveYears>true</overFiveYears></yearOfInc>" in over.content
+
+
+_VARIANT_NS_XML = b"""<?xml version="1.0"?>
+<edgarSubmission xmlns="http://www.sec.gov/edgar/formd-variant">
+    <primaryIssuer>
+        <cik>0001487198</cik>
+        <entityName>ASPEN GROUP, INC.</entityName>
+    </primaryIssuer>
+</edgarSubmission>"""
+
+
+def test_render_refuses_native_body_outside_passthrough_gate() -> None:
+    """Verify a variant-namespace native body is refused, not rebuilt."""
+    with pytest.raises(ValueError, match="refusing the partial-model rebuild"):
+        render_form_d_to_xml(_VARIANT_NS_XML)
 
 
 _FULL_DOC = FormDDocument(
@@ -105,7 +156,9 @@ _FULL_XML = (
     b"<stateOrCountryDescription /><zipCode>80222</zipCode></issuerAddress>"
     b"<issuerPhoneNumber>303-555-0100</issuerPhoneNumber>"
     b"<jurisdictionOfInc>DE</jurisdictionOfInc>"
-    b"<entityType>Corporation</entityType></primaryIssuer>"
+    b"<entityType>Corporation</entityType>"
+    b"<yearOfInc><withinFiveYears><value>2010</value></withinFiveYears>"
+    b"</yearOfInc></primaryIssuer>"
     b"<relatedPersonsList><relatedPersonInfo><relatedPersonName>"
     b"<firstName>JANE</firstName><middleName /><lastName>DOE</lastName>"
     b"</relatedPersonName><relatedPersonRelationshipList>"

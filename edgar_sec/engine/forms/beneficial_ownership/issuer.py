@@ -195,7 +195,7 @@ _RE_PAREN_QUALIFIER = re.compile(r"\(.*?\)")
 def _label_and_value(line: str) -> tuple[str, str] | None:
     original = line.strip()
     if original.startswith("(") and original.endswith(")"):
-        inner = original[1:-1].strip()
+        inner = original[1:-1].strip().rstrip(")").strip()
         norm_inner = " ".join(inner.lower().split())
         if norm_inner in _ALL_LABELS_SET:
             return norm_inner, ""
@@ -256,6 +256,8 @@ def _is_plausible_value(field: str, val: str) -> bool:
         return (
             not _RE_SEC_HEADER.search(v)
             and not _RE_INVALID_ISSUER_NAME.search(v)
+            and parse_date(v.strip("() ")) is None
+            and "date of event" not in v.lower()
             and len(v) >= 3
         )
     return True
@@ -639,6 +641,19 @@ def extract_issuer_metadata(text: str) -> IssuerMetadata:
                         values["issuer_name"].append(cand)
                 break
 
+    has_exact_cusip = any(
+        is_valid_cusip(candidate.strip(), length=9) for candidate in values["cusip"]
+    )
+    retained_classes: list[str] = []
+    for candidate in values["security_class"]:
+        cusip_candidate = candidate.strip().lstrip(")").strip()
+        if is_valid_cusip(cusip_candidate, length=9):
+            if not has_exact_cusip and cusip_candidate not in values["cusip"]:
+                values["cusip"].append(cusip_candidate)
+        elif _is_plausible_value("security_class", candidate):
+            retained_classes.append(candidate)
+    values["security_class"] = retained_classes
+
     selected: dict[str, str | None] = {}
     for field, candidates in values.items():
         if field == "event_date" and candidates:
@@ -664,9 +679,17 @@ def extract_issuer_metadata(text: str) -> IssuerMetadata:
                 paren_cands = [c for c in valid_candidates if has_legal_form(c)]
                 value = paren_cands[0] if paren_cands else valid_candidates[0]
         else:
+            pool = candidates
+            if field == "cusip":
+                exact = [
+                    candidate
+                    for candidate in candidates
+                    if is_valid_cusip(candidate.strip(), length=9)
+                ]
+                if exact:
+                    pool = exact
             unique = {
-                " ".join(candidate.lower().split()): candidate
-                for candidate in candidates
+                " ".join(candidate.lower().split()): candidate for candidate in pool
             }
             value = next(iter(unique.values())) if len(unique) == 1 else None
         if field == "cusip" and value:

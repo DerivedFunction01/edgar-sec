@@ -132,6 +132,18 @@ def _extract_relationship_from_cell(text: str) -> tuple[list[str], list[str]]:
     return rels, titles
 
 
+_ADDRESS_HEADER_TERMS = ("street", "city", "state", "zip", "area code")
+
+
+def _is_address_header_row(row: tuple[str, ...]) -> bool:
+    """True when a row is the street/city/state/zip sub-header, not values."""
+    cells = [c.strip().lower() for c in row if c.strip()]
+    if len(cells) < 3 or any(any(ch.isdigit() for ch in c) for c in cells):
+        return False
+    hits = sum(1 for c in cells if any(term in c for term in _ADDRESS_HEADER_TERMS))
+    return hits >= 3
+
+
 def _labeled_address(
     rows: tuple[tuple[str, ...], ...], row_idx: int, label: str
 ) -> tuple[str | None, str | None, str | None, str | None] | None:
@@ -153,6 +165,10 @@ def _labeled_address(
             label_tail = label_tail[zip_label_idx + len("zip code") :]
         if STATE_ZIP_RE.search(label_tail):
             return parse_address_parts(label_tail)
+        if row_idx + 2 < len(rows) and _is_address_header_row(rows[row_idx + 1]):
+            columns = address_from_column_headers(rows[row_idx + 1], rows[row_idx + 2])
+            if columns:
+                return columns
         if row_idx + 1 < len(rows):
             columns = address_from_column_headers(labels, rows[row_idx + 1])
             if columns:
@@ -174,6 +190,8 @@ def _labeled_address(
         if value_lines:
             return parse_address_parts(" ".join(value_lines))
         if row_idx + 1 < len(rows):
+            if _is_address_header_row(rows[row_idx + 1]):
+                return None
             candidate = " ".join(
                 part.strip() for part in rows[row_idx + 1] if part.strip()
             )

@@ -13,7 +13,7 @@ _XML = b"""<?xml version="1.0" encoding="UTF-8"?>
     <repPdEnd>2025-03-31</repPdEnd></genInfo>
     <fundInfo><netAssets>975.00</netAssets></fundInfo>
     <invstOrSecs><invstOrSec><name>ACME CORP</name><title>COM</title>
-    <cusip>001000000</cusip><valUSD>500.00</valUSD></invstOrSec></invstOrSecs>
+    <cusip>001000009</cusip><valUSD>500.00</valUSD></invstOrSec></invstOrSecs>
   </formData>
 </edgarSubmission>
 """

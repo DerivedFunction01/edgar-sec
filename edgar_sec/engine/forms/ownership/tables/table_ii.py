@@ -223,7 +223,15 @@ def parse_table_ii_rows(
                         break
             elif any(
                 k in cell.lower()
-                for k in ("common stock", "preferred stock", "class a", "class b")
+                for k in (
+                    "common",
+                    "preferred",
+                    "class a",
+                    "class b",
+                    "ordinary",
+                    "stock",
+                    "shares",
+                )
             ):
                 underlying_title = clean_title(cell)
                 underlying_col_indices.add(idx)

@@ -86,7 +86,7 @@ AMERICAN HOME PRODUCTS CORP.            COM      026609107    18,408     300,000
 AMERICAN INTL. GROUP INC.               COM      026874107    60,294     759,375 SH        SOLE                759,375
 APPLERA CORP.                           COM      038020103     8,247     210,000 SH        SOLE                210,000
 BJ WHOLESALE CLUB                       COM      05548J106    14,884     337,500 SH        SOLE                337,500
-BJ WHOLESALE CLUB                       PUT      05548J956     1,543      35,000       PUT
+BJ WHOLESALE CLUB                       PUT      05548J957     1,543      35,000       PUT
 """.encode()
 
 
@@ -130,7 +130,7 @@ CUSIP
 <C>
 ACME CORP
 COM
-001000000
+001000009
 1,250
 10,000
 SH
@@ -169,5 +169,5 @@ def test_parse_text_holdings_rows() -> None:
     assert first.voting_sole == 350000
     put_rows = [row for row in doc.holdings if row.put_call == "Put"]
     assert len(put_rows) == 1
-    assert put_rows[0].cusip == "05548J956"
+    assert put_rows[0].cusip == "05548J957"
     assert put_rows[0].shares_or_principal == 35000

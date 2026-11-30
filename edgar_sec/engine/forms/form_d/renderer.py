@@ -7,7 +7,10 @@ from typing import TYPE_CHECKING
 from edgar_sec.domain.forms.families.form_d.models import FormDDocument
 from edgar_sec.domain.forms.families.form_d.taxonomy import FORMD_XML_SPEC
 from edgar_sec.engine.document_processing.outputs import HandlerOutput
-from edgar_sec.engine.forms.common.xml.native_xml import passthrough_sec_xml
+from edgar_sec.engine.forms.common.xml.native_xml import (
+    inspect_sec_xml_root,
+    passthrough_sec_xml,
+)
 from edgar_sec.engine.forms.common.xml.xml_builder import (
     add_text_element,
     canonical_xml_output,
@@ -47,6 +50,13 @@ def build_form_d_xml(doc: FormDDocument) -> HandlerOutput:
     add_text_element(pi_elem, "issuerPhoneNumber", doc.primary_issuer.phone_number)
     add_text_element(pi_elem, "jurisdictionOfInc", doc.primary_issuer.jurisdiction)
     add_text_element(pi_elem, "entityType", doc.primary_issuer.entity_type)
+    if doc.primary_issuer.year_of_inc is not None:
+        year_elem = child_element(pi_elem, "yearOfInc")
+        if doc.primary_issuer.year_of_inc == "Over Five Years":
+            add_text_element(year_elem, "overFiveYears", "true")
+        else:
+            within_elem = child_element(year_elem, "withinFiveYears")
+            add_text_element(within_elem, "value", doc.primary_issuer.year_of_inc)
 
     if doc.related_persons:
         rp_list = child_element(root, "relatedPersonsList")
@@ -119,10 +129,20 @@ def render_form_d_to_xml(
     raw_bytes: bytes,
     context: HandlerContext | None = None,
 ) -> HandlerOutput:
-    """Render Form D raw input to canonical SEC XML with pass-through fast path."""
+    """Render Form D raw input to canonical SEC XML with pass-through fast path.
+
+    A native edgarSubmission body outside the pass-through namespace gate is
+    refused: the typed model cannot round-trip the full native schema.
+    """
     passthrough = passthrough_sec_xml(raw_bytes, FORMD_XML_SPEC)
     if passthrough is not None:
         return passthrough
+    root_info = inspect_sec_xml_root(raw_bytes)
+    if root_info is not None and root_info[1] in FORMD_XML_SPEC.root_tags:
+        raise ValueError(
+            "payload is a native Form D edgarSubmission document outside the "
+            "pass-through namespace gate; refusing the partial-model rebuild"
+        )
     doc = parse_form_d_xml(raw_bytes)
     return build_form_d_xml(doc)
 

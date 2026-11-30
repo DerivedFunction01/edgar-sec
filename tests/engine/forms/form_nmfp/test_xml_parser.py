@@ -56,6 +56,49 @@ def test_parse_nmfp_gen3() -> None:
     assert row.percent_of_net_assets == "0.88"
 
 
+_GEN2 = b"""<?xml version="1.0" encoding="UTF-8"?>
+<edgarSubmission xmlns="http://www.sec.gov/edgar/nmfp2">
+  <headerData><submissionType>N-MFP2</submissionType></headerData>
+  <formData>
+    <generalInfo>
+      <reportDate>2016-11-30</reportDate>
+      <cik>0000703642</cik>
+      <seriesId>S000006076</seriesId>
+    </generalInfo>
+    <scheduleOfPortfolioSecuritiesInfo>
+      <nameOfIssuer>Government Cash Management Portfolio</nameOfIssuer>
+      <titleOfIssuer>Government Cash Management Portfolio</titleOfIssuer>
+      <otherUniqueId>FDeamKE0A</otherUniqueId>
+    </scheduleOfPortfolioSecuritiesInfo>
+    <scheduleOfPortfolioSecuritiesInfo>
+      <nameOfIssuer>ABN AMRO BANK NV REPO</nameOfIssuer>
+      <titleOfIssuer>ABN AMRO BANK NV REPO</titleOfIssuer>
+      <LEIID>BFXS5XCH7N0Y05NIXW11</LEIID>
+      <ISINId>023000</ISINId>
+    </scheduleOfPortfolioSecuritiesInfo>
+    <signature>
+      <registrant>Deutsche Money Market Trust</registrant>
+    </signature>
+  </formData>
+</edgarSubmission>
+"""
+
+
+def test_parse_nmfp_gen2_signature_name_and_row_identifiers() -> None:
+    """Gen2 name comes from the signature block; identifiers stay per kind."""
+    doc = parse_nmfp_xml(_GEN2)
+    assert doc.generation == 2
+    assert doc.registrant_name == "Deutsche Money Market Trust"
+    assert doc.series_name is None
+    assert len(doc.securities) == 2
+    other_id_row, lei_row = doc.securities
+    assert other_id_row.cusip == ""
+    assert other_id_row.other_unique_id == "FDeamKE0A"
+    assert lei_row.cusip == ""
+    assert lei_row.lei == "BFXS5XCH7N0Y05NIXW11"
+    assert lei_row.isin == "023000"
+
+
 def test_parse_nmfp_gen1_header_only() -> None:
     """Generation 1 yields its flat header identity, no schedule rows."""
     doc = parse_nmfp_xml(_GEN1)

@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-import re
 from dataclasses import dataclass
+from functools import lru_cache
+import re
 
 from edgar_sec.domain.forms.common.entities import (
     INSTRUCTION_SIGNATURE_PHRASES,
@@ -119,6 +120,19 @@ def partition_grid_rows(
     )
 
 
+@lru_cache(maxsize=None)
+def _excluded_term_re(excluded: tuple[str, ...]) -> re.Pattern[str]:
+    alt = build_alternation(excluded, auto_escape=True)
+    return re.compile(rf"\b(?:{alt})\b")
+
+
+def _contains_excluded_term(lower: str, excluded: tuple[str, ...]) -> bool:
+    """True when an excluded label term appears as whole words, not a substring."""
+    if not excluded:
+        return False
+    return _excluded_term_re(excluded).search(lower) is not None
+
+
 def clean_field_candidate(text: str, excluded: tuple[str, ...] = ()) -> str | None:
     """Normalize and validate extracted cell text candidate."""
     value = text.strip(" \t\r\n:;,-|")
@@ -128,7 +142,7 @@ def clean_field_candidate(text: str, excluded: tuple[str, ...] = ()) -> str | No
         or not any(c.isalnum() for c in value)
         or BARE_BOX_NUM_RE.match(value)
         or lower in _IGNORE_MARKERS
-        or any(term in lower for term in excluded)
+        or _contains_excluded_term(lower, excluded)
         or HORIZONTAL_RULE_RE.match(text.strip())
     ):
         return None
@@ -230,6 +244,20 @@ def extract_labeled_field(
     return None
 
 
+_UNIT_SEGMENT_RE = re.compile(
+    rf"^(?:#\s*\S+|(?:{_UNIT_DESIGNATOR_ALT})\.?\s+\S+)\s*,?\s+", re.IGNORECASE
+)
+_NUMBER_TOKEN_RE = re.compile(r"\d[\d,]*")
+
+
+def split_leading_unit(text: str) -> tuple[str | None, str]:
+    """Split a leading unit designator segment ('Suite 300') off a value."""
+    match = _UNIT_SEGMENT_RE.match(text)
+    if not match:
+        return None, text
+    return text[: match.end()].strip(" ,"), text[match.end() :].strip(" ,")
+
+
 def split_street_city(text: str) -> tuple[str | None, str | None]:
     """Split a number-led street address from a trailing city name."""
     if not NUMERIC_TOKEN_RE.match(text):
@@ -240,9 +268,36 @@ def split_street_city(text: str) -> tuple[str | None, str | None]:
     suffix = suffixes[-1]
     street = text[: suffix.end()].strip(" ,")
     city = text[suffix.end() :].strip(" ,")
-    if not city or city.startswith("#") or _UNIT_DESIGNATOR_RE.match(city):
+    if not city:
         return None, None
+    # A unit designator belongs to the street, never to the city:
+    # move it across and take the remainder as the city.
+    unit, rest = split_leading_unit(city)
+    if unit:
+        if not rest:
+            return None, None
+        street = f"{street} {unit}"
+        city = rest
     return street, city
+
+
+_POSTAL_PART_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9\- ]{2,11}$")
+_TRAILING_FOOTNOTE_RE = re.compile(r"\s*\([a-z0-9]{1,3}\)\s*$", re.IGNORECASE)
+
+
+def _embedded_street_city(text: str) -> tuple[str | None, str | None]:
+    """Split a street segment embedded after non-address prefix text."""
+    for suffix in reversed(list(STREET_SUFFIX_RE.finditer(text))):
+        city = text[suffix.end() :].strip(" ,")
+        if not city or city[0].isdigit():
+            continue
+        numbers = list(_NUMBER_TOKEN_RE.finditer(text[: suffix.start()]))
+        if not numbers:
+            continue
+        phrase = text[numbers[-1].start() : suffix.end()].strip(" ,")
+        if 1 <= len(phrase.split()) <= 7:
+            return phrase, city
+    return None, None
 
 
 def parse_address_parts(
@@ -265,6 +320,20 @@ def parse_address_parts(
                 city = prefix.pop()
                 street = ", ".join(prefix) or None
             return street, city, jurisdiction, None
+        if len(parts) >= 3:
+            # Foreign form: street, city, country, postal code — the
+            # jurisdiction sits one part before a postal-like tail.
+            postal = _TRAILING_FOOTNOTE_RE.sub("", parts[-1]).strip()
+            jurisdiction = edgar_jurisdiction_code(parts[-2])
+            if (
+                jurisdiction is not None
+                and _POSTAL_PART_RE.match(postal)
+                and any(c.isdigit() for c in postal)
+            ):
+                prefix = parts[:-2]
+                city = prefix.pop() if len(prefix) > 1 else None
+                street = ", ".join(prefix) or None
+                return street, city, jurisdiction, postal
         return text.strip() or None, None, None, None
     prefix = text[: match.start()].strip().rstrip(",")
     pieces = [piece.strip() for piece in prefix.split(",") if piece.strip()]
@@ -274,7 +343,43 @@ def parse_address_parts(
         split_street, split_city = split_street_city(" ".join(street.split()))
         if split_street is not None:
             street, city = split_street, split_city
+        else:
+            split_street, split_city = _embedded_street_city(" ".join(street.split()))
+            if split_street is not None:
+                street, city = split_street, split_city
     return street, city, match.group(1), match.group(2)
+
+
+_BARE_ZIP_RE = re.compile(r"^\d{5}(?:-\d{4})?$")
+_STATE_TAIL_RE = re.compile(r",\s*([A-Z]{2})\s*$")
+
+
+def merge_split_address_lines(
+    lines: list[str], state_codes: Iterable[str]
+) -> list[str]:
+    """Rejoin a city/state line and the bare ZIP line a layout splits apart."""
+    merged: list[str] = []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        following = lines[index + 1].strip() if index + 1 < len(lines) else ""
+        if _BARE_ZIP_RE.match(following) and (
+            _STATE_TAIL_RE.search(line.strip()) or line.strip().upper() in state_codes
+        ):
+            merged.append(f"{line.strip()} {following}")
+            index += 2
+        else:
+            merged.append(line)
+            index += 1
+    return merged
+
+
+def split_city_state_tail(line: str) -> tuple[str, str] | None:
+    """Split a trailing ', ST' state tail off a city line, when present."""
+    match = _STATE_TAIL_RE.search(line)
+    if match is None:
+        return None
+    return line[: match.start()].strip(", \n\r"), match.group(1)
 
 
 def address_from_column_headers(
@@ -327,7 +432,18 @@ def address_from_inline_cells(
     if state_zip:
         state = state or state_zip.group(1)
         zip_code = zip_code or state_zip.group(2)
-    return fields.get("street"), fields.get("city"), state, zip_code
+    street = fields.get("street")
+    city = fields.get("city")
+    if zip_code and ("," in zip_code or len(zip_code) > 12):
+        # The value captured under the ZIP label is the whole address:
+        # redistribute it into its parts.
+        parts = parse_address_parts(zip_code)
+        if parts[3]:
+            street = street or parts[0]
+            city = city or parts[1]
+            state = state or parts[2]
+            zip_code = parts[3]
+    return street, city, state, zip_code
 
 
 _EMPTY_CONTINUATION_CELLS: frozenset[str] = EMPTY_CONTINUATION_WORDS | {""}
@@ -404,8 +520,11 @@ __all__ = [
     "is_instruction_row",
     "is_single_cell_empty_table",
     "is_trailing_signature_table",
+    "merge_split_address_lines",
     "parse_address_parts",
     "partition_grid_rows",
+    "split_city_state_tail",
+    "split_leading_unit",
     "strip_footnote_references",
     "strip_markup_tags",
     "strip_separator_runs",

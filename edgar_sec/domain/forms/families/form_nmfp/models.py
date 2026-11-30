@@ -14,6 +14,7 @@ class NMfpSecurity:
     cusip: str
     lei: str | None = None
     isin: str | None = None
+    other_unique_id: str | None = None
     investment_category: str | None = None
     maturity_date_wam: str | None = None
     maturity_date_wal: str | None = None

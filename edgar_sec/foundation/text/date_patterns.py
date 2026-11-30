@@ -104,6 +104,15 @@ NUMERIC_DATE_RE = re.compile(r"\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b")
 ISO_DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 
 
+MONTH_YEAR_TOKEN_RE = re.compile(r"\b\d{1,2}[-/]\d{2,4}\b")
+
+
+MONTH_NAME_YEAR_RE = re.compile(
+    rf"\b(?:{MONTH_PATTERN})(?:\s*,\s*|\s+)(?:{YEAR_TOKEN_PATTERN})\b",
+    re.IGNORECASE,
+)
+
+
 TABLE_YEAR_RE = re.compile(
     build_alternation(
         [r"(?:\d{1,2}/)+(\d{2,4})", r"\b(\d{4})\b", r"['’](\d{2})\b"],
@@ -254,6 +263,64 @@ REPORT_QUARTER_ENDED_RE = re.compile(
 )
 
 
+# Slash-separated numeric date fragments, in the two attested year
+# widths; consumers compose captures from these instead of spelling
+# the separator shape.
+NUMERIC_SLASH_DATE_PAT = r"\d{1,2}/\d{1,2}/\d{2,4}"
+NUMERIC_SLASH_DATE_4Y_PAT = r"\d{1,2}/\d{1,2}/\d{4}"
+
+
+# The prose lead of a period-range sentence: "for the period ...",
+# "reporting period from ...", or "period from ...".
+PERIOD_PROSE_LEAD_PAT = r"(?:for (?:the )?period|reporting period from|period from)"
+
+
+_MONTH_ABBREVIATIONS = tuple(
+    alias
+    for aliases in MONTH_ALIASES
+    for alias in aliases[1:]
+    if not alias.endswith(".")
+)
+
+
+_MONTH_ALT_PATTERN = build_alternation(
+    [*MONTH_NAMES, *_MONTH_ABBREVIATIONS],
+    auto_escape=True,
+    sort_longest_first=False,
+)
+
+
+# A line continuing a period date range: a numeric date, a month-year
+# fragment, a bare year, a dash or range word, or a month-name day.
+DATE_CONTINUATION_RE = re.compile(
+    rf"^(?:\d{{1,2}}/\d{{1,2}}/\d{{4}}|\d{{1,2}},\s*\d{{4}}|\d{{4}}|"
+    rf"-|\u2013|\u2014|to\s|through\s|"
+    rf"{_MONTH_ALT_PATTERN}\.?\s+\d{{1,2}}\b)",
+    re.IGNORECASE,
+)
+
+
+_SHORT_MONTH_FORMS: list[str] = []
+for _aliases in MONTH_ALIASES:
+    _short_forms = [a for a in _aliases[1:] if not a.endswith(".")]
+    _SHORT_MONTH_FORMS.extend(_short_forms or [_aliases[0]])
+
+
+_SHORT_MONTH_PATTERN = build_alternation(
+    _SHORT_MONTH_FORMS, auto_escape=True, sort_longest_first=False
+)
+
+
+# Two-digit-year dates: numeric, day-first named, and month-first
+# named shapes, each closed against a following digit.
+SHORT_DATE_RE = re.compile(
+    rf"\d{{1,2}}/\d{{1,2}}/\d{{2}}(?!\d)"
+    rf"|\d{{1,2}}[- ]{_SHORT_MONTH_PATTERN}[a-z]*[- ]\d{{2}}(?!\d)"
+    rf"|{_SHORT_MONTH_PATTERN}[a-z]*\s+\d{{1,2}},\s*\d{{2}}(?!\d)",
+    re.IGNORECASE,
+)
+
+
 def month_name_to_index(value: str) -> int | None:
     """Map a month name or alias to its 1-based integer index."""
     return _MONTH_NAME_TO_INDEX.get(value.strip().lower())
@@ -261,6 +328,7 @@ def month_name_to_index(value: str) -> int | None:
 
 __all__ = [
     "COLUMN_YEAR_ROW_RE",
+    "DATE_CONTINUATION_RE",
     "MONTH_ALIASES",
     "MONTH_NAMES",
     "MONTH_NAME_RE",
@@ -270,12 +338,17 @@ __all__ = [
     "QUARTER_LABEL_RE",
     "MONTH_SUFFIX_RE",
     "ISO_DATE_RE",
+    "MONTH_NAME_YEAR_RE",
+    "MONTH_YEAR_TOKEN_RE",
     "NUMERIC_DATE_RE",
+    "NUMERIC_SLASH_DATE_4Y_PAT",
+    "NUMERIC_SLASH_DATE_PAT",
     "NUMERIC_YEAR_RE",
     "ORDINAL_SUFFIX_PATTERN",
     "ORDINAL_SUFFIX_RE",
     "PERIOD_ENDED_PAT",
     "PERIOD_ENDED_RE",
+    "PERIOD_PROSE_LEAD_PAT",
     "PERIOD_SUBHEADING_PAT",
     "PERIOD_SUBHEADING_RE",
     "REPORTING_PERIOD_CAPTION_RE",
@@ -283,6 +356,7 @@ __all__ = [
     "REPORTING_PERIOD_LABEL_RE",
     "REPORTING_PERIOD_VALUE_RE",
     "REPORT_QUARTER_ENDED_RE",
+    "SHORT_DATE_RE",
     "RE_DATE_OR_YEAR",
     "RE_FULL_DATE",
     "FULL_DATE_ANY_RE",

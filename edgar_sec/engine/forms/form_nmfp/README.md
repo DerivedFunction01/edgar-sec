@@ -16,6 +16,12 @@ builder, and semantic review analysis.
   `N_MFP_XML_SPEC`; older-version XML is never converted forward.
 - **Generation From Namespace**: The schema generation is read from the
   root namespace (`nmfp`, `nmfp2`, `nmfp3`), never from the form code.
+- **Row Identifiers Carried Per Kind**: A schedule row's identifier is
+  carried in its own typed field (`cusip`, `lei`, `isin`,
+  `other_unique_id`), never folded into the cusip field.
+- **Generation 2 Registrant Name**: Generation 2 has no
+  `registrantFullName` element; the typed registrant name is sourced
+  from the signature block's `registrant` element.
 - **Canonical Namespace**: A canonical render is emitted in the current
   generation's namespace, matching the current technical specification.
 

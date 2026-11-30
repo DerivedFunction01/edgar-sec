@@ -40,6 +40,8 @@ def _add_security(parent: ET.Element, row: NMfpSecurity) -> None:
         add_text_element(entry, _q(ns, "LEIID"), row.lei)
     if row.isin is not None:
         add_text_element(entry, _q(ns, "ISINId"), row.isin)
+    if row.other_unique_id is not None:
+        add_text_element(entry, _q(ns, "otherUniqueId"), row.other_unique_id)
     if row.investment_category is not None:
         add_text_element(entry, _q(ns, "investmentCategory"), row.investment_category)
     if row.maturity_date_wam is not None:

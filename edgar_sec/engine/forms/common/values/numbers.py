@@ -1,4 +1,7 @@
-"""Financial magnitude and unit-scale parsing with anti-coincidence guardrails."""
+"""Financial magnitude and unit-scale parsing with anti-coincidence guardrails.
+Spaced-thousands healing is one behaviour shared by the extract and normalize
+paths: it removes spaces/commas only, preserves the printed digits exactly,
+and applies only on a schema-shape fullmatch. Partial consumption is refused."""
 
 from __future__ import annotations
 
@@ -44,6 +47,8 @@ _SCHEMA_DECIMAL_RE = re.compile(
 _SCHEMA_INTEGER_RE = re.compile(r"^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)$")
 _SCHEMA_NUMERIC_TOKEN_RE = re.compile(r"(?<![\w.])([+-]?[0-9][0-9,]*(?:\.[0-9]+)?)")
 _SPACED_THOUSANDS_SEPARATOR_RE = re.compile(r"(?<=\d),\s+(?=\d{3}(?:\D|$))")
+_DIGIT_SPACE_RE = re.compile(r"(?<=\d)\s+(?=\d)")
+_DIGITS_ONLY_RE = re.compile(r"[^0-9]")
 _SCHEMA_UNIT_SUFFIX_ALT = build_alternation(
     (
         "shares of common stock",
@@ -319,7 +324,9 @@ def parse_scaled_number(token: str) -> int | float | None:
 
 @lru_cache(maxsize=2048)
 def clean_numeric(text: str | None) -> float | int | None:
-    """Extract and parse numeric amounts from formatted cell strings."""
+    """Extract and parse a numeric amount from a formatted cell string.
+    The token must fully consume the text's digit run: leftover digits
+    refuse the value instead of fabricating a partial one."""
     if text is None or COMMON_NUMERIC_NULL_POLICY.is_missing(text):
         return None
     cleaned = text.strip()
@@ -332,6 +339,9 @@ def clean_numeric(text: str | None) -> float | int | None:
 
     match = NUMERIC_TOKEN_RE.search(cleaned)
     if not match:
+        return None
+    remainder = f"{cleaned[: match.start()]}{cleaned[match.end() :]}"
+    if any(ch.isdigit() for ch in remainder):
         return None
 
     raw_val = _PUNCT_STRIP_RE.sub("", match.group(1))
@@ -443,6 +453,42 @@ def is_zero_marker(value: str) -> bool:
     )
 
 
+def _heal_spaced_thousands(value: str) -> str | None:
+    """Heal spaced-thousands corruption digit-preservingly, or return None.
+    One stray space may split the token, the head must not already be a
+    complete schema number, and the printed digits are kept exactly."""
+    comma_space = _SPACED_THOUSANDS_SEPARATOR_RE.search(value)
+    digit_space = _DIGIT_SPACE_RE.search(value)
+    if (1 if comma_space else 0) + len(_DIGIT_SPACE_RE.findall(value)) != 1:
+        return None
+    if comma_space is not None:
+        head = value[: comma_space.start() + 1]
+    elif digit_space is not None:
+        head = value[: digit_space.start()]
+        tail = value[digit_space.end() :]
+        final_group = head.rsplit(",", 1)[-1]
+        if (
+            "." in head
+            or "," not in head
+            or len(final_group) not in (1, 2)
+            or not tail.isdigit()
+            or len(final_group) + len(tail) != 3
+        ):
+            return None
+    else:
+        return None
+    if _SCHEMA_DECIMAL_RE.fullmatch(head):
+        return None
+    healed = _SPACED_THOUSANDS_SEPARATOR_RE.sub(",", value)
+    healed = _DIGIT_SPACE_RE.sub("", healed)
+    compact = healed.replace(",", "")
+    if not _SCHEMA_DECIMAL_RE.fullmatch(compact):
+        return None
+    if _DIGITS_ONLY_RE.sub("", compact) != _DIGITS_ONLY_RE.sub("", value):
+        return None
+    return compact
+
+
 def normalize_schema_number(
     text: str | None,
     *,
@@ -456,6 +502,9 @@ def normalize_schema_number(
     allow_negative: bool = False,
     allow_integral_decimal: bool = False,
 ) -> str | None:
+    """Normalize one schema number under the strip policies.
+    Spaced-thousands corruption heals digit-preservingly under the
+    shared _heal_spaced_thousands guard before shape validation."""
     if not text:
         return None
     if is_zero_marker(text.strip()):
@@ -475,6 +524,8 @@ def normalize_schema_number(
         value = value[1:-1].strip()
     if is_zero_marker(value):
         return "0"
+    if healed := _heal_spaced_thousands(value):
+        value = healed
 
     if integer and allow_integral_decimal:
         decimal = normalize_schema_decimal(value)
@@ -578,7 +629,8 @@ def normalize_schema_integral_decimal(
     allow_accounting_negative: bool = False,
     allow_negative: bool = False,
 ) -> str | None:
-    """Normalize a schema decimal that may be written as an integral decimal."""
+    """Normalize a schema decimal that may be written as an integral decimal.
+    Spaced-thousands healing applies as in normalize_schema_number."""
     if not text:
         return None
     if is_zero_marker(text.strip()):
@@ -597,6 +649,8 @@ def normalize_schema_integral_decimal(
         value = value[1:-1].strip()
     if is_zero_marker(value):
         return "0"
+    if healed := _heal_spaced_thousands(value):
+        value = healed
     decimal = normalize_schema_decimal(value)
     if decimal is None:
         return None
@@ -626,7 +680,13 @@ normalize_decimal_stripping_currency = partial(
 )
 
 
+_SPACED_TOKEN_SPAN_RE = re.compile(r"[+-]?[0-9][0-9,]*(?:\.[0-9]+)?(?: [0-9]+)?")
+
+
 def extract_schema_number(text: str) -> str | None:
+    """Extract the first schema number from text, healing spaced thousands.
+    A token split by a stray space heals under the same digit-preserving
+    guard the normalize path applies; an unhealable token stays refused."""
     if is_narrative_numeric_reference(text):
         return None
     normalized_text = _SPACED_THOUSANDS_SEPARATOR_RE.sub(",", text)
@@ -642,7 +702,18 @@ def extract_schema_number(text: str) -> str | None:
     )
     if negative:
         number = f"-{number.lstrip('+-')}"
-    return normalize_schema_number(number, integer=False, allow_negative=negative)
+    result = normalize_schema_number(number, integer=False, allow_negative=negative)
+    if result is not None:
+        return result
+    span = _SPACED_TOKEN_SPAN_RE.match(normalized_text, match.start(1))
+    if span is None:
+        return None
+    healed = _heal_spaced_thousands(span.group(0))
+    if healed is None:
+        return None
+    if negative:
+        healed = f"-{healed.lstrip('+-')}"
+    return normalize_schema_number(healed, integer=False, allow_negative=negative)
 
 
 def extract_schema_number_or_token(text: str) -> str | None:

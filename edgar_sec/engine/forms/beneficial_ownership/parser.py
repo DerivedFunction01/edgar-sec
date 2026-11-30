@@ -48,6 +48,7 @@ from edgar_sec.foundation.text.date_formats import (
 )
 from edgar_sec.foundation.text.dates import parse_date
 from .cover_parser import extract_reporting_person_covers
+from .ownership_distribution import distribute_item_ownership
 from .issuer import extract_issuer_metadata
 from .item_subsections import extract_subsections
 from .provenance import build_field_extractions, build_unparsed_sections
@@ -249,6 +250,11 @@ def _enrich_reporting_persons_with_ownership(
         for f in item3.parsed_fields:
             if f.tag and f.value:
                 ownership_map[f.tag] = f
+
+    if len(reporting_persons) > 1:
+        reporting_persons = distribute_item_ownership(
+            reporting_persons, ownership_map, family
+        )
 
     if not ownership_map and not any(
         rp.first_item("percentOfClass") or rp.first_item("aggregateAmountOwned")

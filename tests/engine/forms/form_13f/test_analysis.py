@@ -12,7 +12,7 @@ from edgar_sec.engine.forms.form_13f.renderer import build_form_13f_xml
 _ROW = InfoTableRow(
     name_of_issuer="ACME CORP",
     title_of_class="COM",
-    cusip="001000000",
+    cusip="001000009",
     value=1250,
     shares_or_principal=100,
     amount_type="SH",

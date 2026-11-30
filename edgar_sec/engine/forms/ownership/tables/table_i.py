@@ -22,6 +22,7 @@ from edgar_sec.engine.forms.ownership.tables.table_common import (
     extract_ownership_form,
     extract_ownership_number,
     is_footnote_marker,
+    is_signed_amount_cell,
     is_valid_row_security_title,
     iter_clean_table_rows,
     split_ownership_row_cells_with_positions,
@@ -82,9 +83,12 @@ def parse_table_i_rows(
                 continue
 
         footnote_set = frozenset(footnotes)
+        split_texts = [
+            cell.text for cell in split_ownership_row_cells_with_positions(row)
+        ]
         indexed_cells = [
             (i, stripped)
-            for i, cell in enumerate(row)
+            for i, cell in enumerate(split_texts)
             if not is_footnote_marker(cell.strip(), footnote_set)
             and (stripped := strip_footnote_refs(cell))
         ]
@@ -113,6 +117,7 @@ def parse_table_i_rows(
 
         trans_date: str | None = None
         date_col_idx = -1
+        date_range_seen = False
         trans_code: str | None = None
         equity_swap = False
         code_col_idx = -1
@@ -136,7 +141,22 @@ def parse_table_i_rows(
                     price_per_share = extract_ownership_number(parts[2])
                 continue
 
-            if trans_date is None and (m := NUMERIC_DATE_RE.search(cell)):
+            if (
+                trans_date is not None
+                and idx == date_col_idx + 1
+                and NUMERIC_DATE_RE.search(cell)
+            ):
+                # An adjacent second date is an exercisable/expiration
+                # range, not a transaction date.
+                trans_date = None
+                date_range_seen = True
+                continue
+
+            if (
+                trans_date is None
+                and not date_range_seen
+                and (m := NUMERIC_DATE_RE.search(cell))
+            ):
                 trans_date = m.group(0)
                 date_col_idx = idx
                 continue
@@ -165,7 +185,7 @@ def parse_table_i_rows(
                 "|" not in cell
                 and "$" not in cell
                 and "/sh" not in cell.lower()
-                and is_numeric_cell(cell)
+                and (is_numeric_cell(cell) or is_signed_amount_cell(cell))
             ):
                 if (val := extract_ownership_number(cell)) is not None:
                     remaining_nums.append(val)

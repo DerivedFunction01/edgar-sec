@@ -209,6 +209,11 @@ NAME_FORM_TOKENS: tuple[str, ...] = (
     " fund",
 )
 CUSIP_RE = re.compile(r"(?i)(?<![0-9A-Z])[0-9A-Z*@#]{9}(?![0-9A-Z])")
+# The loose filed-token shape: nine alphanumeric characters, either
+# case, as printed in text-era security columns. Layout grammars
+# capture with this fragment, then is_valid_cusip adjudicates.
+CUSIP_TOKEN_PATTERN = r"[0-9A-Za-z]{9}"
+CUSIP_TOKEN_RE = re.compile(rf"^{CUSIP_TOKEN_PATTERN}$")
 _CUSIP_CLEAN_RE = re.compile(r"(?i)^[0-9A-Z*@#]{8,9}$")
 CRD_RE = re.compile(r"\b\d{1,9}\b")
 _SPACED_CUSIP_RE = re.compile(
@@ -308,14 +313,50 @@ def extract_registration_number(text: str) -> str | None:
     return match.group(1).replace(" ", "") if match else None
 
 
+def _cusip_char_value(char: str) -> int:
+    if char.isdigit():
+        return int(char)
+    if "A" <= char <= "Z":
+        return ord(char) - ord("A") + 10
+    return {"*": 36, "@": 37, "#": 38}[char]
+
+
+def cusip_check_digit(payload: str | None) -> int | None:
+    """Check digit for an eight-character CUSIP payload, else None.
+
+    Values (digits at face, A=10..Z=35, *=36, @=37, #=38) at even positions
+    double; all eight values' decimal digits sum; check is (10 - sum % 10) % 10."""
+    if not payload:
+        return None
+    compact = payload.replace(" ", "").replace("-", "").upper()
+    if len(compact) != 8 or not _CUSIP_CLEAN_RE.fullmatch(compact):
+        return None
+    total = 0
+    for index, char in enumerate(compact):
+        char_value = _cusip_char_value(char)
+        if index % 2 == 1:
+            char_value *= 2
+        total += char_value // 10 + char_value % 10
+    return (10 - total % 10) % 10
+
+
 def is_valid_cusip(value: str | None, *, length: int | None = None) -> bool:
-    """Return whether value matches CUSIP character structure."""
+    """Return whether value is a valid CUSIP.
+
+    Nine characters: valid only when the ninth is the check digit over
+    the first eight. Eight carry no check digit: structural prefix only."""
     if not value:
         return False
-    compact = value.replace(" ", "").replace("-", "")
-    if length is not None:
-        return len(compact) == length and bool(_CUSIP_CLEAN_RE.fullmatch(compact))
-    return bool(_CUSIP_CLEAN_RE.fullmatch(compact))
+    compact = value.replace(" ", "").replace("-", "").upper()
+    if length is not None and len(compact) != length:
+        return False
+    if not _CUSIP_CLEAN_RE.fullmatch(compact):
+        return False
+    if len(compact) == 9:
+        return compact[8].isdigit() and cusip_check_digit(compact[:8]) == int(
+            compact[8]
+        )
+    return True
 
 
 def is_street_address_value(text: str) -> bool:
@@ -401,6 +442,12 @@ _HEADER_WORDS = frozenset(
 )
 
 
+_FUNCTION_WORDS = frozenset(
+    {"a", "an", "and", "at", "by", "for", "in", "on", "or", "per", "to", "with"}
+)
+_ITEM_HEADING_RE = re.compile(r"^item\s+\d+\b")
+
+
 def _is_header_token(token: str) -> bool:
     return token in _HEADER_WORDS or (
         len(token) >= 3 and any(word.startswith(token) for word in _HEADER_WORDS)
@@ -444,6 +491,8 @@ def is_boilerplate_entity_name(value: str | None) -> bool:
         or lowered.startswith(("p.o. box", "po box", "p o box"))
     ):
         return True
+    if _ITEM_HEADING_RE.match(lowered):
+        return True
     if _INSTRUCTION_PHRASE_RE.search(lowered):
         return True
     if is_pure_statutory_boilerplate(lowered):
@@ -460,7 +509,7 @@ def is_boilerplate_entity_name(value: str | None) -> bool:
         tokens
     ):
         return False
-    return all(_is_header_token(word) for word in words)
+    return all(_is_header_token(word) or word in _FUNCTION_WORDS for word in words)
 
 
 def sanitize_document_noise(text: str) -> str:
@@ -484,6 +533,8 @@ __all__ = [
     "COMMISSION_FILE_TOKEN_RE",
     "CRD_RE",
     "CUSIP_RE",
+    "CUSIP_TOKEN_PATTERN",
+    "CUSIP_TOKEN_RE",
     "EXCHANGE_ALT",
     "EXCHANGE_PREFIX_ALT",
     "EXCHANGE_RE",
@@ -526,6 +577,7 @@ __all__ = [
     "TICKER_PAREN_RE",
     "TITLE_MATCH_RE",
     "TRAILING_FOOTNOTE_RE",
+    "cusip_check_digit",
     "extract_cusip_near_caption",
     "extract_registration_number",
     "is_boilerplate_entity_name",

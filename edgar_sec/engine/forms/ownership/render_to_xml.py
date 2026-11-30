@@ -385,7 +385,9 @@ def render_ownership_to_xml(
     sections = partition_ownership_tables(text)
     report_date = getattr(context, "report_date", None) if context is not None else None
     filing_date = getattr(context, "filing_date", None) if context is not None else None
-    external_year = external_reference_year(report_date, filing_date)
+    external_year = external_reference_year(
+        report_date, filing_date, allow_two_digit_anchor=False
+    )
     context_family = getattr(context, "family", None) if context is not None else None
     context_form_type = (
         getattr(context, "form_type", None) if context is not None else None
@@ -441,7 +443,9 @@ def render_ownership_to_xml(
     ):
         doc_type = f"{doc_type}/A"
     source_period = metadata.period.period_of_report or metadata.period.date_of_original
-    parser_year = resolve_reference_year(report_date, filing_date, (source_period,))
+    parser_year = resolve_reference_year(
+        report_date, filing_date, (source_period,), allow_two_digit_anchor=False
+    )
     form3 = doc_type.startswith("3")
     table_i_rows = parse_table_i_rows(
         sections.table_i, reference_year=parser_year, holding_only=form3
@@ -463,7 +467,10 @@ def render_ownership_to_xml(
             period = tx_dates[0]
     tx_dates = tuple(row.transaction_date for row in (*table_i_rows, *table_ii_rows))
     reference_year = resolve_reference_year(
-        report_date, filing_date, (period, *tx_dates, metadata.signature_date)
+        report_date,
+        filing_date,
+        (period, *tx_dates, metadata.signature_date),
+        allow_two_digit_anchor=False,
     )
 
     period_spec = OWNERSHIP_METADATA_FIELDS["periodOfReport"]
@@ -542,6 +549,8 @@ def render_ownership_to_xml(
         ),
     )
     period = metadata.period.period_of_report or metadata.period.date_of_original
+    if not period and report_date:
+        period = normalize_value(report_date, period_spec, reference_year)
     _add_metadata_field(
         root, "periodOfReport", period, reference_year, unresolved_scalars
     )

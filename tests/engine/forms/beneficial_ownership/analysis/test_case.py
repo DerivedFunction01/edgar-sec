@@ -13,7 +13,7 @@ SAMPLE_XML = """<edgarSubmission xmlns="http://www.sec.gov/edgar/schedule13D">
       <securitiesClassTitle>Common Stock</securitiesClassTitle>
       <dateOfEvent>01-02-2024</dateOfEvent>
       <issuerInfo><issuerName>Example Corp</issuerName>
-        <issuerCusips><issuerCusipNumber>123456789</issuerCusipNumber></issuerCusips>
+        <issuerCusips><issuerCusipNumber>123456782</issuerCusipNumber></issuerCusips>
       </issuerInfo>
     </coverPageHeader>
     <reportingPersons><reportingPersonInfo>

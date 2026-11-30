@@ -19,9 +19,10 @@ def test_iso_date_accepts_day_first_full_dates() -> None:
     assert normalize_iso_date("September 2010", reference_year=2010) is None
 
 
-def test_reported_year_requires_one_valid_explicit_year() -> None:
+def test_reported_year_prefers_explicit_year_then_two_digit_fallback() -> None:
     assert reported_year(("Oct 19, 2026", "10/19/26")) == 2026
-    assert reported_year(("10/19/26",)) is None
+    assert reported_year(("10/19/26",)) == 2026
+    assert reported_year(("10/19/95",)) == 1995
     assert reported_year(("Oct 19, 2026", "Oct 20, 2027")) == 2026
 
 
