@@ -13,7 +13,7 @@ _TEXT_CHUNK_CHARS = 1 << 20
 
 
 def file_sha256(path: str | os.PathLike[str]) -> str:
-    """Compute SHA-256 hex digest of a file in streaming 64KB blocks."""
+    """Compute SHA-256 hex digest of a file in streaming `DEFAULT_IO_CHUNK_SIZE` blocks."""
     hasher = hashlib.sha256()
     with open(path, "rb") as f:
         while chunk := f.read(DEFAULT_IO_CHUNK_SIZE):

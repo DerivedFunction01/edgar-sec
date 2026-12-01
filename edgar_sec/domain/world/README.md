@@ -43,7 +43,8 @@ derives its own sets from the records.
 
 ## Decisions priced at adoption
 
-- **Code set (18)**: the tables grammar's 17 codes plus DKK — the
+- **Code set**: the tables grammar's codes plus DKK — the code set of
+  record is the currency table in `edgar_sec/domain/world/currencies.py` — the
   only wider-standing code attested in this tree's own data (an
   industries profile names it as a functional currency while no
   currency standing carried it). The union's other codes (NOK,

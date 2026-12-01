@@ -65,8 +65,9 @@ datasets home later dataset items extend with their own specs.
   solver's per-filing answers is the `xbrl_review` oracle pass; no
   fact-level oracle is wired for the other adopted sets, and FSDS has
   no serving leg here either.
-- **N-PORT and N-CEN are not adopted**: N-PORT's span is ~12 GB of
-  quarterly ZIPs duplicating the N-PORT family for oracle-only value,
+- **N-PORT and N-CEN are not adopted**: N-PORT's span is a run of
+  quarterly ZIPs (sized in the Step 14 probe record cited below)
+  duplicating the N-PORT family for oracle-only value,
   and the N-CEN sets currently exclude schema-3.1 filings, so their
   population is incomplete as published. The Step 14 probe record
   (`.artifacts/run-logs/2026-11-08-bdc-ic-dataset-probe.md`) carries the

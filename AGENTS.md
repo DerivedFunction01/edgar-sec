@@ -56,13 +56,14 @@ Zero backward-compatibility shims and no barrel re-exports — the generic patte
 Resource budgets are derived, never hardcoded — the generic pattern (Code and documentation patterns). This
 repo's derivation binding is `edgar_sec.foundation.runtime.resources.derive_resources()`;
 workers are budgeted via
-`auto_worker_count(available_bytes, worker_memory_mib=512, safety_fraction=0.9)`;
+`auto_worker_count(available_bytes, worker_memory_mib=DEFAULT_WORKER_MEMORY_MIB, safety_fraction=DEFAULT_WORKER_MEMORY_SAFETY)`
+(the defaults are those constants in `edgar_sec.foundation.runtime.resources`);
 the `resource-allocation` scanner blocks hardcoded `threads=` / `max_workers=` /
 `memory_limit=` in library/pipeline code. The local mechanics:
 
 1. **Heap reclamation**: `edgar_sec.foundation.runtime.memory.reclaim()` (`gc.collect()` + `malloc_trim(0)`) at bounded batch intervals.
 2. **DuckDB hardening**: every connection MUST set `threads`, `memory_limit`, `temp_directory` from `resources`, and `preserve_insertion_order = false`.
-3. **Streaming & bounded IO**: `file_sha256()` streams 64KB blocks; `sha256_text()` streams 1 MiB code-point slices, digest byte-identical to `hashlib.sha256(text.encode("utf-8"))` (pinned by `tests/foundation/test_hashing.py`); prefer it over `read_bytes()` into a digest — the `whole-file-read` scanner enforces the obvious cases. Shared IO defaults (never pipeline-local copies): Parquet `parquet.row_group_size` + `DEFAULT_COMPRESSION`; readers `parquet.read_batch_size`; SQL `runtime.read_batch_size`.
+3. **Streaming & bounded IO**: `file_sha256()` streams blocks of `DEFAULT_IO_CHUNK_SIZE` (`edgar_sec.foundation.io`); `sha256_text()` streams code-point slices of `_TEXT_CHUNK_CHARS` (`edgar_sec.foundation.hashing`), digest byte-identical to `hashlib.sha256(text.encode("utf-8"))` (pinned by `tests/foundation/test_hashing.py`); prefer it over `read_bytes()` into a digest — the `whole-file-read` scanner enforces the obvious cases. Shared IO defaults (never pipeline-local copies): Parquet `parquet.row_group_size` + `DEFAULT_COMPRESSION`; readers `parquet.read_batch_size`; SQL `runtime.read_batch_size`.
 
 ## Settings & Configuration Management
 
@@ -124,8 +125,9 @@ local mechanics:
 ### Code Comments and Docstrings
 
 The standard is the generic pattern (Code and documentation patterns), enforced by the
-`prose-length` scanner. Binding caps, in lines: module docstring 4; function/class
-docstring 3; comment block 3; tests 3/2/2 (module/function/block); a trailing
+`prose-length` scanner. The binding caps, in lines, are the scanner's own
+constants (`_MODULE_CAP`, `_DEF_CAP`, `_COMMENT_CAP`, and the `_TEST_*_CAP`
+set in `edgar_sec/foundation/scanners/structure/prose_length.py`); a trailing
 comment is counted alone.
 
 ---
@@ -195,7 +197,7 @@ rule gets a per-file ignore with a rationale comment, never a bypass.
   retained slice. Authored verification traces and the solver smoke cases
   (57 files, 275,850 B, `tests/fixtures/verification_traces/`): authored
   per-filing verification data; the corpus regeneration tool has no writer
-  for them. Table-extraction corpus (31 files, 1,261,277 B,
+  for them. Table-extraction corpus (4 files, 1,028,026 B,
   `tests/fixtures/table_extraction_corpus/`): the corpus builder's
   retained reconciliation baseline, kept as the excerpt form of record.
   Dataset specimens (4 files, 540,102 B, `tests/fixtures/datasets/`):
@@ -203,8 +205,11 @@ rule gets a per-file ignore with a rationale comment, never a bypass.
   whole. The remaining `tests/fixtures` mass (161 files, 3,109,467 B in
   total, including the classes above) is authored miniatures, synthetic
   specimens, and parser fixtures authored in place. Source inputs are
-  tracked as inputs, not residue: the cohort registries and probe registry
-  (5 files, 223,455 B), the discovery accession lists (4 files, 40,870 B,
+  tracked as inputs, not residue: the cohort registries
+  (`edgar_sec/engine/xbrl/discovery/`, plus
+  `edgar_sec/pipelines/xbrl_review/fixtures/sp100_cohort.json`) and the
+  probe registry (`edgar_sec/tools/xbrl_eval/probe_cohort.json`)
+  (5 files, 223,455 B), the discovery accession lists (3 files, 39,945 B,
   `edgar_sec/tools/xbrl_discovery/accession_lists/`), and the captured
   manifest itself (39,267 B).
 - **Dedupe closure test**: a recognizer/helper family closes only on a fresh

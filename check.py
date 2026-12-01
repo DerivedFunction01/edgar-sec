@@ -2,7 +2,7 @@
 
 Modes:
   python check.py              # Smart verification gate (format, lint, scanners, targeted pytest)
-  python check.py --all        # Full verification gate (format, lint, scanners, full 1,942+ test suite)
+  python check.py --all        # Full verification gate (format, lint, scanners, full test suite)
   python check.py --fast       # Fast pre-commit check (format, lint, scanners; skips tests)
   python check.py --fix        # Apply formatting and safe lint fixes only (< 0.5s)
   python check.py --scan       # Run only repository policy scanners

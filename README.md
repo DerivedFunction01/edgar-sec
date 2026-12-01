@@ -22,7 +22,7 @@ and wheel contents are all read from there.
 
 ## Architecture
 
-Seven layers with strict acyclic downward-only imports: a layer imports
+The layers (roster in the generated table below) have strict acyclic downward-only imports: a layer imports
 from layers below it, never above, and the `layer-boundary` scanner in the
 gate enforces the graph. The layer rules are normative in AGENTS.md
 (Architectural Layers & Boundaries).

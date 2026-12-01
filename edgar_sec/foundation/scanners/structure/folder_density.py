@@ -1,7 +1,7 @@
 """Scanner flagging folders whose direct-child code-file count passes the cap.
 
-Over 20 direct-child code files fails the gate; the band over 16 lists as a
-notice. There are no exemptions.
+Over `_MAX_FILES` direct-child code files fails the gate; the band over
+`_CREEP_FILES` lists as a notice. There are no exemptions.
 """
 
 from __future__ import annotations

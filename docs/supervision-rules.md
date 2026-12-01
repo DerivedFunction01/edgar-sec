@@ -34,7 +34,7 @@ carrying the same content is complete without them.
 
 ## The inline class
 
-Four classes bind mid-task, unprompted; they are the inline
+The inline classes bind mid-task, unprompted; they are the inline
 class, carried verbatim into adopting repos' entry-point
 files by the synced fragment, and each is marked where it is
 stated below:
@@ -532,7 +532,7 @@ layer reads the work-record-carried contract as its
 declaration source and dispatches continuation pings
 against it.
 
-The six fields:
+The fields:
 
 - **Objective** — the outcome, in one or two sentences.
 - **Complete when** — a verifiable condition: a landed

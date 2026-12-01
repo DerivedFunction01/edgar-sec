@@ -1,4 +1,4 @@
-"""Scanner enforcing the 800-line cap and the 700-line creep band.
+"""Scanner enforcing the `_MAX_LINES` cap and the `_CREEP_LINES` creep band.
 
 The cap fails the gate; the band lists as a notice (suites are
 band-exempt). There are no exemptions.
