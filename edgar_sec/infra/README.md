@@ -76,10 +76,9 @@ lookup, and every layer above consumes the decision rather than re-making it.
 - Reuse the shared compression default and the resolved row-group size for
   Parquet writes; a per-call literal reintroduces the inconsistency they exist
   to remove.
-- Pass the owning pipeline's snapshots root into `storage/manifests.py`. The
-  layout is `<snapshots_root>/<snapshot_id>/manifest.json` with the pointer under
-  `<snapshots_root>/current/`; `manifests.py` does not create or resolve that root
-  for you.
+- Snapshot manifests are owned by the DAG catalog in `storage/dag/`
+  (`manifest.py`, `catalog.py`); pass the owning pipeline's snapshots root
+  there. The catalog does not create or resolve that root for you.
 - Inject network fakes at the transport seam
   (`SecHttpClient(session_factory=...)`); monkeypatching client internals is
   not a supported route.
