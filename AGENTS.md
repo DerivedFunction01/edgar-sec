@@ -185,33 +185,33 @@ rule gets a per-file ignore with a rationale comment, never a bypass.
   equality, not byte-identity — a regenerated artifact that differs from
   its snapshot by normalizer drift is still regenerated, not tracked; what
   no landed tool can regenerate stays tracked only as excuse residue,
-  registered below with its excuse, bounded size, and home.
+  registered below with its excuse and home.
 - **Tracked data register**: every tracked data class that no landed tool
-  regenerates, with its excuse, bounded size, and home. Review expectation
-  JSONs (6 files, 89,728 B, `edgar_sec/engine/xbrl/review/`): authored
+  regenerates, with its excuse and home. Review expectation
+  JSONs (`edgar_sec/engine/xbrl/review/`): authored
   adjudications; no in-repo writer exists. Reduced exercised forms of
-  proven-dynamic captures (42 excerpt rows in
-  `tests/fixtures/captured_manifest.json`, inside the `tests/fixtures`
-  total below): each document's live form provably differs from its
+  proven-dynamic captures (excerpt rows in
+  `tests/fixtures/captured_manifest.json`): each document's live form
+  provably differs from its
   capture (per-document re-fetch diff), and the tests exercise only the
   retained slice. Authored verification traces and the solver smoke cases
-  (57 files, 275,850 B, `tests/fixtures/verification_traces/`): authored
+  (`tests/fixtures/verification_traces/`): authored
   per-filing verification data; the corpus regeneration tool has no writer
-  for them. Table-extraction corpus (4 files, 1,028,026 B,
-  `tests/fixtures/table_extraction_corpus/`): the corpus builder's
+  for them. Table-extraction corpus
+  (`tests/fixtures/table_extraction_corpus/`): the corpus builder's
   retained reconciliation baseline, kept as the excerpt form of record.
-  Dataset specimens (4 files, 540,102 B, `tests/fixtures/datasets/`):
+  Dataset specimens (`tests/fixtures/datasets/`):
   row-trimmed excerpts of SEC bulk packages, which are not redistributable
-  whole. The remaining `tests/fixtures` mass (161 files, 3,109,467 B in
-  total, including the classes above) is authored miniatures, synthetic
+  whole. The remaining `tests/fixtures` mass (including the classes above)
+  is authored miniatures, synthetic
   specimens, and parser fixtures authored in place. Source inputs are
   tracked as inputs, not residue: the cohort registries
   (`edgar_sec/engine/xbrl/discovery/`, plus
   `edgar_sec/pipelines/xbrl_review/fixtures/sp100_cohort.json`) and the
-  probe registry (`edgar_sec/tools/xbrl_eval/probe_cohort.json`)
-  (5 files, 223,455 B), the discovery accession lists (3 files, 39,945 B,
-  `edgar_sec/tools/xbrl_discovery/accession_lists/`), and the captured
-  manifest itself (39,267 B).
+  probe registry (`edgar_sec/tools/xbrl_eval/probe_cohort.json`),
+  the discovery accession lists
+  (`edgar_sec/tools/xbrl_discovery/accession_lists/`), and the captured
+  manifest itself.
 - **Dedupe closure test**: a recognizer/helper family closes only on a fresh
   census reading zero private copies AND its home registered AND its shape
   rule live in the scanner. Diverged copies need priced behavior proof before
