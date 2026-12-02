@@ -69,8 +69,7 @@ def verification_trace(folder: str) -> dict[str, Any]:
 def assert_rendered_row(text: str, label: str, *tokens: str) -> str:
     """The rendered row carrying a label and its printed tokens.
 
-    Rows are addressed by content, never by line number: the normalized
-    text drifts as the normalizer's own defects are cured.
+    Rows are addressed by content, never by line number.
     """
     for line in text.splitlines():
         if label in line and all(token in line for token in tokens):

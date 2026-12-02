@@ -213,16 +213,15 @@ def test_verify_cited_row_locates_row_despite_drift_and_spacing() -> None:
             "Total revenue  $ 716,924     $ 637,959",
         ]
     )
-    ambiguous = DoubleCountVerifier.verify_cited_row(
+    unanchored = DoubleCountVerifier.verify_cited_row(
         text,
         "Total revenue",
         637_959_000_000.0,
         scale=1_000_000,
         column_index=1,
-        expected_snippet="Total revenue $ 716,924 $ 637,959",
     )
-    assert not ambiguous.is_valid
-    assert "ambiguous" in ambiguous.message
+    assert not unanchored.is_valid
+    assert "ambiguous" in unanchored.message
 
     located = DoubleCountVerifier.verify_cited_row(
         text,

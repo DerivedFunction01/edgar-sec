@@ -111,9 +111,7 @@ def test_bac_interest_bearing_deposits_era_role_difference() -> None:
         arc.parent_qname == _BAC_CASH_2011 and arc.child_qname == deposits
         for arc in arcs_2011
     )
-    assert_rendered_row(
-        bundle_text("bac_2011_10k"), "Time deposits placed", "26,004"
-    )
+    assert_rendered_row(bundle_text("bac_2011_10k"), "Time deposits placed", "26,004")
 
     arcs_2024 = load_seed_calculation_arcs("bac_2024_10k")
     children = {

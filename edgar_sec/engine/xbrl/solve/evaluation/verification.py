@@ -95,10 +95,8 @@ class DoubleCountVerifier:
     ) -> tuple[int | None, str]:
         """Locate a cited row by content, never by a pinned line number.
 
-        The row signature is the snippet's token sequence under whitespace
-        collapse; repeated rows are disambiguated by the statement region
-        (its title, then the sibling labels preceding the target in order),
-        and finally by the value the row prints in the cited column.
+        The signature is the snippet's token sequence under whitespace
+        collapse; repeats are disambiguated by region, then printed value.
         """
         lines = rendered_text.splitlines()
         if expected_snippet is not None:
@@ -134,9 +132,12 @@ class DoubleCountVerifier:
             ]
             if narrowed:
                 candidates = narrowed
-        if len(candidates) > 1 and (region_labels or region_title):
-            # The statement's own table is the first complete rendering
-            # after its title; later restatements follow other headings.
+        if len(candidates) > 1 and (
+            expected_snippet is not None or region_labels or region_title
+        ):
+            # Anchored repeats are identical renderings of the same row
+            # (a schedule restating the statement row verbatim); the
+            # first occurrence is the statement's own table.
             candidates = candidates[:1]
         if len(candidates) != 1:
             return (

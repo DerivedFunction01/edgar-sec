@@ -31,9 +31,7 @@ def test_bac_derivative_assets_precision_duplicate_reports_presented_value() -> 
 
     assert result.status == QueryStatus.REPORTED
     assert result.value == 40_948_000_000.0
-    assert_rendered_row(
-        bundle_text("bac_2024_10k"), "Derivative assets", "40,948"
-    )
+    assert_rendered_row(bundle_text("bac_2024_10k"), "Derivative assets", "40,948")
 
 
 def test_bac_net_income_pure_unit_scope_refuses_derivation() -> None:
@@ -77,9 +75,7 @@ def test_bac_net_income_canonical_scope_verifies_by_comprehensive_income() -> No
     assert result.reported_fact.value == 27_132_000_000.0
     assert result.aggregate is not None
     assert result.aggregate.value == 27_132_000_000.0
-    assert_rendered_row(
-        bundle_text("bac_2024_10k"), "Net income", "27,132"
-    )
+    assert_rendered_row(bundle_text("bac_2024_10k"), "Net income", "27,132")
 
 
 def test_msft_cash_duration_scope_refuses_derivation() -> None:
@@ -258,6 +254,4 @@ def test_bac_loose_derivative_liabilities_exclude_textblock() -> None:
     assert result.status == QueryStatus.REPORTED
     assert result.candidate_qnames == ("us-gaap:DerivativeLiabilities",)
     assert result.value == 39_353_000_000.0
-    assert_rendered_row(
-        bundle_text("bac_2024_10k"), "Derivative liabilities", "39,353"
-    )
+    assert_rendered_row(bundle_text("bac_2024_10k"), "Derivative liabilities", "39,353")
