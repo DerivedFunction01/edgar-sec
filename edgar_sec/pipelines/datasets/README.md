@@ -83,7 +83,7 @@ datasets home later dataset items extend with their own specs.
 | :--- | :--- | :--- |
 | `dag` | Snapshot DAG operations | `[--root]`, `[--json]` |
 | `import` | download and load vintages of one dataset set | `--set`, `--vintage`, `[--artifacts]`, `[--branch]` |
-| `population` | load the BDC Report population register | `[--year]`, `[--artifacts]`, `[--branch]` |
+| `population` | load the BDC Report population register | `[--artifacts]`, `[--branch]`, `[--year]` |
 | `publish` | publish the store index as the next DAG snapshot | `[--artifacts]`, `[--branch]` |
 | `status` | report the store's vintages and the index tip | `[--artifacts]`, `[--branch]` |
 | `verify` | run the oracle verification pass over the store | `[--artifacts]`, `[--branch]` |
@@ -107,9 +107,16 @@ python run.py datasets status
 ## Artifact layout
 
 <!-- AUTOGEN:PATHS:START -->
-| Artifact | Owner | Path |
-| :--- | :--- | :--- |
-| Datasets store | `datasets/paths.py:DatasetsPaths.store_file` | `.artifacts/datasets/datasets.duckdb` |
-| Index snapshots | `datasets/paths.py:DatasetsPaths.snapshots_root` | `.artifacts/datasets/snapshots/` |
-| Vintage archives | `datasets/paths.py:DatasetsPaths.bulk_archives_root` | `.artifacts/bulk_archives/` |
+```text
+{artifacts_root}/
+├── bulk_archives/  # Root of the shared bulk-archive store (all sources, all pipelines).
+├── datasets/  # Root of the datasets store and its published snapshots.
+│   ├── snapshots/  # Root of published index snapshot directories, and of the pointer.
+│   │   ├── {snapshot_id}/  # Directory holding one immutable index snapshot.
+│   │   └── catalog.sqlite  # SQLite DAG catalog database for published index snapshots.
+│   └── datasets.duckdb  # The DuckDB datasets store.
+└── transient/
+    └── datasets/
+        └── {run_id}/  # Staging directory for one datasets run, never published.
+```
 <!-- AUTOGEN:PATHS:END -->
