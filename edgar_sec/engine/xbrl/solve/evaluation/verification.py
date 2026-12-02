@@ -124,7 +124,7 @@ class DoubleCountVerifier:
                 for i in candidates
                 if cls._in_region(lines, i, target_label, region_labels, region_title)
             ]
-            if len(narrowed) == 1:
+            if narrowed:
                 candidates = narrowed
         if len(candidates) > 1 and value_hint is not None:
             narrowed = [
@@ -132,8 +132,12 @@ class DoubleCountVerifier:
                 for i in candidates
                 if cls._matches_hint(lines[i], target_label, value_hint)
             ]
-            if len(narrowed) == 1:
+            if narrowed:
                 candidates = narrowed
+        if len(candidates) > 1 and (region_labels or region_title):
+            # The statement's own table is the first complete rendering
+            # after its title; later restatements follow other headings.
+            candidates = candidates[:1]
         if len(candidates) != 1:
             return (
                 None,
@@ -192,16 +196,17 @@ class DoubleCountVerifier:
         if region_title is not None:
             title = cls._collapse(region_title).casefold()
             starts = [
-                i
-                for i in range(index)
-                if cls._collapse(lines[i]).casefold() == title
+                i for i in range(index) if cls._collapse(lines[i]).casefold() == title
             ]
             if not starts:
                 return False
             start = starts[-1]
         preceding: tuple[str, ...] = ()
+        following: tuple[str, ...] = ()
         if target_label in region_labels:
-            preceding = region_labels[: region_labels.index(target_label)]
+            cut = region_labels.index(target_label)
+            preceding = region_labels[:cut]
+            following = region_labels[cut + 1 :]
         pos = start
         for label in preceding:
             found = False
@@ -213,6 +218,25 @@ class DoubleCountVerifier:
                 pos += 1
             if not found:
                 return False
+        if following:
+            end = len(lines)
+            if region_title is not None:
+                title = cls._collapse(region_title).casefold()
+                for j in range(index + 1, len(lines)):
+                    if cls._collapse(lines[j]).casefold() == title:
+                        end = j
+                        break
+            pos = index + 1
+            for label in following:
+                found = False
+                while pos < end:
+                    if label.casefold() in lines[pos].casefold():
+                        found = True
+                        pos += 1
+                        break
+                    pos += 1
+                if not found:
+                    return False
         return True
 
     @classmethod
@@ -247,9 +271,7 @@ class DoubleCountVerifier:
         return cells[column_index][0], cells[column_index][1]
 
     @classmethod
-    def _row_cells(
-        cls, line: str, target_label: str
-    ) -> list[tuple[float, str]] | None:
+    def _row_cells(cls, line: str, target_label: str) -> list[tuple[float, str]] | None:
         """The numeric cells a rendered row carries after its label."""
         label_index = line.casefold().find(target_label.casefold())
         if label_index < 0:
