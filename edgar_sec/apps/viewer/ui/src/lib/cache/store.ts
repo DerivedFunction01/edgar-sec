@@ -176,23 +176,38 @@ class IndexedDbCacheStore implements CacheStore {
   };
 
   get(key: string): Promise<CacheEntry | null> {
-    return this.guard((s) => s.get(key), () => this.fallback.get(key));
+    return this.guard(
+      (s) => s.get(key),
+      () => this.fallback.get(key),
+    );
   }
 
   getByKeyPrefix(prefix: string): Promise<CacheEntry | null> {
-    return this.guard((s) => s.getByKeyPrefix(prefix), () => this.fallback.getByKeyPrefix(prefix));
+    return this.guard(
+      (s) => s.getByKeyPrefix(prefix),
+      () => this.fallback.getByKeyPrefix(prefix),
+    );
   }
 
   put(entry: CacheEntry): Promise<void> {
-    return this.guard((s) => s.put(entry), () => this.fallback.put(entry));
+    return this.guard(
+      (s) => s.put(entry),
+      () => this.fallback.put(entry),
+    );
   }
 
   touch(key: string): Promise<void> {
-    return this.guard((s) => s.touch(key), () => this.fallback.touch(key));
+    return this.guard(
+      (s) => s.touch(key),
+      () => this.fallback.touch(key),
+    );
   }
 
   deleteByPrefix(prefix: string): Promise<void> {
-    return this.guard((s) => s.deleteByPrefix(prefix), () => this.fallback.deleteByPrefix(prefix));
+    return this.guard(
+      (s) => s.deleteByPrefix(prefix),
+      () => this.fallback.deleteByPrefix(prefix),
+    );
   }
 }
 
