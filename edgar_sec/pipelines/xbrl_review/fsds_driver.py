@@ -72,7 +72,7 @@ def load_fsds_panel(
     store_file: Path, accessions: tuple[str, ...]
 ) -> tuple[tuple[FsdsFact, ...], tuple[FsdsTag, ...]]:
     """FSDS facts and tag definitions for the panel's accessions."""
-    con = open_store(store_file)
+    con = connect(database=store_file)
     try:
         marks = ", ".join("?" for _ in accessions)
         num_rows = con.execute(

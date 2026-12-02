@@ -6,9 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
-from edgar_sec.foundation.runtime.paths import resolve_paths
+from edgar_sec.foundation.runtime.paths import dataset_root, resolve_paths
 from edgar_sec.infra.storage.atomic import atomic_write_json
-from edgar_sec.pipelines.datasets.paths import DatasetsPaths
 from edgar_sec.pipelines.xbrl_review.fsds_driver import (
     run_fsds_oracle,
     verdict_record,
@@ -22,7 +21,7 @@ def cmd_fsds_oracle(args: argparse.Namespace) -> int:
         if getattr(args, "artifacts_root", "")
         else resolve_paths().artifacts_root
     )
-    store_file = DatasetsPaths(artifacts_root).store_file
+    store_file = dataset_root(artifacts_root, "datasets") / "datasets.duckdb"
     if not store_file.is_file():
         print(f"datasets store not found: {store_file}")
         return 2
