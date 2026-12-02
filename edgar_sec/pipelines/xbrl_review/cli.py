@@ -15,6 +15,7 @@ from edgar_sec.infra.storage.dag.operator.cli import (
     dispatch_dag_subcommand,
 )
 from edgar_sec.infra.storage.review.cli import attach_review_artifact_subparsers
+from edgar_sec.pipelines.xbrl_review.commands.fsds_oracle import cmd_fsds_oracle
 from edgar_sec.pipelines.xbrl_review.commands.project import (
     cmd_project,
     resolve_artifacts_root,
@@ -181,7 +182,22 @@ def build_parser() -> argparse.ArgumentParser:
     )
     gates_p.set_defaults(func=_cmd_gates)
 
-    # 4. Snapshot DAG commands
+    # 4. FSDS oracle command
+    fsds_p = sub.add_parser(
+        "fsds-oracle", help="cross-check solver facts against the FSDS dataset"
+    )
+    fsds_p.add_argument(
+        "--accession",
+        action="append",
+        help="restrict the panel to this accession (repeatable)",
+    )
+    fsds_p.add_argument(
+        "--out", type=Path, help="write the verdict record JSON to this path"
+    )
+    _add_output_options(fsds_p)
+    fsds_p.set_defaults(func=cmd_fsds_oracle)
+
+    # 5. Snapshot DAG commands
     dag_parser = attach_dag_subparser(
         sub,
         subcommand_name="dag",
