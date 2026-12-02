@@ -494,3 +494,8 @@ edgar_sec/pipelines/xbrl_review/fixtures/probe/
 # worktree. Un-ignore the directory and its contents explicitly.
 !edgar_sec/apps/viewer/ui/src/lib/
 !edgar_sec/apps/viewer/ui/src/lib/**
+# edgar_sec/apps/viewer/ui/.gitignore is the biome VCS ignore file: biome
+# reads the ignore file from its own project root (the ui directory), not
+# the repository root, so the project carries its own. The blanket `.*`
+# rule above would swallow it; un-ignore it explicitly.
+!edgar_sec/apps/viewer/ui/.gitignore
