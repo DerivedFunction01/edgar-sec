@@ -249,7 +249,11 @@ def create_app(artifacts_root: Path | None = None) -> FastAPI:
             return {
                 "service": "edgar-dataset-viewer",
                 "ui": (
-                    "not built; run `bun install && bun run build` in "
+                    "not built; this start was allowed unbuilt "
+                    "(--allow-unbuilt). The viewer CLI builds the UI at start "
+                    "by default; to build manually, run "
+                    "`npm install && npm run build` or "
+                    "`bun install && bun run build` in "
                     "edgar_sec/apps/viewer/ui, or use `--api-only`"
                 ),
             }
