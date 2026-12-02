@@ -132,6 +132,13 @@ class _PathResolver:
     def _placeholder(name: str) -> str:
         return "{" + name + "}"
 
+    def _file_placeholder(self, module: _Module) -> str | None:
+        try:
+            relative = module.path.relative_to(self.repo_root)
+        except ValueError:
+            return None
+        return posixpath.join(self._placeholder("repo_root"), relative.as_posix())
+
     @staticmethod
     def _is_path_annotation(annotation: ast.expr | None) -> bool:
         if annotation is None:
@@ -338,6 +345,8 @@ class _PathResolver:
                 return current
             if node.id == "Path":
                 return "__Path__"
+            if node.id == "__file__":
+                return self._file_placeholder(module)
             if node.id in module.constants:
                 key = (module.name, node.id)
                 if key in self.active:
@@ -398,10 +407,39 @@ class _PathResolver:
         if isinstance(node, ast.Call):
             return self._call(module, node, env, current)
         if isinstance(node, ast.Subscript):
-            return None
+            return self._subscript(module, node, env, current)
         if isinstance(node, ast.UnaryOp):
             return self._expr(module, node.operand, env, current)
         return None
+
+    def _subscript(
+        self,
+        module: _Module,
+        node: ast.Subscript,
+        env: dict[str, Any],
+        current: _Object | None,
+    ) -> Any:
+        target = node.value
+        if not (isinstance(target, ast.Attribute) and target.attr == "parents"):
+            return None
+        index = node.slice
+        if not (
+            isinstance(index, ast.Constant)
+            and isinstance(index.value, int)
+            and not isinstance(index.value, bool)
+            and index.value >= 0
+        ):
+            return None
+        base = self._expr(module, target.value, env, current)
+        if not isinstance(base, str):
+            return None
+        result = base
+        for _ in range(index.value + 1):
+            parent = posixpath.dirname(result)
+            if parent == result:
+                return None
+            result = parent
+        return result
 
     def _call(
         self,

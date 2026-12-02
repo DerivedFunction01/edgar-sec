@@ -40,6 +40,8 @@ By decomposing taxonomy linkbases into explicit typed relational structures and 
 ```text
 {artifacts_root}/
 └── xbrl/  # Root directory for all published XBRL artifacts.
+    ├── archive/  # Writable cache of lazily built archive slices, under the artifacts root.
+    ├── taxonomy-archive-src/  # Writable cache of the official release schemas slices build from.
     └── xml/  # Directory housing cached linkbase XML source files.
 
 {repo_root}/
@@ -52,10 +54,11 @@ By decomposing taxonomy linkbases into explicit typed relational structures and 
                 ├── axis_families.json  # Default path to axis families taxonomy file.
                 ├── commodity_graph.json  # Default path to commodity graph taxonomy file.
                 ├── default_coordinates.json  # Default path to presumed-coordinate defaults taxonomy file.
-                ├── geography_dag.json  # Optional override file; the DAG itself stands in edgar_sec.domain.world.
+                ├── geography_dag.json  # Default path to geography DAG taxonomy file.
                 ├── grammatical_frames.json  # Default path to grammatical frames taxonomy file.
                 ├── human_capital_graph.json  # Default path to human capital graph taxonomy file.
                 ├── industries.json  # Default path to industry profiles taxonomy file.
+                ├── inflections.json  # Default path to lexicon inflection table file.
                 ├── instruments_dag.json  # Default path to financial instruments DAG file.
                 ├── member_roles.json  # Default path to member roles taxonomy file.
                 ├── prime_heads.json  # Default path to prime heads taxonomy file.

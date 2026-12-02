@@ -193,6 +193,39 @@ def test_delegated_paths_render_through_factory_and_defaults(
     assert "part-{part_index}.parquet" in result
 
 
+def test_file_anchored_package_root_is_resolved(tmp_path: Path) -> None:
+    helper = _write_module(
+        tmp_path,
+        "layout",
+        '"""Package-anchored layout."""\n'
+        "from pathlib import Path\n"
+        "PACKAGE_ROOT = Path(__file__).resolve().parents[2]\n"
+        "def package_data_dir():\n"
+        '    return PACKAGE_ROOT / "engine" / "xbrl" / "taxonomy"\n',
+    )
+    helper.with_name("paths.py").write_text(
+        '"""Sample path layout."""\nfrom pathlib import Path\n'
+        "from .layout import package_data_dir\n"
+        'PRIME_HEADS_FILE = "prime_heads.json"\n'
+        "class SamplePaths:\n"
+        "    project: Path\n"
+        "    @property\n"
+        "    def taxonomy_dir(self) -> Path:\n"
+        '        """Taxonomy directory."""\n'
+        "        return package_data_dir()\n"
+        "    @property\n"
+        "    def prime_heads_path(self) -> Path:\n"
+        '        """Prime heads file."""\n'
+        "        return self.taxonomy_dir / PRIME_HEADS_FILE\n",
+        encoding="utf-8",
+    )
+
+    result = render_paths_tree(helper.with_name("paths.py"))
+    assert "{repo_root}/" in result
+    assert "taxonomy/  # Taxonomy directory." in result
+    assert "prime_heads.json  # Prime heads file." in result
+
+
 def test_unresolved_path_requires_an_explicit_sentinel(tmp_path: Path) -> None:
     source = _write_module(
         tmp_path,
