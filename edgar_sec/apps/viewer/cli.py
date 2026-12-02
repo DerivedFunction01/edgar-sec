@@ -1,12 +1,7 @@
-"""Command entry for the dataset viewer.
-
-The bind address defaults to loopback as a refusal of remote access: the viewer serves
-whole filings, so a remote bind is a deliberate ``--host``.
-
-The built UI is generated at start when missing: ``dist/`` is gitignored, so a fresh
-tree has none, and starting into the JSON placeholder by default would serve a broken
-viewer silently. ``--allow-unbuilt`` is the explicit opt-out; ``--api-only`` never
-needs the build (the vite dev server serves the UI instead).
+"""Command entry for the dataset viewer; the bind address defaults to loopback as
+a refusal of remote access (a remote bind is a deliberate ``--host``). The built
+UI is generated at start when missing; ``--allow-unbuilt`` opts out and
+``--api-only`` never needs the build (the vite dev server serves the UI instead).
 """
 
 from __future__ import annotations
