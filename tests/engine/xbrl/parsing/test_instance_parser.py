@@ -310,6 +310,16 @@ def test_extract_units_divide() -> None:
     assert units["usdPerShare"] == "USD/shares"
 
 
+def test_resolve_qname_never_fabricates_prefix_from_namespace_uri() -> None:
+    """An unbound namespace resolves unqualified, never to its date segment."""
+    from edgar_sec.engine.xbrl.parsing.instance_parser import _resolve_qname
+
+    assert (
+        _resolve_qname("{http://www.example.com/20241231}NoInsiderTradingFlag", {})
+        == "NoInsiderTradingFlag"
+    )
+
+
 def test_parse_shared_uri_resolves_to_first_declared_prefix() -> None:
     """One URI under two prefixes resolves facts via the first declaration."""
     xml_data = (

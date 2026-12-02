@@ -122,6 +122,7 @@ class LinkbaseBundle:
     labels: tuple[ConceptLabel, ...] = ()
     declarations: tuple[ConceptDeclaration, ...] = ()
     definition_arcs: tuple[DefinitionArc, ...] = ()
+    skipped_declarations: int = 0
 
 
 @dataclass(frozen=True, slots=True)
