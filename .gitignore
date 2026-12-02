@@ -487,3 +487,10 @@ edgar_sec/engine/xbrl/discovery/sp100/**
 # bundle corpus; retired: regenerable from the tools path,
 # never re-tracked.
 edgar_sec/pipelines/xbrl_review/fixtures/probe/
+# edgar_sec/apps/viewer/ui/src/lib/ is frontend source, not a Python build
+# lib/: the blanket `lib/` rule in the Distribution section above silently
+# swallowed it, so the viewer's cache/keys, cache/store, duckTypes, and
+# sqlHighlight modules were never committed and were lost with their
+# worktree. Un-ignore the directory and its contents explicitly.
+!edgar_sec/apps/viewer/ui/src/lib/
+!edgar_sec/apps/viewer/ui/src/lib/**
