@@ -1,15 +1,16 @@
 """Scanner flagging folders whose direct-child code-file count passes the cap.
 
 Over `_MAX_FILES` direct-child code files fails the gate; the band over
-`_CREEP_FILES` lists as a notice. There are no exemptions.
+`_CREEP_FILES` lists as a notice. Paths git ignores are outside the
+population; when git cannot answer, the discovered tree is the population.
 """
 
 from __future__ import annotations
 
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 from ..base import SEVERITY_ERROR, SEVERITY_NOTICE, Scanner, ScannerFinding
-from ..files import discover_code_files
+from ..files import discover_code_files, gitignored_paths
 
 _MAX_FILES = 20
 _CREEP_FILES = 16
@@ -17,8 +18,12 @@ _CREEP_FILES = 16
 
 def folder_counts() -> dict[str, int]:
     """Count direct-child code files per folder over the enforcement population."""
+    relpaths = discover_code_files()
+    ignored = gitignored_paths(Path.cwd(), relpaths)
+    if ignored is not None:
+        relpaths = [relpath for relpath in relpaths if relpath not in ignored]
     counts: dict[str, int] = {}
-    for relpath in discover_code_files():
+    for relpath in relpaths:
         folder = PurePosixPath(relpath).parent.as_posix()
         counts[folder] = counts.get(folder, 0) + 1
     return counts

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -100,6 +101,54 @@ def test_assets_and_generated_parts_do_not_count(synthetic_repo: Path) -> None:
     _populate(synthetic_repo, "edgar_sec/pkg/assets", 21)
     _populate(synthetic_repo, "edgar_sec/pkg/generated", 21)
     assert folder_density.scan_folder_density() == []
+
+
+def _git(root: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+
+
+@pytest.fixture()
+def git_repo(synthetic_repo: Path) -> Path:
+    _git(synthetic_repo, "init")
+    return synthetic_repo
+
+
+def test_gitignored_folder_over_cap_does_not_count(git_repo: Path) -> None:
+    (git_repo / ".gitignore").write_text("deps/\n", encoding="utf-8")
+    _populate(git_repo, "edgar_sec/pkg/deps", 25)
+    _populate(git_repo, "edgar_sec/pkg", 3)
+    assert folder_density.folder_counts() == {"edgar_sec/pkg": 3}
+    assert folder_density.scan_folder_density() == []
+
+
+def test_tracked_folder_over_cap_still_fires_in_git_repo(
+    git_repo: Path,
+) -> None:
+    _populate(git_repo, "edgar_sec/pkg", 21)
+    _git(git_repo, "add", "edgar_sec/pkg")
+    findings = folder_density.scan_folder_density()
+    assert len(_errors(findings)) == 1
+    assert _errors(findings)[0].path == "edgar_sec/pkg"
+
+
+def test_untracked_folder_over_cap_still_fires_in_git_repo(
+    git_repo: Path,
+) -> None:
+    _populate(git_repo, "edgar_sec/pkg", 21)
+    findings = folder_density.scan_folder_density()
+    assert len(_errors(findings)) == 1
+    assert _errors(findings)[0].path == "edgar_sec/pkg"
+
+
+def test_tracked_files_under_an_ignore_pattern_still_count(
+    git_repo: Path,
+) -> None:
+    (git_repo / ".gitignore").write_text("edgar_sec/pkg/\n", encoding="utf-8")
+    _populate(git_repo, "edgar_sec/pkg", 21)
+    _git(git_repo, "add", "-f", "edgar_sec/pkg")
+    findings = folder_density.scan_folder_density()
+    assert len(_errors(findings)) == 1
+    assert _errors(findings)[0].path == "edgar_sec/pkg"
 
 
 def test_css_and_ts_files_count_toward_a_folder(synthetic_repo: Path) -> None:

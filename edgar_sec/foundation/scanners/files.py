@@ -54,6 +54,30 @@ def tracked_paths(root: Path) -> list[str] | None:
     return sorted(result.stdout.splitlines())
 
 
+def gitignored_paths(root: Path, relpaths: list[str]) -> set[str] | None:
+    """Return the subset of ``relpaths`` git ignores (git check-ignore).
+
+    A tracked path is never reported: a path in the index is not ignored.
+    None when git cannot answer: the caller uses the unfiltered population.
+    """
+    if not relpaths:
+        return set()
+    try:
+        result = subprocess.run(
+            ["git", "check-ignore", "-z", "--stdin"],
+            cwd=root,
+            input="\0".join(relpaths) + "\0",
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    if result.returncode not in (0, 1):
+        return None
+    return {path for path in result.stdout.split("\0") if path}
+
+
 def discover_code_files() -> list[str]:
     """Return all code files in edgar_sec and tests, per the enforcement population.
 
