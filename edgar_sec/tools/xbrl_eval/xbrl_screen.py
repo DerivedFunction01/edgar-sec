@@ -34,7 +34,9 @@ _SPECIMEN_FIRMS = ("HON", "ORCL")
 
 def _sp100_bundles(fixtures_root: Path) -> list[dict[str, Any]]:
     """SP100 cohort rows joined to their fixture bundle folders."""
-    from edgar_sec.engine.xbrl.discovery.cohort import canonical_sp100_cohort_path
+    from edgar_sec.tools.xbrl_discovery.accession_lists import (
+        canonical_sp100_cohort_path,
+    )
 
     cohort = json.loads(canonical_sp100_cohort_path().read_text(encoding="utf-8"))
     registry = json.loads(
@@ -199,12 +201,12 @@ def run_screen(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    from edgar_sec.engine.xbrl.discovery.cohort import DISCOVERY_DIR
+    from edgar_sec.engine.xbrl.paths import corpus_root
 
     parser.add_argument(
         "--fixtures",
         type=Path,
-        default=DISCOVERY_DIR,
+        default=corpus_root(),
     )
     parser.add_argument("--out", type=Path, default=None)
     parser.add_argument("--policy", default="horizon_totals")

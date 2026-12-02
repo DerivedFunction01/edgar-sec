@@ -4,11 +4,25 @@ from __future__ import annotations
 
 from edgar_sec.apps.client.xbrl import Xbrl
 from edgar_sec.domain.identity import AccessionNumber, Cik
-from edgar_sec.engine.xbrl.discovery.cohort import load_canonical_union_cohort
 from edgar_sec.engine.xbrl.review.battery import BATTERY_SET, BatteryEntry
 from edgar_sec.engine.xbrl.schema.models import FilingXbrl, LinkbaseBundle
 from edgar_sec.engine.xbrl.taxonomy.domain import load_domain_taxonomy
 from edgar_sec.pipelines.xbrl_review.bundles import load_filing
+from edgar_sec.tools.xbrl_discovery.accession_lists import (
+    canonical_seed_cohort_path,
+    canonical_sp100_cohort_path,
+    canonical_vintage_cohort_path,
+)
+from edgar_sec.tools.xbrl_discovery.cohort import SeedFiling, load_seed_cohort
+
+
+def load_canonical_union_cohort() -> tuple[SeedFiling, ...]:
+    """Load all canonical registries: seed, then vintage, then SP100."""
+    return (
+        load_seed_cohort(canonical_seed_cohort_path())
+        + load_seed_cohort(canonical_vintage_cohort_path())
+        + load_seed_cohort(canonical_sp100_cohort_path())
+    )
 
 
 _ACCESSIONS = {

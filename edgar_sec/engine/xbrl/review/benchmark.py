@@ -7,10 +7,9 @@ from dataclasses import dataclass
 import time
 from typing import Any
 
-from edgar_sec.engine.xbrl.discovery.cohort import SeedFiling, load_seed_cohort
 from edgar_sec.engine.xbrl.taxonomy.domain import load_domain_taxonomy
 from edgar_sec.engine.xbrl.evidence.evidence import EvidenceKnowledgeBase
-from edgar_sec.engine.xbrl.schema.models import XbrlFact
+from edgar_sec.engine.xbrl.schema.models import SeedFilingLike, XbrlFact
 from edgar_sec.engine.xbrl.solve.core.solver import XbrlConstraintSolver
 from edgar_sec.infra.storage.atomic import atomic_write_json
 
@@ -75,7 +74,7 @@ class BenchmarkReport:
 
 
 def _run_t1_identity(
-    filing: SeedFiling,
+    filing: SeedFilingLike,
     solver: XbrlConstraintSolver,
 ) -> list[BenchmarkTestResult]:
     """Execute T1 Identity Preservation battery for anchor facts."""
@@ -116,7 +115,7 @@ def _run_t1_identity(
 
 
 def _run_t2_subatomic(
-    filing: SeedFiling,
+    filing: SeedFilingLike,
     solver: XbrlConstraintSolver,
 ) -> list[BenchmarkTestResult]:
     """Execute T2 Multi-Hop Subatomic Derivations without aggregate anchors."""
@@ -188,7 +187,7 @@ def _run_t2_subatomic(
 
 
 def _run_t3_cross_period(
-    filing: SeedFiling,
+    filing: SeedFilingLike,
     solver: XbrlConstraintSolver,
 ) -> list[BenchmarkTestResult]:
     """Execute T3 Cross-Period Consistency battery."""
@@ -234,7 +233,7 @@ def _run_t3_cross_period(
 
 
 def _run_t4_noise_immunity(
-    filing: SeedFiling,
+    filing: SeedFilingLike,
     solver: XbrlConstraintSolver,
 ) -> list[BenchmarkTestResult]:
     """Execute T4 Adversarial Noise and False-Positive Immunity battery."""
@@ -286,7 +285,7 @@ def _run_t4_noise_immunity(
 
 
 def run_benchmark(
-    cohort: Sequence[SeedFiling],
+    cohort: Sequence[SeedFilingLike],
     solver: XbrlConstraintSolver,
 ) -> BenchmarkReport:
     """Run all benchmark batteries across the given cohort filings."""
@@ -328,12 +327,11 @@ def run_benchmark(
 
 
 def execute_cohort_benchmark(
-    cohort_source: Path,
+    cohort: Sequence[SeedFilingLike],
     taxonomy_dir: Path | None = None,
     output_path: Path | None = None,
 ) -> BenchmarkReport:
-    """Load cohort and taxonomy, execute benchmark batteries, and write report."""
-    cohort = load_seed_cohort(cohort_source)
+    """Execute benchmark batteries over caller-supplied cohort records."""
     tax = load_domain_taxonomy(taxonomy_dir)
     kb = EvidenceKnowledgeBase(taxonomy=tax)
     solver = XbrlConstraintSolver(kb)

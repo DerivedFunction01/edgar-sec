@@ -17,7 +17,9 @@ from edgar_sec.foundation.runtime.paths import resolve_paths
 from edgar_sec.foundation.runtime.settings.sec import DEFAULT_RATE_LIMIT_RPS
 from edgar_sec.infra.storage.duckdb import connect, sql_literal, sql_path_list
 
-from edgar_sec.engine.xbrl.discovery.cohort import canonical_seed_cohort_path
+from edgar_sec.tools.xbrl_discovery.accession_lists import (
+    canonical_seed_cohort_path,
+)
 
 SEED_COHORT = canonical_seed_cohort_path()
 

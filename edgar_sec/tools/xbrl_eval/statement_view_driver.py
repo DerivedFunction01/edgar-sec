@@ -18,7 +18,7 @@ from typing import Any
 
 from edgar_sec.apps.client.corpus.corpus_index import _worker_taxonomy
 from edgar_sec.apps.client.xbrl import Xbrl
-from edgar_sec.engine.xbrl.discovery.cohort import load_seed_cohort
+from edgar_sec.tools.xbrl_discovery.cohort import load_seed_cohort
 from edgar_sec.foundation.runtime.resources import derive_resources
 from edgar_sec.infra.storage.atomic import atomic_write_json
 from edgar_sec.pipelines.xbrl_review.bundles import bundle_dir_for

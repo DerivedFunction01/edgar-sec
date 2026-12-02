@@ -8,11 +8,10 @@ import sys
 
 from edgar_sec.domain.document_inventory.models import IndexPageInput, ParsedIndexPage
 from edgar_sec.engine.index_pages.parser import parse_html_index
-from edgar_sec.engine.xbrl.discovery.cohort import (
-    SeedFiling,
+from edgar_sec.tools.xbrl_discovery.accession_lists import (
     canonical_seed_cohort_path,
-    load_seed_cohort,
 )
+from edgar_sec.tools.xbrl_discovery.cohort import SeedFiling, load_seed_cohort
 from edgar_sec.engine.xbrl.discovery.discovery import (
     DiscoveredLinkbase,
     extract_filing_linkbases,

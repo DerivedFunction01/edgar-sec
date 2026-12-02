@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from edgar_sec.engine.xbrl.discovery.cohort import (
+from edgar_sec.engine.xbrl.paths import (
     CORPUS_DIR,
     corpus_root as _discovery_corpus_root,
 )

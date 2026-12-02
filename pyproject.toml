@@ -62,10 +62,10 @@ exclude = [
     "/edgar_sec/engine/xbrl/discovery/seed/**",
     "/edgar_sec/engine/xbrl/discovery/vintage/**",
     "/edgar_sec/engine/xbrl/discovery/sp100/**",
-    "/edgar_sec/engine/xbrl/discovery/seed_cohort.json",
-    "/edgar_sec/engine/xbrl/discovery/vintage_cohort.json",
-    "/edgar_sec/engine/xbrl/discovery/sp100_cohort.json",
-    "/edgar_sec/pipelines/xbrl_review/fixtures/probe_cohort.json",
+    "/edgar_sec/tools/xbrl_discovery/accession_lists/seed.json",
+    "/edgar_sec/tools/xbrl_discovery/accession_lists/vintage.json",
+    "/edgar_sec/tools/xbrl_discovery/accession_lists/sp100.json",
+    "/edgar_sec/tools/xbrl_eval/probe_cohort.json",
     "/edgar_sec/pipelines/xbrl_review/fixtures/sp100_cohort.json",
     "/edgar_sec/engine/xbrl/review/census_probe_expectation.json",
     "/edgar_sec/engine/xbrl/review/cross_form_expectations.json",
@@ -74,3 +74,9 @@ exclude = [
     "/edgar_sec/engine/xbrl/review/dei_presence_expectations.json",
     "/edgar_sec/engine/xbrl/review/statement_view_expectations.json",
 ]
+
+[tool.pytest.ini_options]
+markers = [
+    "corpus: tests that read the regenerated XBRL bundle corpora (the named live/tooling layer; run with -m corpus after regenerating via edgar_sec.tools.xbrl_discovery.regenerate_corpus)",
+]
+addopts = "-m \"not corpus\""

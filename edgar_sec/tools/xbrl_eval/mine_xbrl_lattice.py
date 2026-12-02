@@ -7,9 +7,11 @@ from collections.abc import Sequence
 from pathlib import Path
 import sys
 
-from edgar_sec.engine.xbrl.discovery.cohort import (
-    SeedFiling,
+from edgar_sec.tools.xbrl_discovery.accession_lists import (
     canonical_seed_cohort_path,
+)
+from edgar_sec.tools.xbrl_discovery.cohort import (
+    SeedFiling,
     load_seed_cohort,
 )
 from edgar_sec.engine.xbrl.normalize.duality import split_concept_tokens

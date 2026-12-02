@@ -4,23 +4,44 @@ from pathlib import Path
 
 import pytest
 
-from edgar_sec.engine.xbrl.discovery.cohort import (
-    DISCOVERY_DIR,
-    canonical_seed_cohort_path,
-    canonical_sp100_cohort_path,
-    canonical_vintage_cohort_path,
-    corpus_root,
-    load_canonical_seed_cohort,
-    load_canonical_sp100_cohort,
-    load_canonical_union_cohort,
-    load_canonical_vintage_cohort,
-    load_seed_cohort,
-)
+from edgar_sec.foundation.runtime.paths import PACKAGE_ROOT
 from edgar_sec.pipelines.xbrl_review.cohort import (
     canonical_probe_cohort_path,
     load_canonical_probe_cohort,
 )
+from edgar_sec.tools.xbrl_discovery.accession_lists import (
+    canonical_seed_cohort_path,
+    canonical_sp100_cohort_path,
+    canonical_vintage_cohort_path,
+)
+from edgar_sec.tools.xbrl_discovery.cohort import SeedFiling, load_seed_cohort
 from tests.support.fixtures import cohort_registry_path, fixture_path
+
+COHORT_HOME = PACKAGE_ROOT / "tools" / "xbrl_discovery"
+
+
+def load_canonical_seed_cohort() -> tuple[SeedFiling, ...]:
+    """Load the canonical seed cohort registry."""
+    return load_seed_cohort(canonical_seed_cohort_path())
+
+
+def load_canonical_vintage_cohort() -> tuple[SeedFiling, ...]:
+    """Load the canonical vintage cohort registry."""
+    return load_seed_cohort(canonical_vintage_cohort_path())
+
+
+def load_canonical_sp100_cohort() -> tuple[SeedFiling, ...]:
+    """Load the canonical SP100 cohort registry."""
+    return load_seed_cohort(canonical_sp100_cohort_path())
+
+
+def load_canonical_union_cohort() -> tuple[SeedFiling, ...]:
+    """Load all canonical registries: seed, then vintage, then SP100."""
+    return (
+        load_canonical_seed_cohort()
+        + load_canonical_vintage_cohort()
+        + load_canonical_sp100_cohort()
+    )
 
 
 def test_canonical_seed_cohort_is_the_registry() -> None:
@@ -165,28 +186,6 @@ def test_load_sp100_cohort_from_fixture() -> None:
         assert len(str(filing.accession)) == 20
         assert int(filing.cik) > 0
         assert filing.form in ("10-K", "20-F")
-
-
-def test_corpus_root_defaults_to_artifacts_convention(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Verify the unset override resolves under the artifacts root."""
-    monkeypatch.delenv("XBRL_CORPUS_ROOT", raising=False)
-    monkeypatch.setenv("ARTIFACTS_ROOT", str(tmp_path))
-    assert corpus_root() == tmp_path / "xbrl" / "corpus"
-
-
-def test_corpus_root_override_wins_per_file_with_fallback(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Verify an external registry wins; an absent one falls back in-repo."""
-    seed_bytes = (DISCOVERY_DIR / "seed_cohort.json").read_bytes()
-    monkeypatch.setenv("XBRL_CORPUS_ROOT", str(tmp_path))
-    assert corpus_root() == tmp_path
-    (tmp_path / "seed_cohort.json").write_bytes(seed_bytes)
-    assert canonical_seed_cohort_path() == tmp_path / "seed_cohort.json"
-    assert load_canonical_seed_cohort()[0].firm == "MSFT"
-    assert canonical_vintage_cohort_path() == DISCOVERY_DIR / "vintage_cohort.json"
 
 
 def test_probe_cohort_path_uses_corpus_review_dir(

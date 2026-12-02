@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from edgar_sec.domain.identity import AccessionNumber, Cik
-from edgar_sec.engine.xbrl.discovery.cohort import SeedFiling
+from edgar_sec.tools.xbrl_discovery.cohort import SeedFiling
 from edgar_sec.engine.xbrl.schema.models import XbrlFact
 from edgar_sec.engine.xbrl.solve.core.scoping import FilingRef, build_lineages
 from edgar_sec.engine.xbrl.taxonomy.domain import load_domain_taxonomy

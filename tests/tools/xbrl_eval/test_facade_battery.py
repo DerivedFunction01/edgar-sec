@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from edgar_sec.apps.client.xbrl import Xbrl
-from edgar_sec.engine.xbrl.discovery.cohort import DISCOVERY_DIR
+from edgar_sec.engine.xbrl.paths import corpus_root
 from edgar_sec.engine.xbrl.taxonomy.domain import load_domain_taxonomy
 from edgar_sec.tools.xbrl_eval.facade_battery import (
     _catalog_entries,
@@ -27,7 +27,7 @@ def test_cohort_folders_subset_and_order() -> None:
 
 def test_face_value_check_msft_revenue() -> None:
     """MSFT revenue is a face value at the latest period; a wrong sum is not."""
-    xbrl = Xbrl.from_bundle(DISCOVERY_DIR / "seed" / _MSFT, load_domain_taxonomy())
+    xbrl = Xbrl.from_bundle(corpus_root() / "seed" / _MSFT, load_domain_taxonomy())
     entry = next(
         entry
         for entry in _catalog_entries(xbrl)

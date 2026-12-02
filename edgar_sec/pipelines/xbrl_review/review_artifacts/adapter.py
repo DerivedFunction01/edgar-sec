@@ -13,7 +13,7 @@ import pyarrow.parquet as pq
 from edgar_sec.infra.storage.review.adapter import ReviewArtifactAdapter
 from edgar_sec.infra.storage.review.diff import diff_json
 from edgar_sec.infra.storage.review.models import CaseDiff
-from edgar_sec.engine.xbrl.discovery.cohort import (
+from edgar_sec.pipelines.xbrl_review.cohort import (
     canonical_seed_cohort_path,
     canonical_vintage_cohort_path,
 )

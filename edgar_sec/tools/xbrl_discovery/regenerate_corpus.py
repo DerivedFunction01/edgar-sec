@@ -19,7 +19,7 @@ from edgar_sec.domain.document_inventory.models import IndexPageInput, ParsedInd
 from edgar_sec.domain.sec_urls import archives_url, index_url_for
 from edgar_sec.engine.document.html.normalizer import normalize_html_document
 from edgar_sec.engine.index_pages.parser import parse_html_index
-from edgar_sec.engine.xbrl.discovery.cohort import SeedFiling, load_seed_cohort
+from edgar_sec.tools.xbrl_discovery.cohort import SeedFiling, load_seed_cohort
 from edgar_sec.engine.xbrl.discovery.discovery import (
     DiscoveredLinkbase,
     LinkbaseType,

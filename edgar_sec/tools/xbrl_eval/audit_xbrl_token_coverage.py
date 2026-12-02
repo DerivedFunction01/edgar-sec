@@ -11,16 +11,15 @@ import sys
 
 import pyarrow.parquet as pq
 
-from edgar_sec.engine.xbrl.discovery.cohort import (
-    DISCOVERY_DIR,
-    canonical_seed_cohort_path,
-    load_seed_cohort,
-)
 from edgar_sec.engine.xbrl.discovery.fixture_miner import (
     BundleFacts,
     build_modelledness_report,
 )
-from edgar_sec.engine.xbrl.paths import resolve_xbrl_paths
+from edgar_sec.engine.xbrl.paths import corpus_root, resolve_xbrl_paths
+from edgar_sec.tools.xbrl_discovery.accession_lists import (
+    canonical_seed_cohort_path,
+)
+from edgar_sec.tools.xbrl_discovery.cohort import load_seed_cohort
 from edgar_sec.engine.xbrl.taxonomy.domain import load_domain_taxonomy
 from edgar_sec.infra.storage.atomic import atomic_write_json
 
@@ -101,7 +100,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not cohort_source.exists():
         sys.stderr.write(f"Cohort file not found: {cohort_source}\n")
         return 1
-    fixtures_dir = args.fixtures_dir or (DISCOVERY_DIR / "seed")
+    fixtures_dir = args.fixtures_dir or (corpus_root() / "seed")
     if not fixtures_dir.exists():
         sys.stderr.write(f"Fixtures directory not found: {fixtures_dir}\n")
         return 1

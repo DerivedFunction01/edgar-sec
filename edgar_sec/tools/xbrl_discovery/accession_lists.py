@@ -8,10 +8,25 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from edgar_sec.engine.xbrl.discovery.cohort import SeedFiling, load_seed_cohort
+from edgar_sec.tools.xbrl_discovery.cohort import SeedFiling, load_seed_cohort
 
 _LISTS_DIR = Path(__file__).resolve().parent / "accession_lists"
 CORPUS_NAMES = ("seed", "vintage", "sp100")
+
+
+def canonical_seed_cohort_path() -> Path:
+    """Path of the canonical seed cohort registry, the single cohort source."""
+    return accession_list_path("seed")
+
+
+def canonical_vintage_cohort_path() -> Path:
+    """Path of the canonical vintage cohort registry, the measurement corpus."""
+    return accession_list_path("vintage")
+
+
+def canonical_sp100_cohort_path() -> Path:
+    """Path of the canonical SP100 cohort registry, the scale corpus."""
+    return accession_list_path("sp100")
 
 
 def accession_list_path(corpus: str) -> Path:

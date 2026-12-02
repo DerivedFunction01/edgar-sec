@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from edgar_sec.engine.xbrl.discovery.cohort import load_canonical_union_cohort
+from edgar_sec.pipelines.xbrl_review.cohort import load_canonical_union_cohort
 from edgar_sec.engine.xbrl.evidence.evidence import EvidenceKnowledgeBase
 from edgar_sec.engine.xbrl.review.battery import BATTERY_SET, evaluate_battery
 from edgar_sec.engine.xbrl.review.benchmark_census import score_census

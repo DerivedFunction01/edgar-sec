@@ -13,10 +13,10 @@ from edgar_sec.engine.xbrl.review.benchmark import (
 )
 from edgar_sec.engine.xbrl.review.benchmark_census import score_census
 from edgar_sec.engine.xbrl.review.census_expectations import CENSUS_EXPECTATIONS
-from edgar_sec.engine.xbrl.discovery.cohort import (
+from edgar_sec.tools.xbrl_discovery.accession_lists import (
     canonical_seed_cohort_path,
-    load_seed_cohort,
 )
+from edgar_sec.tools.xbrl_discovery.cohort import load_seed_cohort
 from edgar_sec.engine.xbrl.taxonomy.domain import load_domain_taxonomy
 from edgar_sec.engine.xbrl.evidence.evidence import EvidenceKnowledgeBase
 from edgar_sec.engine.xbrl.solve.core.solver import XbrlConstraintSolver

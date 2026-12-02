@@ -4,7 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from edgar_sec.engine.xbrl.paths import default_taxonomy_dir, resolve_xbrl_paths
+from edgar_sec.engine.xbrl.paths import (
+    corpus_root,
+    default_taxonomy_dir,
+    resolve_xbrl_paths,
+)
 from edgar_sec.foundation.runtime.paths import (
     ENGINE_DIR,
     PACKAGE_ROOT,
@@ -48,6 +52,23 @@ def test_default_taxonomy_dir_is_package_anchored(tmp_path: Path) -> None:
     expected = PACKAGE_ROOT / ENGINE_DIR / XBRL_DIR / TAXONOMY_DIR
     assert resolve_xbrl_paths(repo_root=tmp_path).default_taxonomy_dir == expected
     assert expected.is_dir()
+
+
+def test_corpus_root_defaults_to_artifacts_convention(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify the unset override resolves under the artifacts root."""
+    monkeypatch.delenv("XBRL_CORPUS_ROOT", raising=False)
+    monkeypatch.setenv("ARTIFACTS_ROOT", str(tmp_path))
+    assert corpus_root() == tmp_path / "xbrl" / "corpus"
+
+
+def test_corpus_root_override_wins(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify the xbrl.corpus_root override names the corpus root."""
+    monkeypatch.setenv("XBRL_CORPUS_ROOT", str(tmp_path))
+    assert corpus_root() == tmp_path
 
 
 def test_taxonomy_archive_loads_from_an_arbitrary_working_directory(

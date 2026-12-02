@@ -24,8 +24,8 @@ from edgar_sec.apps.client.statements.presentation import (
     period_key_class,
 )
 from edgar_sec.apps.client.xbrl import Xbrl
+from edgar_sec.engine.xbrl.paths import corpus_root
 from edgar_sec.engine.xbrl.schema.models import XbrlFact
-from edgar_sec.engine.xbrl.discovery.cohort import DISCOVERY_DIR
 from edgar_sec.pipelines.xbrl_review.paths import FIXTURES_DIR
 from edgar_sec.foundation.runtime.resources import derive_resources
 from edgar_sec.infra.storage.atomic import atomic_write_json
@@ -38,7 +38,7 @@ PROBE_DIR = FIXTURES_DIR / "probe"
 
 def _cohort_root(cohort: str) -> Path:
     """One cohort's bundle root; probe resolves to its fixtures home."""
-    return PROBE_DIR if cohort == "probe" else DISCOVERY_DIR / cohort
+    return PROBE_DIR if cohort == "probe" else corpus_root() / cohort
 
 
 MODES = ("standard", "detailed", "summary")
@@ -475,7 +475,7 @@ def _filing_work(item: tuple[str, str, str | None]) -> tuple[str, str, dict[str,
             else:
                 peer, peer_error = _guard(
                     lambda target=peer_folder: Xbrl.from_bundle(
-                        DISCOVERY_DIR / "seed" / str(target), _worker_taxonomy()
+                        _cohort_root("seed") / str(target), _worker_taxonomy()
                     )
                 )
                 if peer_error is not None:

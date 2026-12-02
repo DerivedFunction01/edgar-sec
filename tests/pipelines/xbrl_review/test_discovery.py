@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from edgar_sec.engine.xbrl.discovery.cohort import (
+from edgar_sec.pipelines.xbrl_review.cohort import (
     canonical_seed_cohort_path,
     canonical_vintage_cohort_path,
 )

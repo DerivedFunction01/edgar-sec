@@ -6,7 +6,7 @@ from edgar_sec.domain.sec_urls import index_url_for
 from edgar_sec.engine.xbrl.discovery.acquisition import (
     CohortAcquisitionPipeline,
 )
-from edgar_sec.engine.xbrl.discovery.cohort import load_seed_cohort
+from edgar_sec.tools.xbrl_discovery.cohort import load_seed_cohort
 from edgar_sec.engine.xbrl.discovery.discovery import LinkbaseType
 from edgar_sec.engine.xbrl.storage.storage import read_linkbase_parquet
 from tests.support.fixtures import cohort_registry_path, fixture_path

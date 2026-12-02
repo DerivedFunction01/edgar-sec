@@ -13,6 +13,17 @@ _CORPUS_NAMES = ("seed", "vintage", "sp100")
 
 _TRACES_DIR = FIXTURES / "verification_traces"
 
+_REGENERATE_ROUTE = "python -m edgar_sec.tools.xbrl_discovery.regenerate_corpus"
+
+
+class CorpusAbsentError(Exception):
+    """A corpus bundle or source registry is absent from the corpus root."""
+
+
+def _absent(detail: str) -> CorpusAbsentError:
+    """The typed absence for a missing corpus, naming its regeneration route."""
+    return CorpusAbsentError(f"{detail}; regenerate the corpus via {_REGENERATE_ROUTE}")
+
 
 def bundle_dir(folder: str) -> Path:
     """A corpus bundle folder; it must exist in exactly one corpus root."""
@@ -21,6 +32,8 @@ def bundle_dir(folder: str) -> Path:
         for corpus in _CORPUS_NAMES
         if (corpus_dir(corpus) / folder).is_dir()
     ]
+    if not hits:
+        raise _absent(f"bundle folder {folder} in no corpus root")
     if len(hits) != 1:
         raise ValueError(f"bundle folder {folder} in {len(hits)} corpus roots")
     return hits[0]
@@ -54,19 +67,19 @@ def verification_trace(folder: str) -> dict[str, Any]:
 
 
 def corpus_source_bundles() -> list[dict[str, Any]]:
-    """All fixture source registry rows: seed, vintage, then SP100."""
-    bundles: list[dict[str, Any]] = []
-    for corpus in _CORPUS_NAMES:
-        payload = json.loads(
-            (corpus_dir(corpus) / "fixture_source_registry.json").read_text(
-                encoding="utf-8"
-            )
-        )
-        bundles.extend(payload["bundles"])
-    return bundles
+    """All fixture source registry rows, delegated to the tools owner."""
+    from edgar_sec.tools.xbrl_eval.xbrl_census_corpus import (
+        corpus_source_bundles as _tools_corpus_source_bundles,
+    )
+
+    try:
+        return _tools_corpus_source_bundles()
+    except FileNotFoundError as exc:
+        raise _absent("fixture source registry absent from the corpus root") from exc
 
 
 __all__ = [
+    "CorpusAbsentError",
     "bundle_dir",
     "bundle_text",
     "corpus_cohort_rows",

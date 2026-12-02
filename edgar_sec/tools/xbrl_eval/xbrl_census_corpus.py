@@ -11,7 +11,7 @@ import pyarrow.parquet as pq
 
 from edgar_sec.apps.client.xbrl import Xbrl
 from edgar_sec.domain.identity import AccessionNumber, Cik
-from edgar_sec.engine.xbrl.discovery.cohort import DISCOVERY_DIR
+from edgar_sec.engine.xbrl.paths import corpus_root
 from edgar_sec.engine.xbrl.schema.models import (
     CalculationArc,
     FilingXbrl,
@@ -26,9 +26,9 @@ CORPUS_NAMES = ("seed", "vintage")
 def bundle_dir(folder: str) -> Path:
     """A corpus bundle folder; it must exist in exactly one corpus root."""
     hits = [
-        DISCOVERY_DIR / name / folder
+        corpus_root() / name / folder
         for name in CORPUS_NAMES
-        if (DISCOVERY_DIR / name / folder).is_dir()
+        if (corpus_root() / name / folder).is_dir()
     ]
     if len(hits) != 1:
         raise ValueError(f"bundle folder {folder} in {len(hits)} corpus roots")
@@ -37,7 +37,7 @@ def bundle_dir(folder: str) -> Path:
 
 def corpus_cohort_rows() -> list[dict]:
     """All canonical cohort registry rows, seed first, then vintage."""
-    from edgar_sec.engine.xbrl.discovery.cohort import (
+    from edgar_sec.tools.xbrl_discovery.accession_lists import (
         canonical_seed_cohort_path,
         canonical_vintage_cohort_path,
     )
@@ -49,11 +49,11 @@ def corpus_cohort_rows() -> list[dict]:
 
 
 def corpus_source_bundles() -> list[dict]:
-    """All fixture source registry rows, seed corpus first, then vintage."""
+    """All fixture source registry rows: seed, vintage, then SP100."""
     bundles: list[dict] = []
-    for name in CORPUS_NAMES:
+    for name in (*CORPUS_NAMES, "sp100"):
         payload = json.loads(
-            (DISCOVERY_DIR / name / "fixture_source_registry.json").read_text(
+            (corpus_root() / name / "fixture_source_registry.json").read_text(
                 encoding="utf-8"
             )
         )
@@ -222,7 +222,7 @@ def corpus_folders() -> list[str]:
     return sorted(
         p.name
         for name in CORPUS_NAMES
-        for p in (DISCOVERY_DIR / name).iterdir()
+        for p in (corpus_root() / name).iterdir()
         if p.is_dir()
     )
 

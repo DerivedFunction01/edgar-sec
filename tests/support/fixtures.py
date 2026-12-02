@@ -27,11 +27,10 @@ _CORPUS_DIRS = ("seed", "vintage", "sp100")
 
 
 def corpus_dir(corpus: str) -> Path:
-    """A cohort bundle corpus: corpus root first, in-repo fallback."""
-    from edgar_sec.engine.xbrl.discovery.cohort import DISCOVERY_DIR, corpus_root
+    """A cohort bundle corpus, under the corpus root only."""
+    from edgar_sec.engine.xbrl.paths import corpus_root
 
-    external = corpus_root() / corpus
-    return external if external.is_dir() else DISCOVERY_DIR / corpus
+    return corpus_root() / corpus
 
 
 def _package_taxonomy_dir() -> Path:
@@ -217,9 +216,21 @@ def cohort_registry_path(name: str) -> Path:
 
     if name == PROBE_COHORT_FILE:
         return canonical_probe_cohort_path()
-    from edgar_sec.engine.xbrl.discovery.cohort import DISCOVERY_DIR
+    from edgar_sec.tools.xbrl_discovery.accession_lists import (
+        canonical_seed_cohort_path,
+        canonical_sp100_cohort_path,
+        canonical_vintage_cohort_path,
+    )
 
-    return DISCOVERY_DIR / name
+    canonical = {
+        "seed_cohort.json": canonical_seed_cohort_path,
+        "sp100_cohort.json": canonical_sp100_cohort_path,
+        "vintage_cohort.json": canonical_vintage_cohort_path,
+    }
+    resolver = canonical.get(name)
+    if resolver is not None:
+        return resolver()
+    return canonical_seed_cohort_path().parent / name
 
 
 def load_cohort_registry(name: str) -> Any:

@@ -12,12 +12,12 @@ from typing import Any
 from edgar_sec.domain.document_inventory.models import IndexPageInput, ParsedIndexPage
 from edgar_sec.domain.sec_urls import index_url_for
 from edgar_sec.engine.index_pages.parser import parse_html_index
-from edgar_sec.engine.xbrl.discovery.cohort import SeedFiling
 from edgar_sec.engine.xbrl.discovery.discovery import (
     DiscoveredLinkbase,
     extract_filing_linkbases,
 )
 from edgar_sec.engine.xbrl.paths import resolve_xbrl_paths
+from edgar_sec.engine.xbrl.schema.models import SeedFilingLike
 from edgar_sec.engine.xbrl.storage.storage import write_linkbase_parquet
 from edgar_sec.foundation.hashing import file_sha256
 from edgar_sec.foundation.runtime.memory import reclaim
@@ -29,7 +29,7 @@ from edgar_sec.infra.sec_http.client import SecHttpClient
 class FilingAcquisitionResult:
     """Outcome of acquiring linkbases and documents for one seed filing."""
 
-    filing: SeedFiling
+    filing: SeedFilingLike
     linkbases: tuple[DiscoveredLinkbase, ...]
     downloaded_paths: dict[str, Path]
     success: bool
@@ -46,7 +46,7 @@ class CohortAcquisitionPipeline:
 
     def acquire_filing(
         self,
-        filing: SeedFiling,
+        filing: SeedFilingLike,
         *,
         download_xml: bool = False,
         fixture_bytes: bytes | None = None,
@@ -110,7 +110,7 @@ class CohortAcquisitionPipeline:
 
     def acquire_cohort(
         self,
-        cohort: Sequence[SeedFiling],
+        cohort: Sequence[SeedFilingLike],
         *,
         download_xml: bool = False,
         output_parquet: Path | None = None,

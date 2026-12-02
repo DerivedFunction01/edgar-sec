@@ -7,7 +7,7 @@ from edgar_sec.engine.xbrl.review.benchmark import (
     run_benchmark,
 )
 from edgar_sec.engine.xbrl.review.chains import CHAIN_SET
-from edgar_sec.engine.xbrl.discovery.cohort import load_seed_cohort
+from edgar_sec.tools.xbrl_discovery.cohort import load_seed_cohort
 from edgar_sec.engine.xbrl.taxonomy.domain import load_domain_taxonomy
 from edgar_sec.engine.xbrl.evidence.evidence import EvidenceKnowledgeBase
 from edgar_sec.engine.xbrl.solve.core.solver import XbrlConstraintSolver
@@ -31,7 +31,7 @@ def test_execute_cohort_benchmark(tmp_path: Path) -> None:
     """Verify execute_cohort_benchmark writes JSON report to disk."""
     out_file = tmp_path / "report.json"
     report = execute_cohort_benchmark(
-        cohort_source=cohort_registry_path("seed_cohort.json"),
+        load_seed_cohort(cohort_registry_path("seed_cohort.json")),
         taxonomy_dir=fixture_path("xbrl/taxonomy"),
         output_path=out_file,
     )

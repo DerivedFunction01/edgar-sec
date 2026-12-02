@@ -143,9 +143,10 @@ consumed-but-regenerable data lives untracked. The cohort bundle corpora
 the tools-plane entry (`edgar_sec.tools.xbrl_discovery.regenerate_corpus`)
 into the corpus root (the `xbrl.corpus_root` setting, `XBRL_CORPUS_ROOT`;
 convention `<artifacts_root>/xbrl/corpus`), and consumers resolve them
-through the paths seam; the bundle directories stay wheel-excluded in
+through the paths seam; the fixture source registry's single write home
+is that corpus root. The bundle directories stay wheel-excluded in
 `pyproject.toml` as belt-and-braces. Tracked data is source input (the
-accession lists and cohort registries), authored data, and the excuse
+accession lists, which are the cohort registries), authored data, and the excuse
 residue registered under Data Tracking.
 
 **Determinism**: nondeterministic tests are removed, and flaky tests are
@@ -205,13 +206,14 @@ rule gets a per-file ignore with a rationale comment, never a bypass.
   whole. The remaining `tests/fixtures` mass (including the classes above)
   is authored miniatures, synthetic
   specimens, and parser fixtures authored in place. Source inputs are
-  tracked as inputs, not residue: the cohort registries
-  (`edgar_sec/engine/xbrl/discovery/`, plus
-  `edgar_sec/pipelines/xbrl_review/fixtures/sp100_cohort.json`) and the
-  probe registry (`edgar_sec/tools/xbrl_eval/probe_cohort.json`),
-  the discovery accession lists
-  (`edgar_sec/tools/xbrl_discovery/accession_lists/`), and the captured
-  manifest itself.
+  tracked as inputs, not residue: the cohort registries, which are the
+  tracked accession lists
+  (`edgar_sec/tools/xbrl_discovery/accession_lists/`; the cohort loader
+  and canonical paths live in `edgar_sec/tools/xbrl_discovery/`), the
+  review plane's own sp100 registry
+  (`edgar_sec/pipelines/xbrl_review/fixtures/sp100_cohort.json`), the
+  probe registry (`edgar_sec/tools/xbrl_eval/probe_cohort.json`), and the
+  captured manifest itself.
 - **Dedupe closure test**: a recognizer/helper family closes only on a fresh
   census reading zero private copies AND its home registered AND its shape
   rule live in the scanner. Diverged copies need priced behavior proof before

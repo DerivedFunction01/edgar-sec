@@ -231,6 +231,14 @@ _CENSUS_SCOPED_CLUSTERS = (
             ("edgar_sec/pipelines/feeds/cli.py", "main"),
         }
     ),
+    # T-23 `load_seed_cohort` — layer-forced pair (seed-cohort census):
+    # the pipeline cannot import the tools loader that owns the schema.
+    frozenset(
+        {
+            ("edgar_sec/tools/xbrl_discovery/cohort.py", "load_seed_cohort"),
+            ("edgar_sec/pipelines/xbrl_review/cohort.py", "load_seed_cohort"),
+        }
+    ),
 )
 
 _MIN_NODES = 6

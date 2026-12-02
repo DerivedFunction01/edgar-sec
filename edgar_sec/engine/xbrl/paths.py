@@ -9,9 +9,14 @@ from edgar_sec.foundation.runtime.paths import (
     TAXONOMY_ARCHIVE_DIR,
     XBRL_DIR,
     ProjectPaths,
+    dataset_root,
     package_taxonomy_dir,
     resolve_paths,
 )
+from edgar_sec.foundation.runtime.settings import resolve_settings
+
+XBRL_DATASET = "xbrl"
+CORPUS_DIR = "corpus"
 
 XML_CACHE_DIR = "xml"
 TAXONOMY_ARCHIVE_SOURCE_CACHE_DIR = "taxonomy-archive-src"
@@ -228,3 +233,14 @@ def resolve_xbrl_paths(
 def default_taxonomy_dir(repo_root: Path | str | None = None) -> Path:
     """Return default directory housing built-in domain taxonomy files."""
     return resolve_xbrl_paths(repo_root=repo_root).default_taxonomy_dir
+
+
+def corpus_root() -> Path:
+    """Corpus root: the ``xbrl.corpus_root`` override when set, else the
+    artifacts-root convention ``<artifacts_root>/xbrl/corpus``.
+    """
+    configured = resolve_settings().get("xbrl.corpus_root", "")
+    text = str(configured).strip() if configured is not None else ""
+    if text:
+        return Path(text)
+    return dataset_root(resolve_paths().artifacts_root, XBRL_DATASET) / CORPUS_DIR

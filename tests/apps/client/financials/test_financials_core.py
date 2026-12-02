@@ -11,7 +11,7 @@ from edgar_sec.apps.client.financials.financials_core import FinancialsCore
 from edgar_sec.apps.client.core.kernel import FilingKernel
 from edgar_sec.apps.client.xbrl import Xbrl
 from edgar_sec.domain.identity import AccessionNumber, Cik
-from edgar_sec.engine.xbrl.discovery.cohort import (
+from edgar_sec.tools.xbrl_discovery.accession_lists import (
     canonical_seed_cohort_path,
     canonical_vintage_cohort_path,
 )

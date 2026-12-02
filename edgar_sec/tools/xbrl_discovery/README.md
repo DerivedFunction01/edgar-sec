@@ -15,8 +15,12 @@ corpus bundles from the tracked accession lists (`accession_lists/`).
   outside the repository; only derived Parquet slices land in-tree.
 - **One slice per vintage**: Each (taxonomy, version) writes its own slice
   under the taxonomy archive dir.
-- **Canonical cohort registry**: Seed filings resolve from the canonical
-  cohort file shared with evaluation.
+- **Canonical cohort registry**: The tracked accession lists
+  (`accession_lists/`) are the cohort registries — the single tracked
+  home of the seed, vintage, and sp100 rows. The cohort record loader
+  (`cohort.py`) and the canonical registry paths (`accession_lists.py`)
+  live in this package: generation and comparison happen at this layer,
+  and no cohort data or canonical path lives in the engine.
 - **Corpus regeneration writes out-of-repo only**: `regenerate_corpus`
   rebuilds each corpus's per-filing bundles (facts, arcs, declarations,
   namespaces, normalized text, fixture source registry) from its tracked

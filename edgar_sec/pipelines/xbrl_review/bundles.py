@@ -13,13 +13,14 @@ from typing import Any
 
 import pyarrow.parquet as pq
 
-from edgar_sec.engine.xbrl.discovery.cohort import (
+from edgar_sec.pipelines.xbrl_review.cohort import (
     SeedFiling,
     canonical_seed_cohort_path,
     canonical_sp100_cohort_path,
     canonical_vintage_cohort_path,
     load_seed_cohort,
 )
+from edgar_sec.pipelines.xbrl_review.paths import corpus_root
 from edgar_sec.engine.xbrl.schema.models import (
     CalculationArc,
     ConceptDeclaration,
@@ -73,17 +74,17 @@ class LoadedFiling:
 
 
 def bundle_root(registry_path: Path) -> Path:
-    """The corpus root holding a cohort registry's bundles: beside the
-    registry itself (<name>_cohort.json -> <name/>), in-repo or external.
+    """The corpus holding a cohort registry's bundles, under the corpus
+    root only (<name>_cohort.json -> <corpus_root>/<name>/).
     """
-    return registry_path.parent / registry_path.stem.removesuffix("_cohort")
+    return corpus_root() / registry_path.stem.removesuffix("_cohort")
 
 
 def _folder_by_accession(registry_path: Path) -> dict[str, str]:
     source_registry = bundle_root(registry_path) / _SOURCE_REGISTRY_FILE
     if not source_registry.is_file():
         raise BundleNotFoundError(
-            f"no fixture source registry beside cohort registry {registry_path}"
+            f"no fixture source registry in corpus for cohort registry {registry_path}"
         )
     payload = json.loads(source_registry.read_text(encoding="utf-8"))
     return {
@@ -103,8 +104,8 @@ def _canonical_registry_paths() -> tuple[Path, ...]:
 def corpus_registry_paths() -> tuple[Path, ...]:
     """Canonical registries in bundle search order, through the paths seam.
 
-    Each path resolves corpus-root-first with the in-repo registry as
-    fallback; an external registry's bundles resolve beside it.
+    The registries are the canonical tools-plane paths; their bundles
+    resolve under the corpus root only, via ``bundle_root``.
     """
     return _canonical_registry_paths()
 
@@ -112,8 +113,8 @@ def corpus_registry_paths() -> tuple[Path, ...]:
 def corpus_registry_path(source_ref: str | None) -> Path | None:
     """Corpus registry named by a projection source ref, when it is one.
 
-    A corpus registry is a cohort JSON whose bundle root beside it
-    holds a fixture source registry; anything else returns None.
+    A corpus registry is a cohort JSON whose corpus under the corpus
+    root holds a fixture source registry; anything else returns None.
     """
     if not source_ref:
         return None

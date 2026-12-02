@@ -4,9 +4,23 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import Mapping
+from typing import Mapping, Protocol
 
 from edgar_sec.domain.identity import AccessionNumber, Cik
+
+
+class SeedFilingLike(Protocol):
+    """Structural record of one cohort filing, as engine consumers read it."""
+
+    firm: str
+    company_name: str
+    cik: Cik
+    sic_code: int
+    sector: str
+    fy: int
+    form: str
+    accession: AccessionNumber
+    sec_filing_url: str
 
 
 @lru_cache(maxsize=65536)
