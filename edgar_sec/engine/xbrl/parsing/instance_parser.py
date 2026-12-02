@@ -180,8 +180,10 @@ def _resolve_qname(tag: str, ns_map: dict[str, str]) -> str:
     if "srt" in ns:
         return f"srt:{local}"
 
-    token = ns.rstrip("/").split("/")[-1].split("#")[-1]
-    return f"{token}:{local}"
+    # No bound prefix is known for this namespace: return the local name
+    # unqualified rather than fabricating a prefix from the namespace URI
+    # (whose last segment is a version or date token, not a prefix).
+    return local
 
 
 def _semantic_identity(fact: XbrlFact) -> tuple[object, ...]:
