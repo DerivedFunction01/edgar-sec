@@ -33,6 +33,12 @@ def key_value_result(
     )
 
 
+def snapshot_console(session: Any) -> Any:
+    """The session facade's snapshot console, called when it is a factory."""
+    console = session.facade.snapshots
+    return console() if callable(console) else console
+
+
 def split_tokens(raw: str) -> tuple[str, ...]:
     """Split a comma/space separated operator argument into tokens."""
     return tuple(raw.replace(",", " ").split())
@@ -163,5 +169,6 @@ __all__ = [
     "make_module_getattr",
     "make_register",
     "make_spec",
+    "snapshot_console",
     "split_tokens",
 ]

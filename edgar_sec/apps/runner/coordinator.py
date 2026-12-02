@@ -56,6 +56,31 @@ class ProfileResolutionError(ValueError):
     """Requested document roles cannot be resolved into a target profile."""
 
 
+class FilingCatalogMissingError(RuntimeError):
+    """No active filing catalog is published in the artifacts root.
+
+    Carries the missing prerequisite and its build route: the
+    ``filing_catalog`` materialize/publish path from a metadata snapshot.
+    """
+
+    prerequisite = "active filing catalog"
+    build_route = (
+        "python run.py filing-catalog materialize "
+        "--source-snapshot <metadata-sync snapshot id>"
+    )
+
+    def __init__(self, message: str | None = None) -> None:
+        super().__init__(
+            message
+            or (
+                "no active filing catalog discovered in artifacts: "
+                f"missing prerequisite: {self.prerequisite}; build it from a "
+                f"metadata-sync snapshot with `{self.build_route}` "
+                "(filing_catalog materialize/publish), then retry"
+            )
+        )
+
+
 class PipelineRunner:
     """Coordinates verified pipeline primitives into high-throughput execution."""
 
@@ -257,7 +282,7 @@ class PipelineRunner:
     ) -> str:
         catalog_id = current_catalog_id(self.catalog_paths)
         if not catalog_id:
-            raise RuntimeError("no active filing catalog discovered in artifacts")
+            raise FilingCatalogMissingError()
         plan_meta = build_catalog_plan(
             catalog=catalog_id,
             output_root=self.catalog_paths.artifacts_root,
@@ -396,4 +421,4 @@ class PipelineRunner:
         return result
 
 
-__all__ = ["PipelineRunner", "ProfileResolutionError"]
+__all__ = ["FilingCatalogMissingError", "PipelineRunner", "ProfileResolutionError"]

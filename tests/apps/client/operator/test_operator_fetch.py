@@ -12,11 +12,15 @@ import pytest
 from edgar_sec.apps.client.operator import (
     operator,
     operator_fetch,
+    operator_provenance,
     operator_run_records,
+    operator_selection,
 )
 from edgar_sec.apps.client.operator import operator_session
 from edgar_sec.apps.client.operator import operator_execution
 from edgar_sec.apps.client.models import FilingsResult
+from edgar_sec.apps.client.models_query import UNCONSTRAINED_FETCH_MESSAGE
+from edgar_sec.apps.runner.coordinator import FilingCatalogMissingError
 from edgar_sec.domain.document.aggregate import FilingAggregate
 from edgar_sec.domain.identity import AccessionNumber, Cik
 from edgar_sec.foundation.runtime.interactive import MenuAction
@@ -271,8 +275,25 @@ def test_seed_fetch_refusal_binds_without_facade_call(tmp_path: Path) -> None:
     for options in ({}, {"limit": 5}, {"roles": ["ex-101"]}):
         outcome = _run("fetch", session, options)
         assert outcome.error_code == "refused"
+        assert outcome.data["message"] == UNCONSTRAINED_FETCH_MESSAGE
     assert facade.calls == []
     assert not (tmp_path / "operator-runs").exists()
+
+
+def test_missing_catalog_is_external_failure_with_route(tmp_path: Path) -> None:
+    facade = _FakeFacade(tmp_path, stats=[_STATS_BEFORE, _STATS_AFTER])
+    facade.fetch_error = FilingCatalogMissingError()
+    session = operator_session.ClientSession(facade=facade)
+    outcome = _run("fetch", session, {"forms": ["10-K"]})
+    assert outcome.error_code == "external_failure"
+    message = outcome.data["message"]
+    assert "active filing catalog" in message
+    assert "run.py filing-catalog materialize" in message
+    assert "metadata-sync snapshot" in message
+    assert "Traceback" not in message
+    record = _record(session, session.last_run_record)
+    assert record["error_code"] == "external_failure"
+    assert record["error"] == message
 
 
 def test_set_fetch_member_failure_beside_successes(tmp_path: Path) -> None:
@@ -300,8 +321,10 @@ def test_set_fetch_member_failure_beside_successes(tmp_path: Path) -> None:
     assert record["selection"] == {
         "kind": "set",
         "set_name": "work",
+        "drive": "accessions",
         "accessions": [_acc(1), _acc(2), _acc(3)],
     }
+    assert record["drive"] == "accessions"
     assert record["member_accounting"] == accounting
     assert record["engine"] == "pipeline"
 
@@ -563,3 +586,86 @@ def test_menu_fetch_action_gathers_then_executes(tmp_path: Path, monkeypatch) ->
     assert facade.calls[0][1]["forms"] == ("10-K",)
     assert session.sets["main"].accessions == frozenset({_acc(1)})
     assert session.last_run_record
+
+
+def _seeded_session(tmp_path: Path):
+    result = _result(tmp_path, [(1, "10-K"), (2, "10-Q")])
+    facade = _FakeFacade(tmp_path, fetch_result=result)
+    session = operator_session.ClientSession(facade=facade)
+    seeded = _run(
+        "seed_query",
+        session,
+        {"into": "tech", "tickers": ["AAPL"], "forms": ["10-K"], "limit": 5},
+    )
+    assert seeded.error_code is None
+    return session, facade
+
+
+def test_query_seeded_set_fetch_redrives_seed_fast(tmp_path: Path) -> None:
+    session, facade = _seeded_session(tmp_path)
+    outcome = _run("fetch", session, {"set_name": "tech"})
+    assert outcome.error_code is None
+    assert outcome.data["engine"] == "fast"
+    assert outcome.data["drive"] == "seed"
+    kind, kwargs = facade.calls[-1]
+    assert kind == "fetch"
+    assert kwargs["tickers"] == ("AAPL",)
+    assert kwargs["forms"] == ("10-K",)
+    assert kwargs["accessions"] == ()
+    assert kwargs["limit"] == 5
+    record = _record(session, outcome.data["record_id"])
+    assert record["drive"] == "seed"
+    assert record["engine"] == "fast"
+    assert record["selection"]["kind"] == "set"
+    assert record["selection"]["drive"] == "seed"
+    assert record["selection"]["seed"]["tickers"] == ["AAPL"]
+    assert record["selection"]["seed"]["limit"] == 5
+    assert operator_provenance.seed_provenance(session, "tech") is not None
+
+
+def test_query_seeded_set_fetch_nonprimary_roles_keep_pipeline(
+    tmp_path: Path,
+) -> None:
+    session, facade = _seeded_session(tmp_path)
+    outcome = _run(
+        "fetch", session, {"set_name": "tech", "roles": ["primary", "ex-101"]}
+    )
+    assert outcome.error_code is None
+    assert outcome.data["engine"] == "pipeline"
+    assert outcome.data["drive"] == "accessions"
+    assert facade.calls[-1][1]["accessions"] == (_acc(1), _acc(2))
+    record = _record(session, outcome.data["record_id"])
+    assert record["drive"] == "accessions"
+    assert record["engine"] == "pipeline"
+
+
+def test_query_seeded_set_fetch_in_pipeline_context_keeps_pipeline(
+    tmp_path: Path,
+) -> None:
+    session, facade = _seeded_session(tmp_path)
+    session.read_context.mode = "pipeline"
+    outcome = _run("fetch", session, {"set_name": "tech"})
+    assert outcome.error_code is None
+    assert outcome.data["engine"] == "pipeline"
+    assert outcome.data["drive"] == "accessions"
+    assert facade.calls[-1][1]["accessions"] == (_acc(1), _acc(2))
+    assert facade.calls[-1][1]["tickers"] == ()
+
+
+def test_intersected_set_fetch_keeps_pipeline_drive(tmp_path: Path) -> None:
+    session, facade = _seeded_session(tmp_path)
+    session.add_set("bare", [_acc(2), _acc(3)])
+    cut = _run("intersect", session, {"left": "tech", "right": "bare", "into": "cut"})
+    assert cut.error_code is None
+    assert operator_provenance.seed_provenance(session, "cut") is None
+    reason = operator_provenance.seed_provenance_drop_reason(session, "cut")
+    assert "intersect" in reason
+    outcome = _run("fetch", session, {"set_name": "cut"})
+    assert outcome.error_code is None
+    assert outcome.data["engine"] == "pipeline"
+    assert outcome.data["drive"] == "accessions"
+    assert facade.calls[-1][1]["accessions"] == (_acc(2),)
+    record = _record(session, outcome.data["record_id"])
+    assert record["drive"] == "accessions"
+    assert record["engine"] == "pipeline"
+    assert record["selection"]["drive"] == "accessions"

@@ -13,6 +13,7 @@ from dataclasses import MISSING, dataclass, fields, replace
 from pathlib import Path
 from typing import Any, get_args, get_origin, get_type_hints
 
+from edgar_sec.apps.client.models_query import UNCONSTRAINED_FETCH_MESSAGE
 from edgar_sec.apps.client.operator.operator_kit import (
     accession_text as _accession_text,
     error_result as _error,
@@ -21,6 +22,14 @@ from edgar_sec.apps.client.operator.operator_kit import (
     make_module_getattr,
     make_register,
     split_tokens as _split,
+)
+from edgar_sec.apps.client.operator.operator_provenance import (
+    SeedProvenance,
+    _carried_provenance,
+    _drop_register,
+    _forget_provenance,
+    _provenance_register,
+    store_working_set,
 )
 from edgar_sec.foundation.runtime.interactive import prompt_confirm, prompt_text
 from edgar_sec.foundation.runtime.render import Grid, KeyValueRow
@@ -43,10 +52,8 @@ __all__ = [
     "build_specs",
     "catalog_rows",
     "filter_result_to_accessions",
-    "make_working_set",
     "register",
     "result_accessions",
-    "store_working_set",
 ]
 
 
@@ -58,7 +65,7 @@ _SNAP_HELP = "Selects by form. Refusal: a seed with no forms, CIKs, or dates is 
 _ID_HELP = "Company identifier: a CIK or ticker resolves directly; a name resolves through scored candidates over the catalog's name data, and a near-tie refuses with the candidates listed rather than picking one. It is the seed's constraint, so an empty identifier is refused."
 _FILE_HELP = "JSON or Parquet dataset with an accession column/list (the xbrl_review dataset idiom); the file is the constraint, so an empty path is refused. Accessions only are retained, never a result."
 _FORM_HELP = "Forms to remove or keep; an empty list is refused, and a set with no retained result is refused because its forms cannot be known."
-_MSG_QUERY = "seed refused: no constraining input (tickers, ciks, accessions, forms, or dates); a limit alone is not a constraint"
+_MSG_QUERY = UNCONSTRAINED_FETCH_MESSAGE
 _MSG_SNAP = "seed refused: no constraining input (forms, ciks, or dates); a limit alone is not a constraint"
 
 
@@ -241,30 +248,6 @@ def filter_result_to_accessions(result: Any, keep: frozenset[str]) -> Any:
     return None
 
 
-def make_working_set(accessions: Iterable[str] | None = None, *, result: Any = None):
-    """Build a WorkingSet; a result alone takes its catalog accessions.
-
-    Shared construction for later feed-event and local-search seeds.
-    """
-    from edgar_sec.apps.client.operator.operator_session import WorkingSet
-
-    if accessions is None:
-        accessions = result_accessions(result) if result is not None else ()
-    return WorkingSet(accessions=frozenset(accessions), result=result)
-
-
-def store_working_set(
-    session: Any,
-    name: str,
-    accessions: Iterable[str] | None = None,
-    *,
-    result: Any = None,
-):
-    """Store a set built by ``make_working_set`` and make it the current set."""
-    working = make_working_set(accessions, result=result)
-    return session.add_set(name, working.accessions, result=working.result)
-
-
 _key_value = partial(key_value_result, hints=("vars", "peek"))
 
 
@@ -289,8 +272,16 @@ def _resolve(session: Any, name: str) -> tuple[str, Any]:
     return (resolved, session.sets.get(resolved)) if resolved else ("", None)
 
 
-def _seeded(session: Any, into: str, result: Any, source: str, extra: dict):
-    working = store_working_set(session, into, result=result)
+def _seeded(
+    session: Any,
+    into: str,
+    result: Any,
+    source: str,
+    extra: dict,
+    *,
+    seed: SeedProvenance | None = None,
+):
+    working = store_working_set(session, into, result=result, seed=seed)
     data = {"set": into, "count": len(working), "source": source, **extra}
     rows = (("set", into), ("count", str(len(working))), ("source", source))
     return _key_value(f"Seeded set {into}", data, rows)
@@ -324,7 +315,15 @@ def _execute_seed_query(options: SeedQueryOptions, session: Any):
         snapshot=context.snapshot,
     )
     extra = {"mode": context.mode, "snapshot": context.snapshot}
-    return _seeded(session, options.into, result, "query", extra)
+    provenance = SeedProvenance(
+        tickers=tuple(options.tickers),
+        ciks=tuple(options.ciks),
+        accessions=tuple(options.accessions),
+        forms=tuple(options.forms),
+        dates=options.dates,
+        limit=options.limit,
+    )
+    return _seeded(session, options.into, result, "query", extra, seed=provenance)
 
 
 def _execute_seed_snapshot(options: SeedSnapshotOptions, session: Any):
@@ -434,10 +433,22 @@ def _combine(session: Any, options: CombineOptions, mode: str, title: str):
         if left.result is not None:
             retained = filter_result_to_accessions(left.result, frozenset(survivors))
     into = options.into or left_name
-    working = store_working_set(session, into, survivors, result=retained)
+    carried, drop_reason = _carried_provenance(
+        session, mode, ((left_name, left), (options.right, right)), survivors
+    )
+    working = store_working_set(
+        session,
+        into,
+        survivors,
+        result=retained,
+        seed=carried,
+        provenance_drop=drop_reason,
+    )
     data = {"set": into, "left": left_name, "right": options.right}
     data["count"] = len(working)
     data["retained_result"] = retained is not None
+    if drop_reason:
+        data["seed_provenance_dropped"] = drop_reason
     rows = (
         ("set", into),
         ("left", f"{left_name} ({len(left)})"),
@@ -471,8 +482,20 @@ def _filter_accessions(session, options, keep: bool, title: str):
     if source.result is not None:
         retained = filter_result_to_accessions(source.result, frozenset(survivors))
     into = options.into or name
-    working = store_working_set(session, into, survivors, result=retained)
+    carried, drop_reason = _carried_provenance(
+        session, title, ((name, source),), frozenset(survivors)
+    )
+    working = store_working_set(
+        session,
+        into,
+        survivors,
+        result=retained,
+        seed=carried,
+        provenance_drop=drop_reason,
+    )
     data = {"set": into, "source": name, "count": len(working)}
+    if drop_reason:
+        data["seed_provenance_dropped"] = drop_reason
     rows = (("set", into), ("source", name), ("count", str(len(working))))
     return _key_value(title, data, rows)
 
@@ -508,8 +531,20 @@ def _filter_form(session: Any, options: FilterFormOptions, keep: bool, title: st
     )
     retained = filter_result_to_accessions(source.result, survivors)
     into = options.into or name
-    working = store_working_set(session, into, survivors, result=retained)
+    carried, drop_reason = _carried_provenance(
+        session, title, ((name, source),), survivors
+    )
+    working = store_working_set(
+        session,
+        into,
+        survivors,
+        result=retained,
+        seed=carried,
+        provenance_drop=drop_reason,
+    )
     data = {"set": into, "source": name, "count": len(working), "forms": sorted(wanted)}
+    if drop_reason:
+        data["seed_provenance_dropped"] = drop_reason
     rows = (("set", into), ("source", name), ("count", str(len(working))))
     return _key_value(title, data, rows)
 
@@ -527,6 +562,7 @@ def _execute_drop_set(options: DropSetOptions, session: Any):
     if working is None:
         return _not_found("key_value", "Drop set", name)
     del session.sets[name]
+    _forget_provenance(session, name)
     if session.current_set_name == name:
         session.current_set_name = ""
     data = {"dropped": name, "count": len(working)}
@@ -537,6 +573,8 @@ def _execute_drop_set(options: DropSetOptions, session: Any):
 def _execute_clear_sets(options: ClearSetsOptions, session: Any):
     cleared = len(session.sets)
     session.sets.clear()
+    _provenance_register(session).clear()
+    _drop_register(session).clear()
     session.current_set_name = ""
     return _key_value("Clear sets", {"cleared": cleared}, (("cleared", str(cleared)),))
 

@@ -31,6 +31,18 @@ def test_resolve_xbrl_paths(tmp_path: Path) -> None:
     assert default_taxonomy_dir().name == "taxonomy"
 
 
+def test_taxonomy_archive_cache_dirs_live_under_the_artifacts_root(
+    tmp_path: Path,
+) -> None:
+    """Lazily built slices and their source schemas cache beside the artifacts."""
+    paths = resolve_xbrl_paths(artifacts_root=tmp_path)
+    assert paths.taxonomy_archive_cache_dir == tmp_path / "xbrl" / "archive"
+    assert paths.taxonomy_archive_source_cache_dir == (
+        tmp_path / "xbrl" / "taxonomy-archive-src"
+    )
+    assert paths.taxonomy_archive_cache_dir != paths.default_taxonomy_archive_dir
+
+
 def test_default_taxonomy_dir_is_package_anchored(tmp_path: Path) -> None:
     """Package data self-locates: the caller's root cannot move the taxonomy."""
     expected = PACKAGE_ROOT / ENGINE_DIR / XBRL_DIR / TAXONOMY_DIR

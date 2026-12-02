@@ -407,6 +407,65 @@ def test_lazy_index_bundle_must_match_the_selected_form(tmp_path, monkeypatch):
     assert read_fixture_lazy_index(paths, "fixture-plan", _ACCESSION).body == index_body
 
 
+def test_lazy_docs_empty_index_is_terminal_without_bundle_retrieval(
+    tmp_path, monkeypatch
+) -> None:
+    paths = resolve_acquisition_paths(artifacts_root=tmp_path)
+    _write_fixture_plan(paths, lazy=True)
+    index_url = f"{_ROOT_URL}{_ACCESSION}-index.html"
+    bundle_url = f"{_ROOT_URL}{_ACCESSION}.txt"
+    index_body = b"<html>pre-modern index</html>"
+    transport = _Transport({index_url: index_body})
+    entry = InventoryEntry(
+        entry_id="directory-row",
+        accession=AccessionNumber(_ACCESSION),
+        table_kind="document_format",
+        row_ordinal=0,
+        sequence=1,
+        document_type="10-K",
+        document_label=None,
+        description="Annual report",
+        filename=None,
+        href="/Archives/edgar/data/1/",
+        archive_url=None,
+        byte_size=None,
+    )
+
+    def parse_index(page):
+        return ParsedIndexPage(
+            page.accession,
+            page.source_url,
+            hashlib.sha256(page.response_bytes).hexdigest(),
+            (entry,),
+            bundle_url,
+            len(index_body),
+            None,
+            ParserDiagnostics((), 0),
+        )
+
+    def forbidden_extract(*args, **kwargs):
+        raise AssertionError("bundle sequence retrieval must not be attempted")
+
+    monkeypatch.setattr(
+        "edgar_sec.pipelines.document_acquisition.fixture_store.plan_capture.parse_html_index",
+        parse_index,
+    )
+    monkeypatch.setattr(
+        "edgar_sec.pipelines.document_acquisition.fixture_store.plan_capture.extract_bundle_sequence",
+        forbidden_extract,
+    )
+
+    result = capture_fixture_plan(
+        "fixture-plan", paths=paths, max_body_bytes=1024, transport=transport
+    )
+
+    assert result.captured_cases == 0
+    assert result.failed_targets == 1
+    assert result.failure_counts == {"required_missing": 1}
+    assert transport.calls == [index_url]
+    assert list(list_fixture_cases(paths, fixture_id="fixture-plan")) == []
+
+
 def test_fixture_fill_rejects_oversized_response(tmp_path) -> None:
     paths = resolve_acquisition_paths(artifacts_root=tmp_path)
     _write_fixture_plan(paths, lazy=False)

@@ -46,6 +46,7 @@ _ALLOWED_PATHS = (
     "edgar_sec/domain/forms/families/processing_catalog.py",
     "edgar_sec/domain/forms/families/processing_standalone_profiles.py",
     "edgar_sec/tools/document_inventory/progress_scale_check.py",
+    "edgar_sec/tools/packaging/install_battery.py",
 )
 
 

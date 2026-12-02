@@ -62,7 +62,9 @@ class SnapshotConsole:
             ptr = catalog.read_pointer("main")
             if ptr is None:
                 raise ValueError(
-                    "cannot tag without snapshot_id: main branch has no tip"
+                    "cannot tag without snapshot_id: main branch has no tip; "
+                    "snapshots are produced by pipeline/snapshot runs and "
+                    "this console only reads and tags them"
                 )
             target_id = str(ptr["snapshot_id"])
         catalog.create_tag(name, target_id, message=message)
@@ -139,7 +141,12 @@ def query_filings_from_snapshot(
             resolved_id = snapshot_id_or_tag
 
     if resolved_id is None:
-        raise ValueError(f"snapshot, tag, or branch not found: {snapshot_id_or_tag!r}")
+        raise ValueError(
+            f"snapshot, tag, or branch not found: {snapshot_id_or_tag!r}; "
+            "snapshots are produced by pipeline/snapshot runs and this "
+            "surface only reads and tags them, so populate the snapshot "
+            "store with a pipeline/snapshot run first"
+        )
 
     target_forms = {f.upper() for f in forms} if forms else None
     target_ciks = {str(Cik.from_raw(c).value).zfill(10) for c in ciks} if ciks else None

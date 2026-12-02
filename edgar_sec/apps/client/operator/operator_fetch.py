@@ -12,6 +12,10 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from typing import Any
 
+from edgar_sec.apps.client.models_query import (
+    UNCONSTRAINED_FETCH_MESSAGE,
+    has_constraint,
+)
 from edgar_sec.apps.client.operator.operator_kit import (
     error_result as _error,
     help_field as _f,
@@ -20,6 +24,7 @@ from edgar_sec.apps.client.operator.operator_kit import (
     make_module_getattr,
     make_register,
     make_spec,
+    snapshot_console,
     split_tokens as _split,
 )
 from edgar_sec.foundation.runtime.interactive import prompt_confirm, prompt_text
@@ -40,7 +45,6 @@ __all__ = [
 
 
 _MODES = ("fast", "pipeline", "snapshot")
-_MSG_SEED = "seed refused: no constraining input (tickers, ciks, accessions, forms, or dates); a limit alone is not a constraint"
 _SET_HELP = "Target set; empty means the current set (or 'main'). With no seed fields, the fetch is set-driven and reads accessions from this set."
 _SEED_HELP = "Seed field (FilingQuery vocabulary); any seed field present makes the fetch seed-driven. Refusal: a seed with no tickers, CIKs, accessions, forms, or dates is refused; a limit alone is not a constraint."
 _MODE_HELP = "Engine mode (fast, pipeline, snapshot). When set, it first updates the session read context, then the fetch uses the context's mode; empty leaves the context unchanged. Mode is never inferred from the query shape."
@@ -106,16 +110,6 @@ def _absent(kind: str, title: str, message: str, data: dict):
     return _error(kind, "absent", title, message, {**data, "present": False})
 
 
-def _has_seed(options: FetchOptions) -> bool:
-    return bool(
-        options.tickers
-        or options.ciks
-        or options.accessions
-        or options.forms
-        or options.dates
-    )
-
-
 def _seed_fields(options: FetchOptions) -> dict[str, Any]:
     names = (
         "tickers",
@@ -154,12 +148,37 @@ def _run_fetch(
         return _error("key_value", "invalid_options", title, "workers below 1")
     context = session.read_context
     requested: list[str] | None = None
+    drive_kind = "accessions"
+    store_seed = None
+    effective_limit = options.limit
     if selection_override is not None:
         requested = [str(a) for a in selection_override.get("accessions", [])]
         selection = _json_native(selection_override)
+        selection["drive"] = "accessions"
         drive: dict[str, Any] = {"accessions": tuple(requested)}
-    elif _has_seed(options):
-        selection = {"kind": "seed", "seed": _seed_fields(options)}
+    elif has_constraint(
+        tickers=options.tickers,
+        ciks=options.ciks,
+        accessions=options.accessions,
+        forms=options.forms,
+        dates=options.dates,
+    ):
+        from edgar_sec.apps.client.operator.operator_provenance import SeedProvenance
+
+        selection = {
+            "kind": "seed",
+            "seed": _seed_fields(options),
+            "drive": "seed",
+        }
+        drive_kind = "seed"
+        store_seed = SeedProvenance(
+            tickers=tuple(options.tickers),
+            ciks=tuple(options.ciks),
+            accessions=tuple(options.accessions),
+            forms=tuple(options.forms),
+            dates=options.dates,
+            limit=options.limit,
+        )
         drive = {
             "tickers": tuple(options.tickers),
             "ciks": tuple(options.ciks),
@@ -178,12 +197,44 @@ def _run_fetch(
                     title,
                     f"set not found: {options.set_name}",
                 )
-            return _error("key_value", "refused", title, _MSG_SEED)
+            return _error("key_value", "refused", title, UNCONSTRAINED_FETCH_MESSAGE)
         if not working.accessions:
-            return _error("key_value", "refused", title, _MSG_SEED)
+            return _error("key_value", "refused", title, UNCONSTRAINED_FETCH_MESSAGE)
         requested = sorted(working.accessions)
-        selection = {"kind": "set", "set_name": name, "accessions": requested}
-        drive = {"accessions": tuple(requested)}
+        from edgar_sec.apps.client.operator.operator_provenance import seed_provenance
+
+        provenance = seed_provenance(session, name)
+        if (
+            provenance is not None
+            and context.mode == "fast"
+            and tuple(options.roles) == ("primary",)
+        ):
+            drive_kind = "seed"
+            store_seed = provenance
+            if effective_limit is None:
+                effective_limit = provenance.limit
+            selection = {
+                "kind": "set",
+                "set_name": name,
+                "drive": "seed",
+                "seed": provenance.as_seed_fields(),
+                "accessions": requested,
+            }
+            drive = {
+                "tickers": tuple(provenance.tickers),
+                "ciks": tuple(provenance.ciks),
+                "accessions": tuple(provenance.accessions),
+                "forms": tuple(provenance.forms),
+                "dates": provenance.dates,
+            }
+        else:
+            selection = {
+                "kind": "set",
+                "set_name": name,
+                "drive": "accessions",
+                "accessions": requested,
+            }
+            drive = {"accessions": tuple(requested)}
     target = options.set_name or session.current_set_name or "main"
     if selection.get("kind") == "set":
         target = str(selection.get("set_name") or target)
@@ -198,7 +249,7 @@ def _run_fetch(
         **drive,
         "suffixes": tuple(options.suffixes),
         "roles": tuple(options.roles),
-        "limit": options.limit,
+        "limit": effective_limit,
         "operations": tuple(options.operations),
         "mode": context.mode,
         "snapshot": context.snapshot,
@@ -211,6 +262,7 @@ def _run_fetch(
         "started_at": started.isoformat(),
         "options": _json_native(asdict(options)),
         "selection": selection,
+        "drive": drive_kind,
         "mode": context.mode,
         "snapshot": context.snapshot,
     }
@@ -243,10 +295,8 @@ def _run_fetch(
         )
         data = {"record_id": record_id, "engine": engine, "message": str(exc)}
         return _error("key_value", "external_failure", title, str(exc), data)
-    from edgar_sec.apps.client.operator.operator_selection import (
-        result_accessions,
-        store_working_set,
-    )
+    from edgar_sec.apps.client.operator.operator_provenance import store_working_set
+    from edgar_sec.apps.client.operator.operator_selection import result_accessions
 
     returned = result_accessions(result)
     counts = records.table_counts(result)
@@ -257,7 +307,7 @@ def _run_fetch(
         context.mode, tuple(options.roles), tuple(drive.get("accessions", ())), result
     )
     cache = records.cache_line(cache_before, records.cache_stats(session))
-    working = store_working_set(session, target, result=result)
+    working = store_working_set(session, target, result=result, seed=store_seed)
     result_info = {
         "run_id": str(getattr(result, "run_id", "") or ""),
         "plan_id": str(getattr(result, "plan_id", "") or ""),
@@ -278,6 +328,7 @@ def _run_fetch(
         "set": target,
         "count": len(working),
         "engine": engine,
+        "drive": drive_kind,
         "mode": context.mode,
         "snapshot": context.snapshot,
         "run_id": result_info["run_id"],
@@ -292,6 +343,7 @@ def _run_fetch(
         ("set", target),
         ("count", str(len(working))),
         ("engine", engine),
+        ("drive", drive_kind),
         ("mode", context.mode),
         ("snapshot", context.snapshot or "none"),
         ("run", result_info["run_id"] or "none"),
@@ -323,11 +375,6 @@ def _set_context(options: SetReadContextOptions, session: Any):
     return _key_value(title, data, rows, hints=("fetch", "seed_snapshot"))
 
 
-def _console(session: Any) -> Any:
-    console = session.facade.snapshots
-    return console() if callable(console) else console
-
-
 def _snapshot_grid(title: str, message: str, data: dict, headers, rows, total: int):
     from edgar_sec.apps.client.operator.operator_execution import OpResult
 
@@ -352,7 +399,7 @@ def _console_grid(session: Any, options: LimitOptions, which: str):
     )
     if options.limit < 1:
         return _error("grid", "invalid_options", title, "limit below 1")
-    items = getattr(_console(session), which)()
+    items = getattr(snapshot_console(session), which)()
     shown = items[: options.limit]
     key = "snapshot_id" if which == "list" else "name"
     field = "kind" if which == "list" else "snapshot_id"
@@ -380,7 +427,7 @@ def _tags(options: LimitOptions, session: Any):
 
 
 def _branches(options: SnapshotBranchesOptions, session: Any):
-    items = sorted(_console(session).branches().items())
+    items = sorted(snapshot_console(session).branches().items())
     rows = tuple((str(name), str(tip)) for name, tip in items)
     data = {"branches": {str(k): str(v) for k, v in items}}
     return _snapshot_grid(
@@ -395,7 +442,7 @@ def _branches(options: SnapshotBranchesOptions, session: Any):
 
 def _current(options: SnapshotCurrentOptions, session: Any):
     title = "Current snapshot"
-    current = _console(session).current(options.branch)
+    current = snapshot_console(session).current(options.branch)
     if not current:
         return _absent(
             "key_value",
@@ -432,7 +479,7 @@ def _checkout(options: SnapshotCheckoutOptions, session: Any):
         return _error(
             "key_value", "invalid_options", title, "a snapshot selector is required"
         )
-    if selector not in _known_selectors(_console(session)):
+    if selector not in _known_selectors(snapshot_console(session)):
         return _error(
             "key_value", "not_found", title, f"snapshot not found: {selector}"
         )

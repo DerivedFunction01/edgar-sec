@@ -183,6 +183,7 @@ def test_package_data_status_reports_the_shipped_tree() -> None:
 
     status = package_data_status()
     assert status.taxonomy_dir.is_dir()
+    assert status.tree_present
     assert status.present
 
 
@@ -193,7 +194,9 @@ def test_package_data_status_distinguishes_a_missing_tree(
 
     status = package_data_status(tmp_path / "taxonomy")
     assert not status.taxonomy_dir_present
+    assert not status.tree_present
     assert not status.archive_dir_present
+    assert not status.archive_present
     assert not status.present
 
 
@@ -206,8 +209,11 @@ def test_package_data_status_distinguishes_a_missing_archive(
     taxonomy_dir.mkdir()
     status = package_data_status(taxonomy_dir)
     assert status.taxonomy_dir_present
+    assert status.tree_present
+    assert status.archive_dir == taxonomy_dir / "archive"
     assert not status.archive_dir_present
-    assert not status.present
+    assert not status.archive_present
+    assert status.present
 
 
 def test_a_missing_slice_is_absence_not_a_broken_install() -> None:

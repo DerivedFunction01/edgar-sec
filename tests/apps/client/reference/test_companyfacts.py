@@ -112,6 +112,21 @@ def test_compare_reports_the_four_outcome_classes() -> None:
     assert comparison.agreement_rate == 0.5
 
 
+def test_compare_agreement_rate_runs_only_over_shared_keys() -> None:
+    facts = fetch_company_facts(
+        320193, client=_FakeHttp(load_fixture("companyfacts_multi.json"))
+    )
+    disjoint_key = FactKey("us-gaap", "Liabilities", "USD", "", "2024-09-28")
+
+    comparison = compare_company_facts_to_parsed(facts, {disjoint_key: 1.0})
+
+    assert comparison.agreement_rate is None
+    assert comparison.counts[AGREE] == 0
+    assert comparison.counts[DIVERGE] == 0
+    assert comparison.counts[PARSED_ONLY] == 1
+    assert comparison.counts[FACTS_ONLY] > 0
+
+
 def test_compare_uses_the_latest_filed_point_for_a_re_reported_key() -> None:
     facts = fetch_company_facts(
         320193, client=_FakeHttp(load_fixture("companyfacts_multi.json"))

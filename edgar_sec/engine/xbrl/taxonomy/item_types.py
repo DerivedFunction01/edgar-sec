@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import re
 from typing import TYPE_CHECKING, Iterable, Mapping
 
 from edgar_sec.engine.xbrl.schema.models import ConceptDeclaration
@@ -40,6 +41,15 @@ def text_coordinate_rule(taxonomy: DomainTaxonomy) -> TextCoordinateRule | None:
 def percent_coordinate_rule(taxonomy: DomainTaxonomy) -> TextCoordinateRule | None:
     """Resolve the percent-coordinate rule from the def asserting percent types."""
     return coordinate_rule(taxonomy, "percentItemType")
+
+
+_ITEM_TYPE_LOCAL_RE = re.compile(r"ItemType$")
+
+
+def is_item_type(item_type: str | None) -> bool:
+    """True when a type QName names an XBRL item type (the family suffix)."""
+    local = item_type_local(item_type)
+    return local is not None and _ITEM_TYPE_LOCAL_RE.search(local) is not None
 
 
 def item_type_local(item_type: str | None) -> str | None:

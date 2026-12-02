@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from edgar_sec.apps.client.snapshots import SnapshotConsole
+import pytest
+
+from edgar_sec.apps.client.snapshots import (
+    SnapshotConsole,
+    query_filings_from_snapshot,
+)
 from edgar_sec.infra.storage.dag.catalog import DAGCatalog
 from edgar_sec.infra.storage.dag.manifest import DAGNodeManifest
 from edgar_sec.pipelines.document_acquisition.paths import resolve_acquisition_paths
@@ -40,6 +45,23 @@ def test_snapshots_console_tag_and_branches(tmp_path: Path) -> None:
     assert console.get_tag("v1.0") is not None
     assert console.delete_tag("v1.0") is True
     assert len(console.tags()) == 0
+
+
+def test_snapshot_mode_failure_names_populating_route(tmp_path: Path) -> None:
+    """A bare store's snapshot-mode fetch failure names how it populates."""
+    with pytest.raises(ValueError, match="pipeline/snapshot runs") as excinfo:
+        query_filings_from_snapshot(tmp_path, snapshot_id_or_tag="main")
+    message = str(excinfo.value)
+    assert "snapshot, tag, or branch not found: 'main'" in message
+    assert "reads and tags" in message
+
+
+def test_snapshots_console_tag_without_tip_names_populating_route(
+    tmp_path: Path,
+) -> None:
+    console = SnapshotConsole(artifacts_root=tmp_path)
+    with pytest.raises(ValueError, match="pipeline/snapshot runs"):
+        console.tag("v1.0")
 
 
 def test_snapshots_console_gc(tmp_path: Path) -> None:

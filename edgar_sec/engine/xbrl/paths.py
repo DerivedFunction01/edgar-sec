@@ -14,6 +14,7 @@ from edgar_sec.foundation.runtime.paths import (
 )
 
 XML_CACHE_DIR = "xml"
+TAXONOMY_ARCHIVE_SOURCE_CACHE_DIR = "taxonomy-archive-src"
 DEFAULT_PRIME_HEADS_FILE = "prime_heads.json"
 DEFAULT_SUBATOMIC_MODIFIERS_FILE = "subatomic_modifiers.json"
 DEFAULT_SIBLING_GROUPS_FILE = "sibling_groups.json"
@@ -188,6 +189,20 @@ class XbrlPaths:
     def default_taxonomy_archive_dir(self) -> Path:
         """Default directory of the per-vintage taxonomy archive slices."""
         return self.default_taxonomy_dir / TAXONOMY_ARCHIVE_DIR
+
+    @property
+    def taxonomy_archive_cache_dir(self) -> Path:
+        """Writable cache of lazily built archive slices, under the artifacts root.
+
+        An installed copy cannot assume the package tree is writable, so
+        first-need builds land here and persist across runs.
+        """
+        return self.xbrl_root / TAXONOMY_ARCHIVE_DIR
+
+    @property
+    def taxonomy_archive_source_cache_dir(self) -> Path:
+        """Writable cache of the official release schemas slices build from."""
+        return self.xbrl_root / TAXONOMY_ARCHIVE_SOURCE_CACHE_DIR
 
     def ensure_directories(self) -> None:
         """Create artifact directories if they do not exist."""

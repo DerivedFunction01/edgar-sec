@@ -302,6 +302,82 @@ def test_argv_fetch_vocabulary_dispatches_to_step1_cli(monkeypatch, capsys) -> N
     assert "step1 cli" in capsys.readouterr().out
 
 
+def _patch_package_status(monkeypatch, tmp_path, *, tree: bool, archive: bool):
+    from edgar_sec.foundation.runtime import paths
+
+    taxonomy_dir = tmp_path / "taxonomy"
+    status = paths.PackageDataStatus(
+        taxonomy_dir=taxonomy_dir,
+        taxonomy_dir_present=tree,
+        archive_dir=taxonomy_dir / "archive",
+        archive_dir_present=archive,
+    )
+    monkeypatch.setattr(paths, "package_data_status", lambda: status)
+    monkeypatch.setattr(paths, "resolve_paths", lambda: None)
+    return status
+
+
+def test_startup_error_absent_archive_is_not_a_refusal(monkeypatch, tmp_path) -> None:
+    from edgar_sec.apps.client.operator import operator_argv
+
+    _patch_package_status(monkeypatch, tmp_path, tree=True, archive=False)
+    assert operator_argv._startup_error() is None
+
+
+def test_startup_error_missing_tree_names_the_missing_slices(
+    monkeypatch, tmp_path
+) -> None:
+    from edgar_sec.apps.client.operator import operator_argv
+
+    status = _patch_package_status(monkeypatch, tmp_path, tree=False, archive=False)
+    error = operator_argv._startup_error()
+    assert error is not None
+    assert str(status.taxonomy_dir) in error
+    assert str(status.archive_dir) in error
+    assert "reinstall" not in error
+
+
+def test_main_starts_with_present_tree_and_absent_archive(
+    monkeypatch, tmp_path, capsys
+) -> None:
+    _patch_package_status(monkeypatch, tmp_path, tree=True, archive=False)
+    argv = ["--op", "session_summary", "--json"]
+    assert operator.main(argv, session=_session()) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error_code"] is None
+
+
+def test_main_refuses_a_missing_tree(monkeypatch, tmp_path, capsys) -> None:
+    status = _patch_package_status(monkeypatch, tmp_path, tree=False, archive=False)
+    argv = ["--op", "session_summary", "--json"]
+    assert operator.main(argv, session=_session()) == 2
+    err = capsys.readouterr().err
+    assert str(status.taxonomy_dir) in err
+    assert str(status.archive_dir) in err
+    assert "reinstall" not in err
+
+
+def test_discovery_routes_before_the_startup_check(monkeypatch, capsys) -> None:
+    def forbidden_startup_error():
+        raise AssertionError("discovery consulted the startup check")
+
+    monkeypatch.setattr(operator, "_startup_error", forbidden_startup_error)
+    assert operator.main(["--list-operations"]) == 0
+    assert "session_summary" in capsys.readouterr().out
+    assert operator.main(["--op", "session_summary", "--help"]) == 0
+    assert "include_sets" in capsys.readouterr().out
+    calls: list[list[str]] = []
+    monkeypatch.setattr(cli, "main", lambda argv: calls.append(argv) or 0)
+    assert operator.main(["--help"]) == 0
+    assert calls == [["--help"]]
+
+
+def test_non_discovery_still_consults_the_startup_check(monkeypatch, capsys) -> None:
+    monkeypatch.setattr(operator, "_startup_error", lambda: "refused for test")
+    assert operator.main(["--op", "session_summary"], session=_session()) == 2
+    assert "refused for test" in capsys.readouterr().err
+
+
 def test_main_wires_menu_host_with_header(monkeypatch) -> None:
     captured: dict[str, object] = {}
 

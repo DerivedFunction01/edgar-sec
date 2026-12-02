@@ -268,7 +268,7 @@ def _execute_feed_events(options: FeedEventsOptions, session: Any):
 
 
 def _execute_feed_seed(options: FeedSeedOptions, session: Any):
-    from edgar_sec.apps.client.operator.operator_selection import store_working_set
+    from edgar_sec.apps.client.operator.operator_provenance import store_working_set
 
     title = "Seed set from feed events"
     if options.limit is not None and options.limit < 1:

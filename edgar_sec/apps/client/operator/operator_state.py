@@ -1,7 +1,8 @@
-"""Store-state rows: bulk-archive reads and the cache lifecycle.
+"""Store-state rows: bulk-archive reads, the cache lifecycle, snapshot tags.
 
 Dataset stores arrive by source id alone; no dataset-specific code lives
-here. Destructive cache rows exist only behind the typed confirm.
+here. Destructive cache rows exist only behind the typed confirm. Snapshot
+rows read and tag a pipeline-made store only; creation stays pipeline-owned.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from edgar_sec.apps.client.operator.operator_kit import (
     help_field as _f,
     make_module_getattr,
     make_register,
+    snapshot_console,
 )
 from edgar_sec.apps.client.operator.operator_tools import (
     absent_result,
@@ -33,6 +35,7 @@ __all__ = [
     "CacheClearOptions",
     "CacheStateOptions",
     "CacheVacuumOptions",
+    "SnapshotTagOptions",
     "build_specs",
     "register",
 ]
@@ -63,6 +66,20 @@ class BulkArchiveMemberOptions:
         "When set, the member's bytes are also written to this path and "
         "the result reports the path and size; empty reads without saving.",
     )
+
+
+@dataclass(frozen=True, slots=True)
+class SnapshotTagOptions:
+    """Options for tagging an existing snapshot in the snapshot store."""
+
+    name: str = _f("", "Tag name to create or update; required.")
+    snapshot_id: str = _f(
+        "",
+        "Snapshot id to tag; empty tags the main branch tip. The snapshot "
+        "must already exist: snapshots are produced by pipeline/snapshot "
+        "runs and this surface only reads and tags them.",
+    )
+    message: str = _f("", "Tag message; empty records no message.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -240,6 +257,61 @@ def _execute_bulk_archive_member(options: BulkArchiveMemberOptions, session: Any
     return key_value_result(title, data, tuple(rows), hints=("bulk_archive",))
 
 
+def _execute_snapshot_tag(options: SnapshotTagOptions, session: Any):
+    title = "Tag snapshot"
+    name = options.name.strip()
+    if not name:
+        return error_result(
+            "key_value", "invalid_options", title, "a tag name is required"
+        )
+    console = snapshot_console(session)
+    snapshot_id = options.snapshot_id.strip()
+    if snapshot_id:
+        known = {
+            str(item.get("snapshot_id"))
+            for item in console.list()
+            if item.get("snapshot_id")
+        }
+        if snapshot_id not in known:
+            return error_result(
+                "key_value",
+                "not_found",
+                title,
+                f"snapshot not found: {snapshot_id}",
+                {"tag": name, "snapshot": snapshot_id},
+            )
+        target = snapshot_id
+    else:
+        target = console.current()
+        if not target:
+            return absent_result(
+                "key_value",
+                title,
+                "no snapshot in the store to tag: snapshots are produced "
+                "by pipeline/snapshot runs and this surface only reads "
+                "and tags them",
+                {"tag": name, "snapshot": None},
+            )
+        target = str(target)
+    try:
+        console.tag(name, target, message=options.message)
+    except Exception as exc:  # noqa: BLE001 - a console failure is a coded result
+        return error_result("key_value", "external_failure", title, str(exc))
+    tag = console.get_tag(name) or {}
+    data = {
+        "tag": name,
+        "snapshot": str(tag.get("snapshot_id") or target),
+        "message": options.message,
+        "present": True,
+    }
+    rows = (
+        ("tag", name),
+        ("snapshot", data["snapshot"]),
+        ("message", options.message or "none"),
+    )
+    return key_value_result(title, data, rows, hints=("snapshot_tags",))
+
+
 def _flatten_stats(stats: Any, prefix: str = "") -> list[tuple[str, str]]:
     rows: list[tuple[str, str]] = []
     if isinstance(stats, dict):
@@ -315,6 +387,13 @@ _SPEC_ROWS = (
         "reads_state",
     ),
     (
+        "snapshot_tag",
+        "Tag a snapshot",
+        SnapshotTagOptions,
+        _execute_snapshot_tag,
+        "external",
+    ),
+    (
         "cache_state",
         "Cache state",
         CacheStateOptions,
@@ -366,6 +445,7 @@ __getattr__ = make_module_getattr(build_specs, __name__)
 GATHERERS: dict[str, Callable[[Any], Any]] = {
     "bulk_archive": lambda session: _generic(session, BulkArchiveOptions),
     "bulk_archive_member": lambda session: _generic(session, BulkArchiveMemberOptions),
+    "snapshot_tag": lambda session: _generic(session, SnapshotTagOptions),
     "cache_state": lambda session: _generic(session, CacheStateOptions),
     "cache_clear": lambda session: _generic(session, CacheClearOptions),
     "cache_vacuum": lambda session: _generic(session, CacheVacuumOptions),

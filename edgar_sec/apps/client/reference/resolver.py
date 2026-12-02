@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from edgar_sec.domain.identity import Cik
+from edgar_sec.domain.sec_urls import submissions_url
 from edgar_sec.domain.submissions.models import Address, EntityProfile, Listing
 from edgar_sec.infra.storage.duckdb import connect
 from edgar_sec.pipelines.filing_catalog.paths import (
@@ -17,8 +19,14 @@ from edgar_sec.pipelines.filing_catalog.paths import (
 def resolve_entity_profile(
     identifier: str | int | Cik,
     artifacts_root: Path | None = None,
+    *,
+    sec_client: Any | None = None,
 ) -> EntityProfile:
-    """Resolve an entity profile by CIK or ticker, warming cohorts if needed."""
+    """Resolve an entity profile by CIK or ticker, warming cohorts if needed.
+
+    A synthetic or core-field-missing catalog profile is enriched from
+    the SEC submissions document fetched through the client's cache.
+    """
     catalog_paths = resolve_filing_catalog_paths(artifacts_root)
     profile_pattern = str(catalog_paths.snapshots_root / "**" / SNAPSHOT_FILE)
 
@@ -37,9 +45,116 @@ def resolve_entity_profile(
 
     if is_cik_numeric:
         cik_int = int(norm_str)
-        return _query_profile_by_cik(cik_int, profile_pattern)
+        profile = _query_profile_by_cik(cik_int, profile_pattern)
+        return _enrich_profile(profile, artifacts_root, sec_client)
 
     return EntityProfile(cik=Cik.from_raw(1), name=norm_str)
+
+
+def _synthetic_name(cik_int: int) -> str:
+    return f"CIK {cik_int:010d}"
+
+
+def _profile_needs_enrichment(profile: EntityProfile) -> bool:
+    cik_int = int(getattr(profile.cik, "value", profile.cik))
+    return (
+        not profile.name
+        or profile.name == _synthetic_name(cik_int)
+        or not profile.listings
+        or not profile.sic_code
+        or not profile.state_of_incorporation
+        or not profile.fiscal_year_end
+    )
+
+
+def _fetch_submissions(
+    cik_int: int,
+    artifacts_root: Path | None,
+    sec_client: Any | None,
+) -> dict[str, Any] | None:
+    """The CIK's submissions document through the response-cached SEC client."""
+    client = sec_client
+    if client is None:
+        try:
+            from edgar_sec.foundation.runtime.paths import resolve_paths
+            from edgar_sec.infra.sec_http.client import SecHttpClient
+
+            root = (
+                artifacts_root
+                if artifacts_root is not None
+                else resolve_paths().artifacts_root
+            )
+            client = SecHttpClient(cache_dir=root / "cache")
+        except Exception:
+            return None
+    try:
+        payload = client.get_json(submissions_url(cik_int))
+    except Exception:
+        return None
+    return payload if isinstance(payload, dict) else None
+
+
+def _payload_address(raw: Any) -> Address | None:
+    if not isinstance(raw, dict) or not raw:
+        return None
+    return Address(
+        street1=raw.get("street1"),
+        street2=raw.get("street2"),
+        city=raw.get("city"),
+        state_or_country=raw.get("stateOrCountry"),
+        zip_code=raw.get("zipCode"),
+    )
+
+
+def _enrich_profile(
+    profile: EntityProfile,
+    artifacts_root: Path | None,
+    sec_client: Any | None,
+) -> EntityProfile:
+    """Fill a synthetic or partial catalog profile from submissions data."""
+    if not _profile_needs_enrichment(profile):
+        return profile
+    cik_int = int(getattr(profile.cik, "value", profile.cik))
+    payload = _fetch_submissions(cik_int, artifacts_root, sec_client)
+    if payload is None:
+        return profile
+
+    updates: dict[str, Any] = {}
+    if not profile.name or profile.name == _synthetic_name(cik_int):
+        if payload.get("name"):
+            updates["name"] = str(payload["name"])
+    if not profile.listings:
+        tickers = payload.get("tickers") or ()
+        exchanges = payload.get("exchanges") or ()
+        listings = tuple(
+            Listing(
+                ticker=str(ticker),
+                exchange=str(exchanges[index]) if index < len(exchanges) else "",
+            )
+            for index, ticker in enumerate(tickers)
+            if ticker
+        )
+        if listings:
+            updates["listings"] = listings
+    if not profile.sic_code and payload.get("sic") not in (None, ""):
+        updates["sic_code"] = str(payload["sic"])
+    if not profile.sic_description and payload.get("sicDescription"):
+        updates["sic_description"] = str(payload["sicDescription"])
+    if not profile.state_of_incorporation and payload.get("stateOfIncorporation"):
+        updates["state_of_incorporation"] = str(payload["stateOfIncorporation"])
+    if not profile.fiscal_year_end and payload.get("fiscalYearEnd"):
+        updates["fiscal_year_end"] = str(payload["fiscalYearEnd"])
+    addresses = payload.get("addresses")
+    if isinstance(addresses, dict):
+        if profile.mailing_address is None:
+            mailing = _payload_address(addresses.get("mailing"))
+            if mailing is not None:
+                updates["mailing_address"] = mailing
+        if profile.business_address is None:
+            business = _payload_address(addresses.get("business"))
+            if business is not None:
+                updates["business_address"] = business
+    return replace(profile, **updates) if updates else profile
 
 
 def _resolve_ticker_to_cik(

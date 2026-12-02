@@ -27,6 +27,10 @@ _NON_TEXT_EXTENSIONS = (
 
 # A document header is metadata, so it is bounded independently of the read buffer.
 _MAX_HEADER_SIZE = 64 * 1024
+# The envelope before the first document is metadata of the same class, so
+# the separator search is bounded by a small multiple of the header bound:
+# no <DOCUMENT> inside that prefix fails typed, never a scan to the end.
+_MAX_SEPARATOR_PREFIX_SIZE = 4 * _MAX_HEADER_SIZE
 _TOKENS = (b"<DOCUMENT>", b"</DOCUMENT>", b"<TEXT>", b"</TEXT>")
 _MAX_TOKEN_SIZE = max(map(len, _TOKENS))
 _FIELD_PATTERNS = {
@@ -250,6 +254,7 @@ def _extract_bundle_selection(
                 return
             state = "after_text"
 
+    prefix_failed = False
     try:
         with source.open("rb") as input_stream:
             while chunk := input_stream.read(DEFAULT_IO_CHUNK_SIZE):
@@ -275,12 +280,19 @@ def _extract_bundle_selection(
                         consume(bytes(pending[:index]))
                     del pending[: index + len(token)]
                     handle(token)
+                if document_count == 0 and source_size > _MAX_SEPARATOR_PREFIX_SIZE:
+                    fail("not_sgml")
+                    prefix_failed = True
+                    break
 
-            if pending:
-                consume(bytes(pending))
-                pending.clear()
-            if state in ("header", "body", "after_text"):
-                fail("malformed_delimiters" if state != "header" else "missing_text")
+            if not prefix_failed:
+                if pending:
+                    consume(bytes(pending))
+                    pending.clear()
+                if state in ("header", "body", "after_text"):
+                    fail(
+                        "malformed_delimiters" if state != "header" else "missing_text"
+                    )
             if body_stream is not None:
                 body_stream.close()
                 body_stream = None

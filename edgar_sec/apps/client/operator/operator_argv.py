@@ -112,10 +112,26 @@ def _argv_dispatch(argv: list[str], session: ClientSession) -> int:
     return cli.main(args)
 
 
+def _is_discovery(argv: list[str]) -> bool:
+    """True for the discovery surfaces: top-level help, the operation
+    listing, and one operation's help. Discovery is never gated.
+    """
+    if not argv:
+        return False
+    if argv[0] in ("--help", "-h", "--list-operations"):
+        return True
+    return (
+        argv[0] == "--op"
+        and len(argv) > 2
+        and any(token in ("--help", "-h") for token in argv[2:])
+    )
+
+
 def _startup_error() -> str | None:
     """One clear startup refusal, or None when the run may proceed.
-    The workspace must resolve and the shipped package data must be present
-    at its self-located anchor; either failure is reported once, here.
+
+    The workspace must resolve and the shipped taxonomy tree must be
+    present; the seeded archive slice is not gated (honest absence).
     """
     from edgar_sec.foundation.runtime.paths import (
         ProjectRootError,
@@ -131,10 +147,11 @@ def _startup_error() -> str | None:
             "(WORKSPACE_ROOT) or run from a directory outside the package."
         )
     status = package_data_status()
-    if not status.present:
+    if not status.tree_present:
         return (
             "package data is missing: no taxonomy tree at "
-            f"{status.taxonomy_dir} (archive present: {status.archive_dir_present}). "
-            "This install is broken; reinstall the package."
+            f"{status.taxonomy_dir}; the taxonomy archive slice at "
+            f"{status.archive_dir} lives inside that tree, so it is missing "
+            "too. This install is broken."
         )
     return None

@@ -467,3 +467,61 @@ def test_menu_load_config_applies_without_running_operations(
         "load_config", session, {"path": str(tmp_path / "ghost.json")}
     )
     assert ghost.error_code == "not_found"
+
+
+def test_config_seeded_set_fetch_redrives_seed_fast(tmp_path: Path) -> None:
+    payload = {
+        "format_version": "1.0",
+        "sets": {"probe": {"seed": {"tickers": ["AAPL"], "forms": ["10-K"]}}},
+        "operations": [{"op": "fetch", "options": {"set_name": "probe"}}],
+    }
+    session = _session(tmp_path)
+    run = operator_config.run_config_path(session, _write(tmp_path, payload))
+    assert run.ok, run.error_message
+    fetch_calls = [call for call in session.facade.calls if call[0] == "fetch"]
+    assert len(fetch_calls) == 2
+    redrive = fetch_calls[1][1]
+    assert redrive["tickers"] == ("AAPL",)
+    assert redrive["forms"] == ("10-K",)
+    assert redrive["accessions"] == ()
+    assert redrive["mode"] == "fast"
+    outcome = run.operation_results[0]
+    assert outcome.data["engine"] == "fast"
+    assert outcome.data["drive"] == "seed"
+    records = list((tmp_path / "operator-runs").glob("*.json"))
+    assert len(records) == 1
+    record = json.loads(records[0].read_text(encoding="utf-8"))
+    assert record["engine"] == "fast"
+    assert record["drive"] == "seed"
+    assert record["selection"]["kind"] == "set"
+    assert record["selection"]["drive"] == "seed"
+    assert record["selection"]["seed"]["tickers"] == ["AAPL"]
+
+
+def test_config_intersected_set_fetch_declares_pipeline(tmp_path: Path) -> None:
+    payload = {
+        "format_version": "1.0",
+        "sets": {
+            "annual": {"seed": {"forms": ["10-K"]}},
+            "quarterly": {"seed": {"forms": ["10-Q"]}},
+            "overlap": {"intersect": ["annual", "quarterly"]},
+        },
+        "operations": [{"op": "fetch", "options": {"set_name": "overlap"}}],
+    }
+    session = _session(tmp_path)
+    run = operator_config.run_config_path(session, _write(tmp_path, payload))
+    assert run.ok, run.error_message
+    fetch_calls = [call for call in session.facade.calls if call[0] == "fetch"]
+    assert len(fetch_calls) == 3
+    drive = fetch_calls[-1][1]
+    assert drive["accessions"] == (ACC2,)
+    assert drive["tickers"] == ()
+    outcome = run.operation_results[0]
+    assert outcome.data["engine"] == "pipeline"
+    assert outcome.data["drive"] == "accessions"
+    records = list((tmp_path / "operator-runs").glob("*.json"))
+    assert len(records) == 1
+    record = json.loads(records[0].read_text(encoding="utf-8"))
+    assert record["engine"] == "pipeline"
+    assert record["drive"] == "accessions"
+    assert record["selection"]["drive"] == "accessions"

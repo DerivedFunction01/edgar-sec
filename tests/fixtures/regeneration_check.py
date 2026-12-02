@@ -181,12 +181,10 @@ def _retired_table_pin(report: Report, archive_dir: Path) -> None:
 
 def _archive_leg(report: Report, scratch: Path) -> None:
     """Rebuild the taxonomy archive twice; compare runs and the tree set."""
-    from edgar_sec.tools.xbrl_discovery.build_taxonomy_archive import (
-        _releases,
-        build,
-    )
+    from edgar_sec.engine.xbrl.taxonomy.archive_build import releases
+    from edgar_sec.tools.xbrl_discovery.build_taxonomy_archive import build
 
-    slices = [f"{taxonomy}/{version}.parquet" for taxonomy, version, _ in _releases()]
+    slices = [f"{taxonomy}/{version}.parquet" for taxonomy, version, _ in releases()]
     runs: list[Path] = []
     for index in (0, 1):
         out_dir = scratch / f"archive-{index}"

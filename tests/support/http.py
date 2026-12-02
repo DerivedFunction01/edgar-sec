@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import threading
 from typing import Any
+import urllib.error
 
 from edgar_sec.infra.sec_http.client import SecHttpClient
 from edgar_sec.infra.sec_http.rate_limit import RateLimiter
@@ -48,6 +49,44 @@ class FakeSession:
         return FakeResponse(404, b"not found")
 
 
+class FakeUrlOpenResponse:
+    """Context-manager response body for the urllib transport double."""
+
+    def __init__(self, payload: bytes) -> None:
+        self._payload = payload
+
+    def __enter__(self) -> "FakeUrlOpenResponse":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+    def read(self) -> bytes:
+        return self._payload
+
+
+class FakeUrlOpen:
+    """urllib.request.urlopen double: registered bytes answer, the rest fail.
+
+    An unregistered URL raises ``error`` (a URLError by default).
+    """
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self.payloads: dict[str, bytes] = {}
+        self.calls: list[str] = []
+        self.error = error or urllib.error.URLError("offline")
+
+    def register(self, url: str, payload: bytes) -> None:
+        self.payloads[url] = payload
+
+    def __call__(self, request: Any) -> FakeUrlOpenResponse:
+        url = getattr(request, "full_url", request)
+        self.calls.append(str(url))
+        if str(url) in self.payloads:
+            return FakeUrlOpenResponse(self.payloads[str(url)])
+        raise self.error
+
+
 def build_test_http(session: FakeSession) -> SecHttpClient:
     """Pacing collapses to near-zero; retry, cache, and ledger still run for real."""
     return SecHttpClient(
@@ -66,6 +105,8 @@ def build_test_client(session: FakeSession) -> SubmissionsClient:
 __all__ = [
     "FakeResponse",
     "FakeSession",
+    "FakeUrlOpen",
+    "FakeUrlOpenResponse",
     "build_test_client",
     "build_test_http",
 ]

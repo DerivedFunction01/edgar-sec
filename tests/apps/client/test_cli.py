@@ -10,6 +10,12 @@ import pytest
 
 from edgar_sec.apps.client import cli
 from edgar_sec.apps.client.facade import Edgar
+from edgar_sec.apps.client.models_query import (
+    UNCONSTRAINED_FETCH_MESSAGE,
+    has_constraint,
+)
+from edgar_sec.apps.runner.config import FilingQuery
+from edgar_sec.apps.runner.coordinator import FilingCatalogMissingError
 
 _CATALOG_SCHEMA = pa.schema(
     [
@@ -213,6 +219,84 @@ def test_help_epilog_states_operator_grammar() -> None:
     assert "--op <id> --help" in text
     assert "--config <file>" in text
     assert "interactive menu" in text
+
+
+def test_has_constraint_predicate() -> None:
+    assert not has_constraint(FilingQuery())
+    assert not has_constraint(FilingQuery(limit=5))
+    for kwargs in (
+        {"tickers": ("AAPL",)},
+        {"ciks": ("320193",)},
+        {"accessions": ("0000320193-23-000106",)},
+        {"forms": ("10-K",)},
+        {"dates": "2024"},
+        {"input_file": "targets.csv"},
+    ):
+        assert has_constraint(FilingQuery(**kwargs))
+    assert not has_constraint()
+    assert not has_constraint(forms=())
+    assert has_constraint(forms=("10-K",))
+
+
+def test_facade_fetch_refuses_unconstrained(tmp_path) -> None:
+    edgar = Edgar(artifacts_root=tmp_path)
+    for call in (
+        lambda: edgar.fetch(),
+        lambda: edgar.fetch(limit=5),
+        lambda: edgar.fetch(FilingQuery()),
+        lambda: edgar.fetch(FilingQuery(limit=5)),
+    ):
+        with pytest.raises(ValueError) as excinfo:
+            call()
+        assert str(excinfo.value) == UNCONSTRAINED_FETCH_MESSAGE
+
+
+def test_cli_unconstrained_fetch_exits_2_with_seed_message(
+    monkeypatch, tmp_path, capsys
+) -> None:
+    monkeypatch.setattr(cli, "Edgar", lambda: Edgar(artifacts_root=tmp_path))
+    assert cli.main([]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == f"error: {UNCONSTRAINED_FETCH_MESSAGE}\n"
+    assert "Traceback" not in captured.err
+
+
+def test_cli_missing_catalog_exits_2_naming_prerequisite_and_route(
+    monkeypatch, capsys
+) -> None:
+    class CatalogMissingEdgar:
+        def fetch(self, **kwargs: object) -> _FakeResult:
+            raise FilingCatalogMissingError()
+
+    monkeypatch.setattr(cli, "Edgar", CatalogMissingEdgar)
+    argv = ["--mode", "pipeline", "--ciks", "320193", "--json"]
+    assert cli.main(argv) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    lines = captured.err.strip().splitlines()
+    assert len(lines) == 1
+    assert "active filing catalog" in lines[0]
+    assert "run.py filing-catalog materialize" in lines[0]
+    assert "metadata-sync snapshot" in lines[0]
+    assert "Traceback" not in captured.err
+
+
+def test_facade_passes_missing_catalog_error_through_typed(
+    monkeypatch, tmp_path
+) -> None:
+    def fake_run(self, config=None):
+        raise FilingCatalogMissingError()
+
+    monkeypatch.setattr(
+        "edgar_sec.apps.runner.coordinator.PipelineRunner.run", fake_run
+    )
+    edgar = Edgar(artifacts_root=tmp_path)
+    with pytest.raises(FilingCatalogMissingError) as excinfo:
+        edgar.fetch(ciks=["320193"], mode="pipeline")
+    assert excinfo.value.prerequisite == "active filing catalog"
+    assert "filing-catalog materialize" in excinfo.value.build_route
+    assert "filing-catalog materialize" in str(excinfo.value)
 
 
 def test_singular_role_flag_is_rejected(monkeypatch) -> None:

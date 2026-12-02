@@ -201,9 +201,23 @@ class PackageDataStatus:
     archive_dir_present: bool
 
     @property
+    def tree_present(self) -> bool:
+        """True when the shipped taxonomy tree is in place."""
+        return self.taxonomy_dir_present
+
+    @property
+    def archive_present(self) -> bool:
+        """True when the seeded taxonomy archive slice is in place."""
+        return self.archive_dir_present
+
+    @property
     def present(self) -> bool:
-        """True when the whole package data tree is in place."""
-        return self.taxonomy_dir_present and self.archive_dir_present
+        """True when the shipped taxonomy tree is in place.
+
+        The archive slice is a separate fact (``archive_present``): its
+        absence inside a present tree is honest absence, not a bad install.
+        """
+        return self.taxonomy_dir_present
 
 
 def package_data_status(taxonomy_dir: Path | None = None) -> PackageDataStatus:

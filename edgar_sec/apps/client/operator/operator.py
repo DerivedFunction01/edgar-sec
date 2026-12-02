@@ -13,6 +13,7 @@ from typing import Any
 
 from edgar_sec.apps.client.operator.operator_argv import (
     _argv_dispatch,
+    _is_discovery,
     _startup_error,
 )
 from edgar_sec.apps.client.operator.operator_discovery import (
@@ -256,8 +257,13 @@ def build_operator_menu(
 
 
 def main(argv: list[str] | None = None, *, session: ClientSession | None = None) -> int:
-    """Operator entrypoint: menu with no arguments, argv host otherwise."""
-    if (error := _startup_error()) is not None:
+    """Operator entrypoint: menu with no arguments, argv host otherwise.
+
+    Discovery requests route before the startup check, so they answer on
+    every host, including one whose package data is missing.
+    """
+    args = sys.argv[1:] if argv is None else argv
+    if not _is_discovery(args) and (error := _startup_error()) is not None:
         print(error, file=sys.stderr)
         return 2
     held = session or ClientSession()

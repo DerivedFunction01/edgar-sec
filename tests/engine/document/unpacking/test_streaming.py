@@ -178,6 +178,77 @@ def test_rejects_invalid_requested_sequence_without_creating_output(
     assert not destination.exists()
 
 
+def test_unrecognized_separator_prefix_fails_fast_with_typed_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "edgar_sec.engine.document.unpacking.streaming.DEFAULT_IO_CHUNK_SIZE", 64
+    )
+    monkeypatch.setattr(
+        "edgar_sec.engine.document.unpacking.streaming._MAX_SEPARATOR_PREFIX_SIZE",
+        256,
+    )
+    source = tmp_path / "submission.txt"
+    destination = tmp_path / "selected.bin"
+    payload = b"z" * 600 + _document("2", b"late body")
+    source.write_bytes(payload)
+    bytes_read = 0
+    original_open = Path.open
+
+    class ReadTracker:
+        def __init__(self, wrapped):
+            self.wrapped = wrapped
+
+        def __enter__(self):
+            self.wrapped.__enter__()
+            return self
+
+        def __exit__(self, *args):
+            return self.wrapped.__exit__(*args)
+
+        def read(self, size: int = -1):
+            nonlocal bytes_read
+            data = self.wrapped.read(size)
+            bytes_read += len(data)
+            return data
+
+    def tracked_open(path: Path, mode: str = "r", *args, **kwargs):
+        opened = original_open(path, mode, *args, **kwargs)
+        if path == source and mode == "rb":
+            return ReadTracker(opened)
+        return opened
+
+    monkeypatch.setattr(Path, "open", tracked_open)
+    result = extract_bundle_sequence(source, 2, destination)
+
+    assert isinstance(result, BundleExtractionFailure)
+    assert result.code == "not_sgml"
+    assert not destination.exists()
+    assert 0 < bytes_read < len(payload)
+
+
+def test_extracts_premodern_bundle_without_filenames(tmp_path: Path) -> None:
+    payload = (
+        b"-----BEGIN PRIVACY-ENHANCED MESSAGE-----\n"
+        b"Proc-Type: 2001,MIC-CLEAR\n\n"
+        b"<SEC-DOCUMENT>0000000001-24-000001.txt : 19970327\n"
+        b"<SEC-HEADER>0000000001-24-000001.hdr.sgml : 19970327\n"
+        b"ACCESSION NUMBER:\t\t0000000001-24-000001\n</SEC-HEADER>\n"
+        b"<DOCUMENT>\n<TYPE>10-K405\n<SEQUENCE>1\n"
+        b"<DESCRIPTION>ANNUAL REPORT\n<TEXT>primary body</TEXT>\n</DOCUMENT>\n"
+        b"<DOCUMENT>\n<TYPE>EX-21\n<SEQUENCE>2\n"
+        b"<DESCRIPTION>SUBSIDIARIES\n<TEXT>exhibit body</TEXT>\n</DOCUMENT>\n"
+        b"</SEC-DOCUMENT>\n-----END PRIVACY-ENHANCED MESSAGE-----\n"
+    )
+    result, destination, _ = _extract(tmp_path, payload, sequence=1)
+
+    assert isinstance(result, BundleExtraction)
+    assert destination.read_bytes() == b"primary body"
+    assert result.selected.sequence == 1
+    assert result.selected.filename is None
+    assert result.document_count == 2
+
+
 def test_source_read_error_is_typed_and_leaves_no_output(tmp_path: Path) -> None:
     result = extract_bundle_sequence(
         tmp_path / "missing.txt", 2, tmp_path / "selected.bin"

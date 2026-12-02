@@ -240,6 +240,50 @@ def test_company_cik_resolves_directly(tmp_path) -> None:
     assert result.data["company"]["name"] == "Apple Inc"
 
 
+def test_company_synthetic_profile_reports_degraded_with_missing_fields(
+    tmp_path,
+) -> None:
+    session, facade = _session(tmp_path)
+    facade.companies["888"] = SimpleNamespace(
+        profile=SimpleNamespace(cik=Cik(888), name="CIK 0000000888"),
+        name="CIK 0000000888",
+        tickers=(),
+        sic=None,
+        sic_description=None,
+        state_of_incorporation=None,
+        fiscal_year_end=None,
+    )
+    options = {"identifier": "888", "include": ["profile"]}
+    result = operator_execution.execute_by_id("company", session, options)
+    assert result.error_code is None
+    section = result.data["sections"]["profile"]
+    assert section["status"] == "degraded"
+    assert section["missing_fields"] == [
+        "name",
+        "tickers",
+        "sic",
+        "state_of_incorporation",
+        "fiscal_year_end",
+    ]
+
+
+def test_company_partial_profile_reports_degraded_naming_only_the_gaps(
+    tmp_path,
+) -> None:
+    session, facade = _session(tmp_path)
+    partial = _FakeCompany(tmp_path, "Partial Co", 777)
+    partial.sic = None
+    partial.state_of_incorporation = None
+    facade.companies["777"] = partial
+    options = {"identifier": "777", "include": ["profile"]}
+    result = operator_execution.execute_by_id("company", session, options)
+    section = result.data["sections"]["profile"]
+    assert section["status"] == "degraded"
+    assert section["missing_fields"] == ["sic", "state_of_incorporation"]
+    assert section["name"] == "Partial Co"
+    assert section["tickers"] == ["ACME"]
+
+
 def test_company_exact_name_resolves_with_candidates(tmp_path) -> None:
     session, facade = _session(tmp_path)
     options = {"identifier": "Acme Anvils", "include": ["profile"]}

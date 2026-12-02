@@ -28,10 +28,8 @@ def regenerable_fixtures_seeded() -> None:
     import fcntl
 
     from edgar_sec.engine.xbrl.paths import resolve_xbrl_paths
-    from edgar_sec.tools.xbrl_discovery.build_taxonomy_archive import (
-        _releases,
-        build,
-    )
+    from edgar_sec.engine.xbrl.taxonomy.archive_build import releases
+    from edgar_sec.tools.xbrl_discovery.build_taxonomy_archive import build
 
     # The cache dir mirrors the builder CLI's --cache-dir default.
     cache_dir = Path.home() / "workspace" / "xbrl-triage" / "taxonomy-archive-src"
@@ -43,7 +41,7 @@ def regenerable_fixtures_seeded() -> None:
         archive_dir = resolve_xbrl_paths().default_taxonomy_archive_dir
         missing = [
             (taxonomy, version)
-            for taxonomy, version, _url in _releases()
+            for taxonomy, version, _url in releases()
             if not (archive_dir / taxonomy / f"{version}.parquet").is_file()
         ]
         if missing:

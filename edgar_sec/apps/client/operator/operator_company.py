@@ -109,6 +109,11 @@ class FramesOptions:
     limit: int = _f(20, _LIMIT_HELP)
 
 
+def _is_synthetic_name(name: str, cik: str) -> bool:
+    """The resolver's synthetic fallback name: ``CIK <padded number>``."""
+    return bool(name) and name == f"CIK {cik}"
+
+
 def _profile_section(company: Any) -> dict[str, Any]:
     profile = getattr(company, "profile", None)
 
@@ -116,15 +121,36 @@ def _profile_section(company: Any) -> dict[str, Any]:
         value = getattr(company, attribute, None)
         return value if value is not None else getattr(profile, attribute, None)
 
-    return {
-        "name": str(pick("name") or ""),
-        "cik": _cik_text(company),
-        "tickers": [str(t) for t in (pick("tickers") or ())],
-        "sic": pick("sic") or pick("sic_code"),
+    cik = _cik_text(company)
+    name = str(pick("name") or "")
+    tickers = [str(t) for t in (pick("tickers") or ())]
+    sic = pick("sic") or pick("sic_code")
+    state = pick("state_of_incorporation")
+    fiscal_end = pick("fiscal_year_end")
+    missing: list[str] = []
+    if not name or _is_synthetic_name(name, cik):
+        missing.append("name")
+    if not tickers:
+        missing.append("tickers")
+    if not sic:
+        missing.append("sic")
+    if not state:
+        missing.append("state_of_incorporation")
+    if not fiscal_end:
+        missing.append("fiscal_year_end")
+    section: dict[str, Any] = {
+        "name": name,
+        "cik": cik,
+        "tickers": tickers,
+        "sic": sic,
         "sic_description": pick("sic_description"),
-        "state_of_incorporation": pick("state_of_incorporation"),
-        "fiscal_year_end": pick("fiscal_year_end"),
+        "state_of_incorporation": state,
+        "fiscal_year_end": fiscal_end,
     }
+    if missing:
+        section["status"] = "degraded"
+        section["missing_fields"] = missing
+    return section
 
 
 def _filing_rows(result: Any) -> list[dict[str, Any]]:
@@ -234,7 +260,7 @@ def _execute_company(options: CompanyOptions, session: Any):
 
 def _execute_company_filings(options: CompanyFilingsOptions, session: Any):
     from edgar_sec.apps.client.operator.operator_execution import OpResult
-    from edgar_sec.apps.client.operator.operator_selection import store_working_set
+    from edgar_sec.apps.client.operator.operator_provenance import store_working_set
 
     title = "Company filings"
     if options.limit < 1:

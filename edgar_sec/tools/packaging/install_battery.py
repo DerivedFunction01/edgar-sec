@@ -1,7 +1,7 @@
 """Install battery: prove the packaged form works from a bare directory.
-Three legs, each stating what it proves: this tree's wheel, a local-directory
-install of this tree (uncommitted changes included), and a ``git+file://``
-install (committed state only — a mechanism proof). Opt-in only.
+Three legs (wheel, local-directory, git+file://) state what each proves.
+The wheel and directory legs exercise the facade surface offline; the
+live legs form a named layer run only with ``--live``, never in the gate.
 """
 
 from __future__ import annotations
@@ -15,6 +15,9 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
+
+from edgar_sec.foundation.runtime.paths import resolve_paths
+from edgar_sec.infra.storage.atomic import atomic_write_json
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
@@ -33,6 +36,87 @@ _PRESENCE_PROBE = (
     "assert status.taxonomy_dir_present, status\n"
     "print(f'package-data taxonomy present at {status.taxonomy_dir}; '\n"
     "      f'taxonomy archive seeded={status.archive_dir_present}')\n"
+)
+
+# The facade contract the installed legs pin: the operation registry's
+# size, the one-home empty-fetch refusal text, and the catalog build route
+# a pipeline fetch must name when no filing catalog exists.
+_EXPECTED_OPERATIONS = 59
+_SEED_REFUSAL = "seed refused"
+_CATALOG_ROUTE = "filing-catalog materialize"
+
+_SEEDED_SET_CONFIG = {
+    "format_version": "1.0",
+    "session": {"mode": "fast", "workers": 2},
+    "sets": {
+        "probe": {
+            "seed": {
+                "forms": ["10-K"],
+                "limit": 1,
+                "tickers": ["AAPL"],
+                "dates": "2024",
+            }
+        }
+    },
+    "operations": [
+        {"op": "fetch", "options": {"set_name": "probe"}},
+        {"op": "peek", "options": {}},
+    ],
+}
+
+# Offline lazy-build probe: the XSD fetch is doubled at the urllib seam.
+# First need builds only the requested vintage into the workspace cache;
+# a failed fetch answers empty with the failure named, never a traceback.
+_LAZY_BUILD_PROBE = (
+    "import urllib.error, urllib.request\n"
+    "from edgar_sec.engine.xbrl.taxonomy import archive\n"
+    "XSD = (\n"
+    '    \'<?xml version="1.0" encoding="UTF-8"?>\'\n'
+    "    '<xs:schema xmlns:xs=\"http://www.w3.org/2001/XMLSchema\" '\n"
+    "    'xmlns:xbrli=\"http://www.xbrl.org/2003/instance\" '\n"
+    "    'targetNamespace=\"http://fasb.org/us-gaap/2024\" '\n"
+    "    'elementFormDefault=\"qualified\">'\n"
+    '    \'<xs:element name="Assets" type="xbrli:monetaryItemType" \'\n'
+    '    \'substitutionGroup="xbrli:item" xbrli:periodType="instant" \'\n'
+    "    'xbrli:balance=\"debit\"/></xs:schema>'\n"
+    ").encode()\n"
+    "calls = []\n"
+    "class _Resp:\n"
+    "    def __enter__(self): return self\n"
+    "    def __exit__(self, *a): return False\n"
+    "    def read(self): return XSD\n"
+    "def _fake(req, *a, **k):\n"
+    "    calls.append(req.full_url)\n"
+    "    return _Resp()\n"
+    "urllib.request.urlopen = _fake\n"
+    "rows = archive.load_slice('us-gaap', '2024')\n"
+    "assert len(rows) == 1, rows\n"
+    "fetched = len(calls)\n"
+    "assert fetched <= 1 and all('us-gaap' in url for url in calls), calls\n"
+    "again = archive.load_slice('us-gaap', '2024')\n"
+    "assert len(again) == 1 and len(calls) == fetched, calls\n"
+    "def _boom(req, *a, **k):\n"
+    "    raise urllib.error.URLError('offline')\n"
+    "urllib.request.urlopen = _boom\n"
+    "assert archive.load_slice('us-gaap', '2019') == ()\n"
+    "failure = archive.archive_fetch_failure('us-gaap', '2019')\n"
+    "assert failure and 'taxonomy archive fetch failed' in failure, failure\n"
+    "print(f'lazy-build offline probe OK (fetches={fetched})')\n"
+)
+
+# Live first-need build: a published vintage nobody pre-builds, fetched
+# from its official release URL into the workspace cache.
+_LAZY_LIVE_PROBE = (
+    "from edgar_sec.engine.xbrl.paths import resolve_xbrl_paths\n"
+    "from edgar_sec.engine.xbrl.taxonomy import archive\n"
+    "rows = archive.load_slice('us-gaap', '2019')\n"
+    "assert len(rows) > 1000, len(rows)\n"
+    "path = (\n"
+    "    resolve_xbrl_paths().taxonomy_archive_cache_dir\n"
+    "    / 'us-gaap' / '2019.parquet'\n"
+    ")\n"
+    "assert path.is_file(), path\n"
+    "print(f'first-need build rows={len(rows)} at {path}')\n"
 )
 
 _IMPORT_SWEEP = (
@@ -126,12 +210,62 @@ def _exercise_installed(leg: LegResult, venv: Path, bare: Path) -> None:
         listing.returncode == 0 and len(operations) > 0,
         f"operations={len(operations)}",
     )
+    leg.check(
+        "operation registry count",
+        len(operations) == _EXPECTED_OPERATIONS,
+        f"operations={len(operations)} expected={_EXPECTED_OPERATIONS}",
+    )
     if operations:
         first = operations[0]["id"] if isinstance(operations[0], dict) else ""
         op_help = _run([command, "--op", str(first), "--help"], cwd=bare)
         leg.check(f"edgar-sec --op {first} --help", op_help.returncode == 0)
+    tag_help = _run([command, "--op", "snapshot_tag", "--help"], cwd=bare)
+    leg.check("edgar-sec --op snapshot_tag --help", tag_help.returncode == 0)
+
+    classic = [python, "-m", "edgar_sec.apps.client.cli"]
+    empty = _run([*classic, "--json"], cwd=bare)
+    empty_out = empty.stdout + empty.stderr
+    leg.check(
+        "classic host refuses an unconstrained fetch",
+        empty.returncode == 2
+        and _SEED_REFUSAL in empty_out
+        and "Traceback" not in empty_out,
+        f"rc={empty.returncode}",
+    )
+    pipeline = _run(
+        [*classic, "--tickers", "AAPL", "--mode", "pipeline", "--json"],
+        cwd=bare,
+    )
+    pipeline_out = pipeline.stdout + pipeline.stderr
+    leg.check(
+        "classic host codes the missing filing catalog",
+        pipeline.returncode == 2
+        and _CATALOG_ROUTE in pipeline_out
+        and "Traceback" not in pipeline_out,
+        f"rc={pipeline.returncode}",
+    )
+    op_pipeline = _run(
+        [
+            command,
+            "--op",
+            "fetch",
+            "--options",
+            json.dumps({"tickers": ["AAPL"], "mode": "pipeline"}),
+            "--json",
+        ],
+        cwd=bare,
+    )
+    leg.check(
+        "operator codes the missing filing catalog",
+        op_pipeline.returncode == 1
+        and "external_failure" in op_pipeline.stdout
+        and _CATALOG_ROUTE in op_pipeline.stdout
+        and "Traceback" not in op_pipeline.stdout,
+        f"rc={op_pipeline.returncode}",
+    )
 
     for label, probe in (
+        ("taxonomy archive lazy build (offline, doubled fetch)", _LAZY_BUILD_PROBE),
         ("taxonomy archive enumeration (seeded class)", _TAXONOMY_PROBE),
         ("package-data presence probe", _PRESENCE_PROBE),
         ("import sweep layers 0-5", _IMPORT_SWEEP),
@@ -141,7 +275,84 @@ def _exercise_installed(leg: LegResult, venv: Path, bare: Path) -> None:
         leg.check(label, run.returncode == 0, detail)
 
 
-def run_battery(repo: Path, scratch: Path, *, keep: bool = False) -> int:
+def _exercise_live(leg: LegResult, venv: Path, bare: Path) -> None:
+    """Run the named live layer against the wheel install: real SEC reads.
+
+    On demand only (``--live``); the default battery stays offline.
+    """
+    command = str(venv / "bin" / "edgar-sec")
+
+    def op(op_id: str, options: dict) -> subprocess.CompletedProcess:
+        return _run(
+            [
+                command,
+                "--op",
+                op_id,
+                "--options",
+                json.dumps(options),
+                "--json",
+            ],
+            cwd=bare,
+        )
+
+    fast = op(
+        "fetch",
+        {
+            "tickers": ["AAPL"],
+            "forms": ["10-K"],
+            "dates": "2024",
+            "limit": 1,
+            "mode": "fast",
+        },
+    )
+    leg.check(
+        "live fast fetch (AAPL 10-K 2024)",
+        fast.returncode == 0 and "0000320193-24-" in fast.stdout,
+        f"rc={fast.returncode}",
+    )
+
+    config_path = bare / "battery-seeded-set.json"
+    atomic_write_json(config_path, _SEEDED_SET_CONFIG)
+    configured = _run([command, "--config", str(config_path), "--json"], cwd=bare)
+    runs_root = resolve_paths(bare).artifacts_root / "operator-runs"
+    records = sorted(runs_root.glob("*.json"))
+    record_text = records[-1].read_text(encoding="utf-8") if records else ""
+    leg.check(
+        "live seeded-set config completes on the fast drive",
+        configured.returncode == 0 and '"fast"' in record_text,
+        f"rc={configured.returncode} records={len(records)}",
+    )
+
+    search = op("efts_search", {"text": "revenue", "forms": ["10-K"]})
+    search_ok = search.returncode == 0
+    if search_ok:
+        try:
+            search_ok = json.loads(search.stdout).get("error_code") is None
+        except json.JSONDecodeError:
+            search_ok = False
+    leg.check("live EFTS search", search_ok, f"rc={search.returncode}")
+
+    company = op("company", {"identifier": "AAPL"})
+    leg.check(
+        "live company profile carries the real registrant name",
+        company.returncode == 0 and "Apple" in company.stdout,
+        f"rc={company.returncode}",
+    )
+
+    python = str(venv / "bin" / "python")
+    build = _run([python, "-c", _LAZY_LIVE_PROBE], cwd=bare)
+    spoken = build.stdout.strip() or build.stderr.strip()
+    detail = spoken.splitlines()[-1] if spoken else ""
+    leg.check(
+        "live first-need taxonomy build (us-gaap 2019)",
+        build.returncode == 0,
+        detail,
+    )
+
+
+def run_battery(
+    repo: Path, scratch: Path, *, keep: bool = False, live: bool = False
+) -> int:
     """Run all three legs, print the summary, and write the run record."""
     uv = _find_uv()
     bare = scratch / "bare"
@@ -221,6 +432,18 @@ def run_battery(repo: Path, scratch: Path, *, keep: bool = False) -> int:
         git_leg.check("install", False, str(exc))
     legs.append(git_leg)
 
+    if live:
+        live_leg = LegResult(
+            name="live",
+            proves=(
+                "named live layer over the wheel install: fast fetch, the "
+                "seeded-set config drive, EFTS search, and company profile "
+                "against the real SEC surface"
+            ),
+        )
+        _exercise_live(live_leg, scratch / "venv-wheel", bare)
+        legs.append(live_leg)
+
     return _finish(lines, legs, repo, scratch, keep=keep)
 
 
@@ -271,8 +494,15 @@ def main(argv: list[str] | None = None) -> int:
         default=REPO_ROOT.parent / "edgar-sec-pkg-battery-scratch",
     )
     parser.add_argument("--keep", action="store_true", help="keep the scratch tree")
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="also run the named live layer (real SEC reads) over the wheel leg",
+    )
     args = parser.parse_args(argv)
-    return run_battery(args.repo.resolve(), args.scratch.resolve(), keep=args.keep)
+    return run_battery(
+        args.repo.resolve(), args.scratch.resolve(), keep=args.keep, live=args.live
+    )
 
 
 if __name__ == "__main__":

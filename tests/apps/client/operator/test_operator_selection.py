@@ -10,7 +10,11 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from edgar_sec.apps.client.operator import operator, operator_selection
+from edgar_sec.apps.client.operator import (
+    operator,
+    operator_provenance,
+    operator_selection,
+)
 from edgar_sec.apps.client.operator import operator_session
 from edgar_sec.apps.client.operator import operator_execution
 from edgar_sec.apps.client.models import FilingsResult
@@ -455,10 +459,10 @@ def test_vars_peek_diff_payloads(tmp_path: Path) -> None:
 
 def test_working_set_helper_for_step6_seeds(tmp_path: Path) -> None:
     result = _result(tmp_path, [(1, "10-K"), (2, "10-Q")])
-    from_result = operator_selection.make_working_set(result=result)
+    from_result = operator_provenance.make_working_set(result=result)
     assert from_result.accessions == frozenset({_acc(1), _acc(2)})
     assert from_result.result is result
-    bare = operator_selection.make_working_set([_acc(3)])
+    bare = operator_provenance.make_working_set([_acc(3)])
     assert bare.accessions == frozenset({_acc(3)})
     assert bare.result is None
 
@@ -506,3 +510,81 @@ def test_menu_action_gathers_then_executes(tmp_path: Path, monkeypatch, capsys) 
     assert session.current_set_name == "main"
     assert session.sets["main"].accessions == frozenset({_acc(1)})
     assert "Seeded set main" in capsys.readouterr().out
+
+
+def test_seed_query_records_seed_provenance(tmp_path: Path) -> None:
+    result = _result(tmp_path, [(1, "10-K"), (2, "10-Q")])
+    facade = _FakeFacade(fetch_result=result)
+    session = operator_session.ClientSession(facade=facade)
+    outcome = _run(
+        "seed_query",
+        session,
+        {"into": "tech", "tickers": ["AAPL"], "forms": ["10-K"], "limit": 5},
+    )
+    assert outcome.error_code is None
+    provenance = operator_provenance.seed_provenance(session, "tech")
+    assert provenance == operator_provenance.SeedProvenance(
+        tickers=("AAPL",), forms=("10-K",), limit=5
+    )
+    assert provenance.as_seed_fields() == {
+        "tickers": ["AAPL"],
+        "ciks": [],
+        "accessions": [],
+        "forms": ["10-K"],
+        "dates": None,
+        "limit": 5,
+    }
+    session.add_set("bare", [_acc(9)])
+    assert operator_provenance.seed_provenance(session, "bare") is None
+    assert operator_provenance.seed_provenance_drop_reason(session, "tech") == ""
+
+
+def test_set_algebra_mixing_provenance_drops_it_with_reason(
+    tmp_path: Path,
+) -> None:
+    facade = _FakeFacade(fetch_result=_result(tmp_path, [(1, "10-K"), (2, "10-Q")]))
+    session = operator_session.ClientSession(facade=facade)
+    _run("seed_query", session, {"into": "a", "tickers": ["AAPL"]})
+    facade.fetch_result = _result(tmp_path, [(3, "10-K"), (4, "8-K")])
+    _run("seed_query", session, {"into": "b", "tickers": ["MSFT"]})
+    assert operator_provenance.seed_provenance(session, "a") is not None
+    assert operator_provenance.seed_provenance(session, "b") is not None
+    union = _run("union", session, {"left": "a", "right": "b", "into": "u"})
+    assert union.error_code is None
+    assert operator_provenance.seed_provenance(session, "u") is None
+    reason = operator_provenance.seed_provenance_drop_reason(session, "u")
+    assert "union" in reason and "mixed" in reason
+    assert union.data["seed_provenance_dropped"] == reason
+    intersect = _run("intersect", session, {"left": "a", "right": "b", "into": "i"})
+    assert intersect.error_code is None
+    assert operator_provenance.seed_provenance(session, "i") is None
+    assert "intersect" in operator_provenance.seed_provenance_drop_reason(session, "i")
+    kept = _run(
+        "keep_accessions",
+        session,
+        {"source": "a", "into": "narrow", "accessions": [_acc(1)]},
+    )
+    assert kept.error_code is None
+    assert operator_provenance.seed_provenance(session, "narrow") is None
+    assert "changed the contents" in operator_provenance.seed_provenance_drop_reason(
+        session, "narrow"
+    )
+
+
+def test_set_algebra_preserving_contents_keeps_provenance(tmp_path: Path) -> None:
+    result = _result(tmp_path, [(1, "10-K"), (2, "10-Q")])
+    facade = _FakeFacade(fetch_result=result)
+    session = operator_session.ClientSession(facade=facade)
+    _run("seed_query", session, {"into": "a", "tickers": ["AAPL"]})
+    _run("seed_query", session, {"into": "b", "tickers": ["AAPL"]})
+    _run("union", session, {"left": "a", "right": "b", "into": "u"})
+    assert operator_provenance.seed_provenance(session, "u") == (
+        operator_provenance.seed_provenance(session, "a")
+    )
+    _run(
+        "remove_accessions",
+        session,
+        {"source": "a", "into": "same", "accessions": [_acc(9)]},
+    )
+    assert operator_provenance.seed_provenance(session, "same") is not None
+    assert operator_provenance.seed_provenance_drop_reason(session, "same") == ""

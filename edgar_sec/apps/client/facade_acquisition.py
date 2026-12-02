@@ -7,6 +7,10 @@ from typing import Literal, Sequence
 
 from edgar_sec.apps.client.fast_query.query import query_catalog_fast
 from edgar_sec.apps.client.models import FilingsResult
+from edgar_sec.apps.client.models_query import (
+    UNCONSTRAINED_FETCH_MESSAGE,
+    has_constraint,
+)
 from edgar_sec.apps.runner.config import DateFilterInput, FilingQuery, PipelineConfig
 from edgar_sec.apps.runner.coordinator import PipelineRunner
 
@@ -55,6 +59,19 @@ class AcquisitionMixin:
         workers: int | None = None,
     ) -> FilingsResult:
         """Execute acquisition and return a relational FilingsResult."""
+        # Snapshot mode is bounded by its snapshot selector; every other
+        # mode refuses a query with no constraining input (one home:
+        # models_query.has_constraint). A typed catalog error from the
+        # pipeline runner propagates unchanged.
+        if mode != "snapshot" and not has_constraint(
+            query,
+            tickers=tickers,
+            ciks=ciks,
+            accessions=accessions,
+            forms=forms,
+            dates=dates,
+        ):
+            raise ValueError(UNCONSTRAINED_FETCH_MESSAGE)
         if mode == "snapshot":
             from edgar_sec.apps.client.snapshots import (
                 query_filings_from_snapshot,

@@ -1,8 +1,8 @@
-"""Per-vintage taxonomy archive: official-release declarations in parquet slices.
+"""Per-vintage taxonomy archive: official-release declarations in slices.
 
-One slice per (taxonomy, version), derived from the published releases
-by tools/xbrl_discovery/build_taxonomy_archive.py. The resolver answers for a namespace
-URI's own vintage: no slice or no row merges nothing.
+One slice per (taxonomy, version), built by the library builder and
+resolved from the package tree or the writable archive cache, building
+on first need; a failed build is honest absence, named in the registry.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ import pyarrow.parquet as pq
 from edgar_sec.foundation.regex.builder import build_alternation
 from edgar_sec.engine.xbrl.paths import resolve_xbrl_paths
 from edgar_sec.engine.xbrl.schema.models import ConceptDeclaration
+from edgar_sec.engine.xbrl.taxonomy.archive_build import ensure_slice
 
 # Canonical qname prefix per archived taxonomy.
 TAXONOMY_PREFIXES: dict[str, str] = {
@@ -84,21 +85,83 @@ def namespace_key(namespace_uri: str) -> tuple[str, str] | None:
     return None
 
 
+def _archive_dirs() -> tuple[Path, Path]:
+    """Slice search order: the shipped package tree, then the writable cache."""
+    paths = resolve_xbrl_paths()
+    return (paths.default_taxonomy_archive_dir, paths.taxonomy_archive_cache_dir)
+
+
+def _find_slice(taxonomy: str, version: str) -> Path | None:
+    """The slice's parquet path in either archive directory, or None."""
+    for directory in _archive_dirs():
+        candidate = directory / taxonomy / f"{version}.parquet"
+        if candidate.is_file():
+            return candidate
+    return None
+
+
 def slice_path(taxonomy: str, version: str) -> Path:
-    """Archive parquet path for one (taxonomy, version) slice."""
-    return (
-        resolve_xbrl_paths().default_taxonomy_archive_dir
-        / taxonomy
-        / f"{version}.parquet"
-    )
+    """Archive parquet path for one (taxonomy, version) slice.
+
+    The path the slice resolves from when one exists; otherwise the
+    cache path a first-need build would write.
+    """
+    found = _find_slice(taxonomy, version)
+    if found is not None:
+        return found
+    return _archive_dirs()[1] / taxonomy / f"{version}.parquet"
 
 
 def slice_versions(taxonomy: str) -> tuple[str, ...]:
-    """Versions archived for a taxonomy, sorted."""
-    directory = resolve_xbrl_paths().default_taxonomy_archive_dir / taxonomy
-    if not directory.is_dir():
-        return ()
-    return tuple(sorted(path.stem for path in directory.glob("*.parquet")))
+    """Versions archived for a taxonomy across both directories, sorted."""
+    versions: set[str] = set()
+    for directory in _archive_dirs():
+        tax_dir = directory / taxonomy
+        if tax_dir.is_dir():
+            versions.update(path.stem for path in tax_dir.glob("*.parquet"))
+    return tuple(sorted(versions))
+
+
+# Failed first-need fetches, keyed by (taxonomy, version): the failed
+# state is nameable at the operator surface even though the loaders
+# below answer with their ordinary empty results.
+_FETCH_FAILURES: dict[tuple[str, str], str] = {}
+
+
+def archive_fetch_failure(taxonomy: str, version: str) -> str | None:
+    """The named fetch failure for one slice, or None when none failed."""
+    return _FETCH_FAILURES.get((taxonomy, version))
+
+
+def archive_fetch_failures() -> tuple[str, ...]:
+    """Every named fetch failure this process has recorded, sorted."""
+    return tuple(_FETCH_FAILURES[key] for key in sorted(_FETCH_FAILURES))
+
+
+def _ensure_slice(taxonomy: str, version: str) -> None:
+    """Build one missing slice into the cache on first need; record failures."""
+    if _find_slice(taxonomy, version) is not None:
+        _FETCH_FAILURES.pop((taxonomy, version), None)
+        return
+    prefix = TAXONOMY_PREFIXES.get(taxonomy)
+    if prefix is None:
+        return
+    paths = resolve_xbrl_paths()
+    outcome = ensure_slice(
+        taxonomy,
+        version,
+        prefix,
+        out_dir=paths.taxonomy_archive_cache_dir,
+        source_cache_dir=paths.taxonomy_archive_source_cache_dir,
+    )
+    if outcome.status == "failed" and outcome.failure_message is not None:
+        _FETCH_FAILURES[(taxonomy, version)] = outcome.failure_message
+    else:
+        _FETCH_FAILURES.pop((taxonomy, version), None)
+    if outcome.status == "built":
+        archived_taxonomies.cache_clear()
+        standard_prefixes.cache_clear()
+        core_prefixes.cache_clear()
 
 
 # Solver candidacy: the statement, cover, and statement-schedule
@@ -108,7 +171,13 @@ _CANDIDACY_TAXONOMIES = frozenset({"us-gaap", "dei", "srt"})
 
 @lru_cache(maxsize=None)
 def archived_taxonomies() -> tuple[str, ...]:
-    """Taxonomies with at least one slice in the archive, sorted."""
+    """Taxonomies with at least one slice in the archive, sorted.
+
+    The inventory first builds each taxonomy's missing current slice:
+    the prefix sets are defined by those, not the whole release set.
+    """
+    for taxonomy, version in CURRENT_SLICES:
+        _ensure_slice(taxonomy, version)
     return tuple(
         sorted(taxonomy for taxonomy in TAXONOMY_PREFIXES if slice_versions(taxonomy))
     )
@@ -135,11 +204,10 @@ def core_prefixes() -> frozenset[str]:
 
 
 @lru_cache(maxsize=None)
-def load_slice(taxonomy: str, version: str) -> tuple[ConceptDeclaration, ...]:
-    """All declarations in one archive slice; empty when no slice exists."""
-    path = slice_path(taxonomy, version)
-    if not path.is_file():
-        return ()
+def _read_slice(
+    path: str, _mtime_ns: int, _size: int
+) -> tuple[ConceptDeclaration, ...]:
+    """All declarations in one slice file; the stat pair keys the cache."""
     rows = pq.read_table(path).to_pylist()
     return tuple(
         ConceptDeclaration(
@@ -152,6 +220,22 @@ def load_slice(taxonomy: str, version: str) -> tuple[ConceptDeclaration, ...]:
         )
         for row in rows
     )
+
+
+def load_slice(taxonomy: str, version: str) -> tuple[ConceptDeclaration, ...]:
+    """All declarations in one archive slice; empty when no slice exists.
+
+    A missing slice is built on first need; a failed build stays empty
+    and its fetch is named by ``archive_fetch_failure``.
+    """
+    path = _find_slice(taxonomy, version)
+    if path is None:
+        _ensure_slice(taxonomy, version)
+        path = _find_slice(taxonomy, version)
+    if path is None:
+        return ()
+    stat = path.stat()
+    return _read_slice(str(path), stat.st_mtime_ns, stat.st_size)
 
 
 def slice_table(

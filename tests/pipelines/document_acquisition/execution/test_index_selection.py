@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from edgar_sec.domain.document_inventory.models import (
+    IndexPageInput,
     IndexParseFailure,
     InventoryEntry,
     ParserDiagnostic,
@@ -11,9 +12,11 @@ from edgar_sec.domain.document_inventory.models import (
     UnrecognizedIndexPage,
 )
 from edgar_sec.domain.identity import AccessionNumber
+from edgar_sec.engine.index_pages.parser import parse_html_index
 from edgar_sec.pipelines.document_acquisition.execution.index_selection import (
     select_index_entry,
 )
+from tests.support.fixtures import fixture_path
 
 ACCESSION = AccessionNumber("0000000001-24-000001")
 INDEX_URL = (
@@ -120,6 +123,89 @@ def test_selects_document_type_from_expected_form_family(observed_form: str) -> 
 
     assert result.result == "selected"
     assert result.matching_entry_ids == ("matching-form",)
+
+
+def test_premodern_directory_href_page_is_terminal_docs_empty() -> None:
+    accession = AccessionNumber("0000123456-26-000016")
+    index_url = (
+        "https://www.sec.gov/Archives/edgar/data/123456/000012345626000016/"
+        "0000123456-26-000016-index.html"
+    )
+    page = parse_html_index(
+        IndexPageInput(
+            accession,
+            index_url,
+            fixture_path(
+                "index_pages/premodern_directory_href_index.html"
+            ).read_bytes(),
+        )
+    )
+    assert isinstance(page, ParsedIndexPage)
+    assert page.bundle_url is not None
+
+    required = select_index_entry(
+        page, accession=accession, expected_form="10-K405", optional=False
+    )
+    optional = select_index_entry(
+        page, accession=accession, expected_form="10-K405", optional=True
+    )
+
+    assert required.result == "required_missing"
+    assert optional.result == "not_filed"
+    for result in (required, optional):
+        assert result.entry is None
+        assert result.retrieval_mode is None
+        assert result.selected_url is None
+
+
+def test_directory_href_row_does_not_select_but_unlinked_row_does() -> None:
+    directory_row = InventoryEntry(
+        entry_id="directory-row",
+        accession=ACCESSION,
+        table_kind="document_format",
+        row_ordinal=0,
+        sequence=1,
+        document_type="10-K",
+        document_label=None,
+        description=None,
+        filename=None,
+        href="/Archives/edgar/data/1/",
+        archive_url=None,
+        byte_size=1,
+    )
+    page = _page(directory_row, bundle_url=BUNDLE_URL)
+
+    result = select_index_entry(
+        page, accession=ACCESSION, expected_form="10-K", optional=False
+    )
+
+    assert result.result == "required_missing"
+    assert result.retrieval_mode is None
+
+    unlinked = InventoryEntry(
+        entry_id="unlinked-row",
+        accession=ACCESSION,
+        table_kind="document_format",
+        row_ordinal=0,
+        sequence=2,
+        document_type="10-K",
+        document_label=None,
+        description=None,
+        filename=None,
+        href=None,
+        archive_url=None,
+        byte_size=1,
+    )
+    recovered = select_index_entry(
+        _page(unlinked, bundle_url=BUNDLE_URL),
+        accession=ACCESSION,
+        expected_form="10-K",
+        optional=False,
+    )
+
+    assert recovered.result == "selected"
+    assert recovered.retrieval_mode == "bundle_sequence"
+    assert recovered.entry is not None and recovered.entry.sequence == 2
 
 
 def test_no_matching_form_family_maps_to_optional_or_required_absence() -> None:

@@ -76,6 +76,30 @@ def test_unlinked_child_row_is_preserved() -> None:
     assert page.entries[0].archive_url is None
 
 
+def test_premodern_directory_href_page_inventories_no_documents() -> None:
+    page = _parse(
+        fixture_path("index_pages/premodern_directory_href_index.html").read_bytes()
+    )
+
+    assert isinstance(page, ParsedIndexPage)
+    assert len(page.entries) == 2
+    for entry in page.entries:
+        assert entry.filename is None
+        assert entry.archive_url is None
+        assert entry.href == "/Archives/edgar/data/123456/"
+    assert [entry.sequence for entry in page.entries] == [1, 2]
+    assert [entry.document_type for entry in page.entries] == ["10-K405", "EX-21"]
+    assert page.bundle_url == (
+        "https://www.sec.gov/Archives/edgar/data/123456/"
+        "000012345626000016/0000123456-26-000016.txt"
+    )
+    assert page.bundle_size == 600713
+    assert [item.code for item in page.diagnostics.items] == [
+        "unsafe_href",
+        "unsafe_href",
+    ]
+
+
 def test_non_accession_link_is_preserved_but_not_promoted() -> None:
     source = b"""<table summary='Data Files'>
     <tr><th>Seq</th><th>Description</th><th>Document</th><th>Type</th><th>Size</th></tr>

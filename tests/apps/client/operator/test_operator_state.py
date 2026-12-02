@@ -8,6 +8,12 @@ from types import SimpleNamespace
 from edgar_sec.apps.client.operator import operator
 from edgar_sec.apps.client.operator import operator_session
 from edgar_sec.apps.client.operator import operator_execution
+from edgar_sec.apps.client.snapshots import SnapshotConsole
+from edgar_sec.infra.storage.dag.catalog import DAGCatalog
+from edgar_sec.infra.storage.dag.manifest import DAGNodeManifest
+from edgar_sec.pipelines.document_acquisition.paths import (
+    resolve_acquisition_paths,
+)
 
 _DATASET_SOURCES = ("bdc_datasets", "mfrr_datasets", "nmfp_datasets")
 
@@ -40,6 +46,11 @@ class _FakeFacade:
             source_id: {"sub.tsv": b"hello member"} for source_id in _DATASET_SOURCES
         }
         self._members.update(extra_members or {})
+        self.snapshot_console: SnapshotConsole | None = None
+
+    @property
+    def snapshots(self):
+        return self.snapshot_console
 
     def bulk_archive_sources(self):
         return list(self._members)
@@ -71,6 +82,84 @@ class _FakeFacade:
 def _session(tmp_path: Path) -> tuple[operator_session.ClientSession, _FakeFacade]:
     facade = _FakeFacade(tmp_path)
     return operator_session.ClientSession(facade=facade), facade
+
+
+def _snapshot_session(tmp_path: Path, publish: bool = True):
+    session, facade = _session(tmp_path)
+    if publish:
+        paths = resolve_acquisition_paths(artifacts_root=tmp_path)
+        catalog = DAGCatalog(paths.snapshots_root)
+        catalog.publish_node(
+            DAGNodeManifest(
+                snapshot_id="snap-001",
+                kind="checkpoint",
+                parents=(),
+                checkpoint_anchor_id="snap-001",
+                lineage_depth=0,
+                created_at="2026-01-01T00:00:00Z",
+                relations={},
+                logical_fingerprint="",
+            ),
+            branch_name="main",
+        )
+    facade.snapshot_console = SnapshotConsole(artifacts_root=tmp_path)
+    return session, facade
+
+
+def test_snapshot_tag_registered_and_registry_count_is_59() -> None:
+    assert len(operator.REGISTRY) == 59
+    assert operator.REGISTRY["snapshot_tag"].effect == "external"
+
+
+def test_snapshot_tag_tags_existing_snapshot_through_console(tmp_path) -> None:
+    session, facade = _snapshot_session(tmp_path)
+    options = {
+        "name": "v1.0",
+        "snapshot_id": "snap-001",
+        "message": "initial release",
+    }
+    result = operator_execution.execute_by_id("snapshot_tag", session, options)
+    assert result.error_code is None
+    assert result.data["tag"] == "v1.0"
+    assert result.data["snapshot"] == "snap-001"
+    tag = facade.snapshot_console.get_tag("v1.0")
+    assert tag is not None
+    assert tag["snapshot_id"] == "snap-001"
+    assert tag["message"] == "initial release"
+
+
+def test_snapshot_tag_defaults_to_main_tip(tmp_path) -> None:
+    session, facade = _snapshot_session(tmp_path)
+    result = operator_execution.execute_by_id(
+        "snapshot_tag", session, {"name": "tip-tag"}
+    )
+    assert result.error_code is None
+    assert result.data["snapshot"] == "snap-001"
+    assert facade.snapshot_console.get_tag("tip-tag") is not None
+
+
+def test_snapshot_tag_unknown_snapshot_is_not_found(tmp_path) -> None:
+    session, facade = _snapshot_session(tmp_path)
+    options = {"name": "v9", "snapshot_id": "snap-missing"}
+    result = operator_execution.execute_by_id("snapshot_tag", session, options)
+    assert result.error_code == "not_found"
+    assert facade.snapshot_console.get_tag("v9") is None
+
+
+def test_snapshot_tag_requires_a_name(tmp_path) -> None:
+    session, _ = _snapshot_session(tmp_path)
+    result = operator_execution.execute_by_id("snapshot_tag", session, {})
+    assert result.error_code == "invalid_options"
+
+
+def test_snapshot_tag_empty_store_absent_names_populating_route(tmp_path) -> None:
+    session, _ = _snapshot_session(tmp_path, publish=False)
+    result = operator_execution.execute_by_id("snapshot_tag", session, {"name": "v1.0"})
+    assert result.error_code == "absent"
+    assert result.data["present"] is False
+    message = result.to_payload()["message"]
+    assert "pipeline/snapshot runs" in message
+    assert "reads and tags" in message
 
 
 def test_state_rows_effects() -> None:

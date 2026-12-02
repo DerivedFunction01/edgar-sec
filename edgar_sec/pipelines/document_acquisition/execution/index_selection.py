@@ -49,6 +49,7 @@ def select_index_entry(
         and entry.table_kind == "document_format"
         and entry.document_type is not None
         and normalize_form(entry.document_type) == normalize_form(expected_form)
+        and _inventories_document(entry)
     )
     entry_ids = tuple(entry.entry_id for entry in matching)
     if not matching:
@@ -95,6 +96,19 @@ def select_index_entry(
         return IndexSelection("failed", entry_ids, None, "index_entry_unaddressable")
     return IndexSelection(
         "selected", entry_ids, selected, None, "bundle_sequence", outcome.bundle_url
+    )
+
+
+def _inventories_document(entry: InventoryEntry) -> bool:
+    """True when an index row inventories a document the selection may use.
+
+    A row names its document, links it directly, or carries no locator;
+    an href-only row that resolved to no archive document inventories none.
+    """
+    return (
+        entry.filename is not None
+        or entry.archive_url is not None
+        or entry.href is None
     )
 
 
