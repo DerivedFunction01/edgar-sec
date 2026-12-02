@@ -1,7 +1,8 @@
 """Scanner enforcing the `_MAX_LINES` cap and the `_CREEP_LINES` creep band.
 
 The cap fails the gate; the band lists as a notice (suites are
-band-exempt). There are no exemptions.
+band-exempt). Paths git ignores are outside the population; when git
+cannot answer, the discovered tree is the population.
 """
 
 from __future__ import annotations
@@ -9,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..base import SEVERITY_ERROR, SEVERITY_NOTICE, Scanner, ScannerFinding
-from ..files import discover_code_files
+from ..files import discover_code_files, gitignored_paths
 
 _MAX_LINES = 800
 _CREEP_LINES = 700
@@ -55,8 +56,12 @@ def _creep_notice(relpath: str, count: int) -> ScannerFinding:
 
 def scan_file_length() -> list[ScannerFinding]:
     """Flag files over the cap and notice files in the creep band."""
+    relpaths = discover_code_files()
+    ignored = gitignored_paths(Path.cwd(), relpaths)
+    if ignored is not None:
+        relpaths = [relpath for relpath in relpaths if relpath not in ignored]
     findings: list[ScannerFinding] = []
-    for relpath in discover_code_files():
+    for relpath in relpaths:
         try:
             count = len(Path(relpath).read_text(encoding="utf-8").splitlines())
         except (OSError, UnicodeDecodeError):

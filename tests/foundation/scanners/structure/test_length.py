@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -106,3 +107,59 @@ def test_root_init_venv_over_cap_is_one_error(synthetic_repo: Path) -> None:
     _build_repo(synthetic_repo, {"init_venv.py": _sized(801)})
     findings = length.scan_file_length()
     assert len(_errors(findings)) == 1
+
+
+def _git(root: Path, *args: str) -> None:
+    subprocess.run(["git", *args], cwd=root, check=True, capture_output=True)
+
+
+@pytest.fixture()
+def git_repo(synthetic_repo: Path) -> Path:
+    _git(synthetic_repo, "init")
+    return synthetic_repo
+
+
+def test_gitignored_file_over_cap_does_not_fire(git_repo: Path) -> None:
+    _build_repo(
+        git_repo,
+        {
+            ".gitignore": "node_modules/\n",
+            "edgar_sec/apps/viewer/ui/node_modules/pkg/index.js": _sized(801),
+            "edgar_sec/mod.py": _sized(801),
+        },
+    )
+    findings = length.scan_file_length()
+    assert len(_errors(findings)) == 1
+    assert _errors(findings)[0].path == "edgar_sec/mod.py"
+
+
+def test_tracked_file_over_cap_still_fires_in_git_repo(
+    git_repo: Path,
+) -> None:
+    _build_repo(git_repo, {"edgar_sec/mod.py": _sized(801)})
+    _git(git_repo, "add", "edgar_sec/mod.py")
+    findings = length.scan_file_length()
+    assert len(_errors(findings)) == 1
+    assert _errors(findings)[0].path == "edgar_sec/mod.py"
+
+
+def test_untracked_file_over_cap_still_fires_in_git_repo(
+    git_repo: Path,
+) -> None:
+    _build_repo(git_repo, {"edgar_sec/mod.py": _sized(801)})
+    findings = length.scan_file_length()
+    assert len(_errors(findings)) == 1
+    assert _errors(findings)[0].path == "edgar_sec/mod.py"
+
+
+def test_tracked_file_under_an_ignore_pattern_still_fires(
+    git_repo: Path,
+) -> None:
+    _build_repo(
+        git_repo,
+        {".gitignore": "edgar_sec/mod.py\n", "edgar_sec/mod.py": _sized(801)},
+    )
+    _git(git_repo, "add", "-f", "edgar_sec/mod.py")
+    findings = length.scan_file_length()
+    assert len(_errors(findings)) == 1
+    assert _errors(findings)[0].path == "edgar_sec/mod.py"
