@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from edgar_sec.engine.xbrl.discovery.fixture_miner import BundleFacts
+from edgar_sec.tools.xbrl_eval.fixture_miner import BundleFacts
 from edgar_sec.engine.xbrl.evidence.mining import SupportCounter
 from edgar_sec.engine.xbrl.normalize.decomposer import decompose_concept
 from edgar_sec.engine.xbrl.normalize.lexicon import TokenLexicon

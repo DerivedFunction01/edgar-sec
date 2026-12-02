@@ -314,7 +314,7 @@ _CORPUS_LAYER: dict[str, tuple[str, ...] | str] = {
         "test_xbrl_query_msft_revenue_fiscal_year_ignores_rpo_instants",
         "test_xbrl_query_pld_revenue_fiscal_year_reports_annual_headline",
     ),
-    "tests/engine/xbrl/discovery/test_fixture_miner.py": (
+    "tests/tools/xbrl_eval/test_fixture_miner.py": (
         "test_evaluate_taxonomy_fact_coverage",
         "test_mine_fact_token_ngrams",
     ),

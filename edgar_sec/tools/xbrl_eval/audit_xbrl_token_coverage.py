@@ -11,7 +11,7 @@ import sys
 
 import pyarrow.parquet as pq
 
-from edgar_sec.engine.xbrl.discovery.fixture_miner import (
+from edgar_sec.tools.xbrl_eval.fixture_miner import (
     BundleFacts,
     build_modelledness_report,
 )

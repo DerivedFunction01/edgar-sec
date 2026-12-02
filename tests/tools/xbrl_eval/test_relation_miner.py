@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pyarrow as pa
 
-from edgar_sec.engine.xbrl.discovery.fixture_miner import BundleFacts
-from edgar_sec.engine.xbrl.discovery.relation_miner import mine_atom_relations
+from edgar_sec.tools.xbrl_eval.fixture_miner import BundleFacts
+from edgar_sec.tools.xbrl_eval.relation_miner import mine_atom_relations
 from edgar_sec.engine.xbrl.normalize.lexicon import TokenLexicon
 from edgar_sec.engine.xbrl.paths import resolve_xbrl_paths
 

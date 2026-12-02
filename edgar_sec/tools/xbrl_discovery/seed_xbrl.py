@@ -16,7 +16,7 @@ from edgar_sec.engine.xbrl.discovery.discovery import (
     DiscoveredLinkbase,
     extract_filing_linkbases,
 )
-from edgar_sec.engine.xbrl.discovery.fetcher import fetch_cohort_linkbases
+from edgar_sec.tools.xbrl_discovery.fetcher import fetch_cohort_linkbases
 from edgar_sec.engine.xbrl.paths import resolve_xbrl_paths
 from edgar_sec.engine.xbrl.storage.storage import write_linkbase_parquet
 from edgar_sec.foundation.runtime.env import get_env

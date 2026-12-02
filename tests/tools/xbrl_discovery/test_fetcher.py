@@ -3,7 +3,7 @@
 from edgar_sec.domain.sec_urls import index_url_for
 from edgar_sec.tools.xbrl_discovery.cohort import load_seed_cohort
 from edgar_sec.engine.xbrl.discovery.discovery import LinkbaseType
-from edgar_sec.engine.xbrl.discovery.fetcher import (
+from edgar_sec.tools.xbrl_discovery.fetcher import (
     fetch_cohort_linkbases,
     fetch_filing_linkbases,
 )

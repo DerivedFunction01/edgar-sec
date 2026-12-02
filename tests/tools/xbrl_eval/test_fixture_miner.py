@@ -4,7 +4,7 @@ import pyarrow.parquet as pq
 
 import pyarrow as pa
 
-from edgar_sec.engine.xbrl.discovery.fixture_miner import (
+from edgar_sec.tools.xbrl_eval.fixture_miner import (
     BundleFacts,
     build_modelledness_report,
     evaluate_taxonomy_fact_coverage,
