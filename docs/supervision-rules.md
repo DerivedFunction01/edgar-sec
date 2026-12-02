@@ -34,7 +34,7 @@ carrying the same content is complete without them.
 
 ## The inline class
 
-The inline classes bind mid-task, unprompted; they are the inline
+Four classes bind mid-task, unprompted; they are the inline
 class, carried verbatim into adopting repos' entry-point
 files by the synced fragment, and each is marked where it is
 stated below:
@@ -532,7 +532,7 @@ layer reads the work-record-carried contract as its
 declaration source and dispatches continuation pings
 against it.
 
-The fields:
+The six fields:
 
 - **Objective** — the outcome, in one or two sentences.
 - **Complete when** — a verifiable condition: a landed
@@ -1352,7 +1352,16 @@ Fixture discipline: default unit tests are offline,
 deterministic, and fast. There are no nondeterministic
 tests: a test that flakes is changed or dropped, never
 quarantined, never skipped into silence, and never
-retried into green. Tests fake their live and timing
+retried into green. A test whose verdict depends on when
+it runs is nondeterministic in the same sense, full stop:
+a fixture or premise anchored on the current date or
+clock — true in some months, false in others — makes the
+gate say different things about the same code at
+different times, and "deterministic on any given day" is
+no defence of it. Time-anchored fixtures are the named
+class: a fixture's dates are derived from the test's own
+stated premises, never from the calendar the run happens
+to land on. Tests fake their live and timing
 dependencies — no test waits on a real clock, a real
 network, or a real external state — and the determinism
 proof is repeated parallel runs, green every time.
