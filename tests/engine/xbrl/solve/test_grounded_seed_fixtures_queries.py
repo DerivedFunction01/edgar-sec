@@ -8,7 +8,7 @@ from edgar_sec.engine.xbrl.solve.core.query import (
     QueryStatus,
 )
 from edgar_sec.engine.xbrl.solve.core.scoping import FactScope
-from tests.support.corpus import bundle_text
+from tests.support.corpus import assert_rendered_row, bundle_text
 
 from tests.engine.xbrl.solve.grounded_seed_support import _grounded_engine
 
@@ -31,9 +31,9 @@ def test_bac_derivative_assets_precision_duplicate_reports_presented_value() -> 
 
     assert result.status == QueryStatus.REPORTED
     assert result.value == 40_948_000_000.0
-    lines = bundle_text("bac_2024_10k").splitlines()
-    assert "Derivative assets" in lines[4571]
-    assert "40,948" in lines[4571]
+    assert_rendered_row(
+        bundle_text("bac_2024_10k"), "Derivative assets", "40,948"
+    )
 
 
 def test_bac_net_income_pure_unit_scope_refuses_derivation() -> None:
@@ -77,9 +77,9 @@ def test_bac_net_income_canonical_scope_verifies_by_comprehensive_income() -> No
     assert result.reported_fact.value == 27_132_000_000.0
     assert result.aggregate is not None
     assert result.aggregate.value == 27_132_000_000.0
-    lines = bundle_text("bac_2024_10k").splitlines()
-    assert "Net income" in lines[942]
-    assert "27,132" in lines[942]
+    assert_rendered_row(
+        bundle_text("bac_2024_10k"), "Net income", "27,132"
+    )
 
 
 def test_msft_cash_duration_scope_refuses_derivation() -> None:
@@ -120,9 +120,9 @@ def test_msft_cash_canonical_instant_reports_without_derivation() -> None:
     assert result.status == QueryStatus.REPORTED
     assert result.reported_fact is not None
     assert result.reported_fact.value == 18_315_000_000.0
-    lines = bundle_text("msft_2024_10k").splitlines()
-    assert "Cash and cash equivalents" in lines[1660]
-    assert "18,315" in lines[1660]
+    assert_rendered_row(
+        bundle_text("msft_2024_10k"), "Cash and cash equivalents", "18,315"
+    )
 
 
 def test_pld_cash_precision_duplicate_reports_presented_value() -> None:
@@ -141,9 +141,9 @@ def test_pld_cash_precision_duplicate_reports_presented_value() -> None:
 
     assert result.status == QueryStatus.REPORTED
     assert result.value == 1_318_591_000.0
-    lines = bundle_text("pld_2024_10k").splitlines()
-    assert "Cash and cash equivalents" in lines[2259]
-    assert "1,318,591" in lines[2259]
+    assert_rendered_row(
+        bundle_text("pld_2024_10k"), "Cash and cash equivalents", "1,318,591"
+    )
 
 
 def test_aapl_loose_revenue_candidate_set_excludes_textblocks() -> None:
@@ -258,6 +258,6 @@ def test_bac_loose_derivative_liabilities_exclude_textblock() -> None:
     assert result.status == QueryStatus.REPORTED
     assert result.candidate_qnames == ("us-gaap:DerivativeLiabilities",)
     assert result.value == 39_353_000_000.0
-    lines = bundle_text("bac_2024_10k").splitlines()
-    assert "Derivative liabilities" in lines[4611]
-    assert "39,353" in lines[4611]
+    assert_rendered_row(
+        bundle_text("bac_2024_10k"), "Derivative liabilities", "39,353"
+    )

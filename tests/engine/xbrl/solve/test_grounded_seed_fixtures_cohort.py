@@ -229,7 +229,7 @@ def test_alb_grounded_seed_fixture_verification() -> None:
 
 def test_asml_grounded_seed_fixture_verification() -> None:
     """Prove ASML FY2024 seed fixture relationships and traces."""
-    _verify_fixture("asml_2024_10k", "ASML", "0000937966-25-000009")
+    _verify_fixture("asml_2024_20f", "ASML", "0000937966-25-000009")
 
 
 def test_gis_grounded_seed_fixture_verification() -> None:

@@ -11,7 +11,7 @@ from edgar_sec.engine.xbrl.solve.core.query import (
 from edgar_sec.engine.xbrl.solve.core.scoping import FactScope
 from edgar_sec.engine.xbrl.solve.evaluation.verification import DoubleCountVerifier
 from edgar_sec.engine.xbrl.taxonomy.domain import load_domain_taxonomy
-from tests.support.corpus import bundle_text
+from tests.support.corpus import bundle_text, verification_trace
 from tests.engine.xbrl.solve.conftest import load_seed_calculation_arcs, load_seed_facts
 from .query_fixtures import (
     _duration_usd_fact,
@@ -285,14 +285,16 @@ def test_scope_filters_period_unit_and_dimensions() -> None:
     assert wrong_unit.value is None
 
     text = bundle_text("aapl_2024_10k")
+    trace = verification_trace("aapl_2024_10k")
+    stmt = trace["statement_of_operations"]
     product_row = DoubleCountVerifier.verify_cited_row(
         text,
         "Products",
         products.value,
-        line_number=920,
-        line_range=(919, 931),
         scale=1_000_000,
         expected_snippet="  Products                                             $ 294,866           $ 298,085           $ 316,199",
+        region_labels=tuple(c["label"] for c in stmt["concepts"]),
+        region_title=stmt["title"],
     )
     assert product_row.is_valid
 
@@ -337,7 +339,13 @@ def test_controlled_aliases_resolve_or_return_explicit_ambiguity() -> None:
     )
 
     cash_flow = engine.execute(FinancialQuery("CFO", duration), facts)
-    earnings_per_share = engine.execute(FinancialQuery("EPS", duration), facts)
+    per_share = FactScope(
+        accession="0000320193-24-000123",
+        start_date="2023-10-01",
+        end_date="2024-09-28",
+        unit="USD/shares",
+    )
+    earnings_per_share = engine.execute(FinancialQuery("EPS", per_share), facts)
     accumulated_oci = engine.execute(FinancialQuery("AOCI", instant), facts)
 
     assert cash_flow.status == QueryStatus.REPORTED
