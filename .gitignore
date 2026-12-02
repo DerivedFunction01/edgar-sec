@@ -499,3 +499,9 @@ edgar_sec/pipelines/xbrl_review/fixtures/probe/
 # the repository root, so the project carries its own. The blanket `.*`
 # rule above would swallow it; un-ignore it explicitly.
 !edgar_sec/apps/viewer/ui/.gitignore
+# edgar_sec/apps/viewer/ui/ has one package manager of record: bun, with
+# bun.lock the canonical (only tracked) lockfile. An incidental
+# `npm install` writes package-lock.json beside it, after which the two
+# managers resolve divergent dependency sets; the npm lockfile is never
+# tracked, so it can never be committed by accident.
+edgar_sec/apps/viewer/ui/package-lock.json
