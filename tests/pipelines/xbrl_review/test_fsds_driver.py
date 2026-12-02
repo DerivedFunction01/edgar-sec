@@ -111,7 +111,7 @@ def test_run_records_agreement_divergence_and_coverage(
                     _A,
                     "us-gaap:Equity",
                     41.0,
-                    {"us-gaap:EquityComponents": "us-gaap:CommonStockMember"},
+                    {"us-gaap:EquityComponents": "us-gaap:CommonStock"},
                 ),
             ),
             calc_arcs=(),
