@@ -1340,7 +1340,10 @@ apply per prose kind (module, function, comment block;
 tighter for tests), exceedable only for a precondition the
 type system cannot express; the caps' values are owned by
 the bindings layer, and enforcement is by the prose-length
-scanner. Prose documents intent, not execution, and serves
+scanner. The same caps guard the frontend sources: in
+script files the file-head comment is the module kind,
+an interior block comment the function kind, and a run of
+line comments the comment-block kind. Prose documents intent, not execution, and serves
 six justifying categories: a non-obvious invariant, a
 refusal semantic, an ordering or atomicity constraint, a
 caller obligation, a safety or integrity rule, an
