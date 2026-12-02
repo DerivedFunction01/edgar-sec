@@ -9,15 +9,23 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field, fields, replace
+from dataclasses import MISSING, dataclass, field, fields, is_dataclass, replace
+from enum import Enum
 from pathlib import Path
 from typing import Any
 
+from edgar_sec.apps.client.operator.rows.operator_config_codec import (
+    _COMBINATORS,
+    _SEED_KINDS,
+    ACCEPTED_FORMAT_VERSION,
+    encode_config,
+)
 from edgar_sec.apps.client.operator.operator_kit import (
     help_field as _f,
     make_module_getattr,
     make_register,
 )
+from edgar_sec.apps.client.operator.operator_session import LoadedConfig
 from edgar_sec.foundation.runtime.render import ProseRow, render_output
 
 __all__ = [
@@ -27,30 +35,21 @@ __all__ = [
     "ConfigRun",
     "LoadConfigOptions",
     "ParsedConfig",
+    "SaveConfigOptions",
     "build_specs",
+    "encode_config",
     "execute_config",
     "load_config_file",
     "parse_config",
     "register",
+    "retain_loaded_config",
     "run_config_argv",
     "run_config_path",
     "settings_workers",
 ]
 
-ACCEPTED_FORMAT_VERSION = "1.0"
 _MODES = ("fast", "pipeline", "snapshot")
 _SESSION_KEYS = frozenset({"mode", "snapshot", "workers"})
-_SEED_KINDS = {
-    "seed": "seed_query",
-    "seed_query": "seed_query",
-    "snapshot": "seed_snapshot",
-    "seed_snapshot": "seed_snapshot",
-    "company": "seed_company",
-    "seed_company": "seed_company",
-    "dataset": "seed_dataset",
-    "seed_dataset": "seed_dataset",
-}
-_COMBINATORS = frozenset({"union", "intersect", "difference"})
 _TOP_KEYS = frozenset({"format_version", "session", "sets", "operations"})
 
 
@@ -63,6 +62,21 @@ class LoadConfigOptions:
         "Config file to load. Its session defaults and declared sets are "
         "applied to the live session; its operation sequence is declared "
         "but not run. An empty path is refused.",
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class SaveConfigOptions:
+    """Options for saving the session's retained config back to a file."""
+
+    path: Path = _f(
+        Path(""),
+        "Target config file; empty saves to the loaded config's path.",
+    )
+    force: bool = _f(
+        False,
+        "Overwrite a target whose current bytes differ from the bytes "
+        "loaded in this session. Without it, such a save is refused.",
     )
 
 
@@ -332,6 +346,15 @@ def load_config_file(
         raise
 
 
+def retain_loaded_config(
+    session: Any, path: Path, raw_bytes: bytes, parsed: ParsedConfig
+) -> LoadedConfig:
+    """Retain one successfully loaded config on the session for save-back."""
+    loaded = LoadedConfig(path=Path(path), raw_bytes=bytes(raw_bytes), parsed=parsed)
+    session.loaded_config = loaded
+    return loaded
+
+
 def settings_workers() -> int | None:
     """The settings-provider worker default, resolved as the facade resolves it."""
     try:
@@ -497,11 +520,19 @@ def _execute_load_config(options: LoadConfigOptions, session: Any):
     title = "Load config"
     if str(options.path) in ("", "."):
         return _error_result("invalid_options", title, "a config path is required")
-    run = run_config_path(session, options.path, run_operations=False)
+    target = Path(options.path)
+    try:
+        parsed = load_config_file(target)
+    except _Refusal as refusal:
+        return _error_result(
+            refusal.code, title, refusal.message, {"path": str(target)}
+        )
+    run = execute_config(session, parsed, run_operations=False)
     if not run.ok:
         return _error_result(
             str(run.error_code), title, run.error_message, {"path": run.source}
         )
+    retain_loaded_config(session, target, target.read_bytes(), parsed)
     sets = {name: len(working) for name, working in session.sets.items()}
     values = run.session_values
     data = {
@@ -533,6 +564,65 @@ def _execute_load_config(options: LoadConfigOptions, session: Any):
     )
 
 
+def _execute_save_config(options: SaveConfigOptions, session: Any):
+    from edgar_sec.apps.client.operator.operator_execution import OpResult
+    from edgar_sec.foundation.runtime.render import KeyValueRow
+    from edgar_sec.infra.storage.atomic import atomic_write_bytes
+
+    title = "Save config"
+    loaded = getattr(session, "loaded_config", None)
+    if loaded is None:
+        return _error_result(
+            "refused",
+            title,
+            "no config is loaded in this session; load_config first",
+            {"loaded": False},
+        )
+    if str(options.path) in ("", "."):
+        target = Path(loaded.path)
+    else:
+        target = Path(options.path)
+    try:
+        payload = encode_config(loaded.parsed)
+    except ValueError as exc:
+        return _error_result("invalid_options", title, str(exc), {"path": str(target)})
+    saved = (json.dumps(payload, indent=2) + "\n").encode("utf-8")
+    if target.is_file() and target.read_bytes() != loaded.raw_bytes:
+        if not options.force:
+            return _error_result(
+                "refused",
+                title,
+                f"save refused: {target} changed since load; "
+                "the file on disk differs from the loaded bytes "
+                "(retry with force to overwrite)",
+                {"path": str(target), "forced": False},
+            )
+    atomic_write_bytes(target, saved)
+    forced = bool(options.force)
+    data = {
+        "path": str(target),
+        "sets": len(loaded.parsed.sets),
+        "operations": len(loaded.parsed.operations),
+        "forced": forced,
+    }
+    rows = (
+        ("path", str(target)),
+        ("sets", str(data["sets"])),
+        ("operations", str(data["operations"])),
+        ("forced", str(forced)),
+    )
+    components = tuple(KeyValueRow(key, value) for key, value in rows)
+    return OpResult(
+        kind="key_value",
+        title=title,
+        components=components,
+        data=data,
+        total=len(components),
+        shown=len(components),
+        hints=("load_config", "vars"),
+    )
+
+
 def build_specs() -> tuple:
     """Build this module's registry rows; operator imports resolve at call time."""
     from edgar_sec.apps.client.operator.operator_execution import OperationSpec
@@ -547,6 +637,16 @@ def build_specs() -> tuple:
             result_kind="key_value",
             hints=("vars", "session_summary"),
             executor=_execute_load_config,
+        ),
+        OperationSpec(
+            id="save_config",
+            label="Save config file",
+            options_type=SaveConfigOptions,
+            effect="external",
+            requires="none",
+            result_kind="key_value",
+            hints=("load_config", "session_summary"),
+            executor=_execute_save_config,
         ),
     )
 
@@ -563,7 +663,16 @@ def _gather_load_config(session: Any) -> LoadConfigOptions:
     return _gather_options(session, LoadConfigOptions)
 
 
-GATHERERS: dict[str, Callable[[Any], Any]] = {"load_config": _gather_load_config}
+def _gather_save_config(session: Any) -> SaveConfigOptions:
+    from edgar_sec.apps.client.operator.operator_selection import _gather_options
+
+    return _gather_options(session, SaveConfigOptions)
+
+
+GATHERERS: dict[str, Callable[[Any], Any]] = {
+    "load_config": _gather_load_config,
+    "save_config": _gather_save_config,
+}
 
 
 def _argv_error(code: str, message: str, json_output: bool) -> int:

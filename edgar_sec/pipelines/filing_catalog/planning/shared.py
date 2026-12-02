@@ -82,3 +82,25 @@ def resolve_cohort(
         return record, dataset
     except Exception as error:
         raise ValueError(f"unable to load cohort {identifier!r}: {error}") from error
+
+
+def locator_groups_query(source_sql: str) -> str:
+    """Locator projection: one row per locator."""
+    order = (
+        "source_cik || '|' || accession || '|' || document_path || '|' || "
+        "coalesce(primary_document, '')"
+    )
+    return f"""
+    SELECT
+        document_locator_key,
+        arg_min(form, {order}) AS form,
+        arg_min(source_cik, {order}) AS representative_cik,
+        arg_min(accession, {order}) AS representative_accession,
+        arg_min(primary_document, {order}) AS primary_document,
+        arg_min(document_path, {order}) AS document_path,
+        arg_min(archive_url, {order}) AS archive_url,
+        arg_min(document_path_source, {order}) AS document_path_source
+    FROM {source_sql}
+    GROUP BY document_locator_key
+    ORDER BY document_locator_key
+    """

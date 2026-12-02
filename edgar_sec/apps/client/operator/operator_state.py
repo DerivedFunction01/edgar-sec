@@ -1,8 +1,8 @@
-"""Store-state rows: bulk-archive reads, the cache lifecycle, snapshot tags.
+"""Store-state rows: bulk-archive reads, the cache lifecycle, snapshots.
 
 Dataset stores arrive by source id alone; no dataset-specific code lives
 here. Destructive cache rows exist only behind the typed confirm. Snapshot
-rows read and tag a pipeline-made store only; creation stays pipeline-owned.
+rows read, tag, and create working-set snapshots from named sets.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from edgar_sec.apps.client.operator.operator_kit import (
+    accession_text as _accession_text,
     gather_options as _generic,
     help_field as _f,
     make_module_getattr,
@@ -32,9 +33,11 @@ __all__ = [
     "SPECS",
     "BulkArchiveMemberOptions",
     "BulkArchiveOptions",
+    "BulkFetchOptions",
     "CacheClearOptions",
     "CacheStateOptions",
     "CacheVacuumOptions",
+    "SnapshotCreateOptions",
     "SnapshotTagOptions",
     "build_specs",
     "register",
@@ -69,6 +72,18 @@ class BulkArchiveMemberOptions:
 
 
 @dataclass(frozen=True, slots=True)
+class BulkFetchOptions:
+    """Options for fetching one dataset vintage into the bulk store."""
+
+    set_id: str = _f(
+        "",
+        "Dataset set id; required, and must name an adopted set in the "
+        "datasets registry (DATASET_SPECS). An unknown set is refused.",
+    )
+    vintage: str = _f("", "Dataset vintage label (e.g. 2010q4); required.")
+
+
+@dataclass(frozen=True, slots=True)
 class SnapshotTagOptions:
     """Options for tagging an existing snapshot in the snapshot store."""
 
@@ -76,10 +91,25 @@ class SnapshotTagOptions:
     snapshot_id: str = _f(
         "",
         "Snapshot id to tag; empty tags the main branch tip. The snapshot "
-        "must already exist: snapshots are produced by pipeline/snapshot "
-        "runs and this surface only reads and tags them.",
+        "must already exist: acquisition snapshots are produced by "
+        "pipeline/snapshot runs, and this surface reads and tags them and "
+        "can create working-set snapshots with snapshot_create.",
     )
     message: str = _f("", "Tag message; empty records no message.")
+
+
+@dataclass(frozen=True, slots=True)
+class SnapshotCreateOptions:
+    """Options for creating a working-set snapshot from a named set."""
+
+    set_name: str = _f(
+        "", "Name of the working set to snapshot; empty means the current set."
+    )
+    branch: str = _f(
+        "main",
+        "Branch whose tip parents the new snapshot and whose pointer "
+        "moves to it; a branch with no tip yet starts at the new snapshot.",
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -257,6 +287,264 @@ def _execute_bulk_archive_member(options: BulkArchiveMemberOptions, session: Any
     return key_value_result(title, data, tuple(rows), hints=("bulk_archive",))
 
 
+def _execute_bulk_fetch(options: BulkFetchOptions, session: Any):
+    from dataclasses import asdict
+    from datetime import UTC, datetime
+
+    from edgar_sec.apps.client.operator import operator_run_records as records
+    from edgar_sec.apps.client.operator.operator_tools import (
+        empty_accounting,
+        record_external_run,
+    )
+    from edgar_sec.infra.storage.bulk_archive import BulkArchiveStore
+    from edgar_sec.pipelines.datasets import ingest
+    from edgar_sec.pipelines.datasets.paths import resolve_datasets_paths
+    from edgar_sec.pipelines.datasets.specs import spec_for
+
+    title = "Fetch bulk dataset"
+    set_id = options.set_id.strip()
+    vintage = options.vintage.strip()
+    if not set_id or not vintage:
+        return error_result(
+            "key_value",
+            "invalid_options",
+            title,
+            "a set id and a vintage are required",
+        )
+    try:
+        spec = spec_for(set_id)
+    except ValueError as exc:
+        return error_result(
+            "key_value", "invalid_options", title, str(exc), {"set_id": set_id}
+        )
+    bulk_root = _bulk_root(session)
+    if bulk_root is None:
+        return error_result(
+            "key_value",
+            "external_failure",
+            title,
+            "no artifacts root is resolvable for the bulk store",
+            {"set_id": set_id, "vintage": vintage},
+        )
+    paths = resolve_datasets_paths(bulk_root.parent)
+    try:
+        url = ingest.dataset_url(spec, vintage)
+    except ValueError as exc:
+        return error_result(
+            "key_value", "invalid_options", title, str(exc), {"set_id": set_id}
+        )
+    store = BulkArchiveStore(paths.bulk_archives_root)
+    for reference in store.list_archives(spec.source_id):
+        if reference.manifest.source_url != url:
+            continue
+        manifest = _manifest_dict(reference)
+        data = {
+            "set_id": set_id,
+            "vintage": vintage,
+            "already_present": True,
+            "source_url": url,
+            "sha256": manifest.get("sha256"),
+            "byte_size": manifest.get("byte_size"),
+            "member_count": manifest.get("member_count"),
+            "manifest": manifest,
+            "present": True,
+        }
+        rows = (
+            ("set", set_id),
+            ("vintage", vintage),
+            ("already present", "True"),
+            ("sha256", str(manifest.get("sha256") or "")),
+            ("bytes", str(manifest.get("byte_size") or "")),
+            ("members", str(manifest.get("member_count") or "")),
+            ("url", url),
+        )
+        return key_value_result(
+            title, data, rows, hints=("bulk_archive", "bulk_archive_member")
+        )
+    started = datetime.now(UTC)
+    cache_before = records.cache_stats(session)
+    selection = {
+        "kind": "bulk_fetch",
+        "set_id": set_id,
+        "vintage": vintage,
+        "source_url": url,
+    }
+    try:
+        http = ingest.build_http_client()
+        imported = ingest.import_vintage(paths, spec, vintage, http=http)
+    except (RuntimeError, ValueError) as exc:
+        record_id, _ = record_external_run(
+            session,
+            operation="bulk_fetch",
+            options_data=asdict(options),
+            selection=selection,
+            started=started,
+            cache_before=cache_before,
+            engine="datasets",
+            result_info={
+                "set_id": set_id,
+                "vintage": vintage,
+                "source_url": url,
+                "already_present": False,
+            },
+            accounting=empty_accounting("ingest raised before any result"),
+            error_code="external_failure",
+            error=str(exc),
+        )
+        return error_result(
+            "key_value",
+            "external_failure",
+            title,
+            str(exc),
+            {"record_id": record_id, "set_id": set_id, "vintage": vintage},
+        )
+    load = imported.load
+    tables = [
+        {
+            "relation": table.relation,
+            "member": table.member,
+            "source_rows": table.source_rows,
+            "loaded_rows": table.loaded_rows,
+        }
+        for table in load.tables
+    ]
+    stored = store.open(spec.source_id, imported.archive_sha)
+    manifest = _manifest_dict(stored) if stored is not None else {}
+    info = {
+        "set_id": set_id,
+        "vintage": vintage,
+        "already_present": False,
+        "archive_sha": imported.archive_sha,
+        "source_url": imported.source_url,
+        "tables": tables,
+        "loaded_rows": sum(table.loaded_rows for table in load.tables),
+        "member_count": manifest.get("member_count"),
+        "byte_size": manifest.get("byte_size"),
+    }
+    record_id, path = record_external_run(
+        session,
+        operation="bulk_fetch",
+        options_data=asdict(options),
+        selection=selection,
+        started=started,
+        cache_before=cache_before,
+        engine="datasets",
+        result_info=info,
+        accounting=records.member_accounting([], None),
+    )
+    data = {
+        **info,
+        "record_id": record_id,
+        "record_path": str(path),
+        "manifest": manifest,
+        "present": True,
+    }
+    rows = (
+        ("set", set_id),
+        ("vintage", vintage),
+        ("sha256", imported.archive_sha),
+        ("url", imported.source_url),
+        ("rows loaded", str(info["loaded_rows"])),
+        ("members", str(manifest.get("member_count") or "")),
+        ("bytes", str(manifest.get("byte_size") or "")),
+        ("record", record_id),
+    )
+    return key_value_result(
+        title, data, rows, hints=("bulk_archive", "bulk_archive_member")
+    )
+
+
+def _working_set_relation_rows(working: Any) -> list[dict[str, str]]:
+    """Relation rows for a working set, enriched from its retained result."""
+    by_accession: dict[str, dict[str, str]] = {}
+    result = getattr(working, "result", None)
+    if result is not None:
+        try:
+            filings = list(result)
+        except Exception:  # noqa: BLE001 - an unreadable result reads accession-only
+            filings = []
+        for filing in filings:
+            accession = _accession_text(filing)
+            cik = getattr(filing, "primary_cik", None)
+            if cik is None:
+                cik = getattr(filing, "cik", "")
+            by_accession[accession] = {
+                "accession": accession,
+                "cik": str(getattr(cik, "value", cik) or ""),
+                "form": str(getattr(filing, "form", "") or ""),
+                "primary_document": str(
+                    getattr(filing, "primary_document_path", "")
+                    or getattr(filing, "primary_document", "")
+                    or ""
+                ),
+            }
+    rows: list[dict[str, str]] = []
+    for accession in sorted(working.accessions):
+        rows.append(
+            by_accession.get(
+                accession,
+                {
+                    "accession": accession,
+                    "cik": "",
+                    "form": "",
+                    "primary_document": "",
+                },
+            )
+        )
+    return rows
+
+
+def _execute_snapshot_create(options: SnapshotCreateOptions, session: Any):
+    title = "Create snapshot"
+    name = options.set_name.strip() or str(session.current_set_name or "")
+    working = session.sets.get(name) if name else None
+    if working is None:
+        return error_result(
+            "key_value",
+            "not_found",
+            title,
+            f"set not found: {name or '(none)'}",
+            {"set": name or None},
+        )
+    if not working.accessions:
+        return error_result(
+            "key_value",
+            "refused",
+            title,
+            f"set {name} is empty; nothing to snapshot",
+            {"set": name, "count": 0},
+        )
+    branch = options.branch.strip() or "main"
+    rows = _working_set_relation_rows(working)
+    from edgar_sec.apps.client.operator.operator_provenance import seed_provenance
+
+    provenance = seed_provenance(session, name)
+    seed_fields = json_native(provenance.as_seed_fields()) if provenance else None
+    try:
+        snapshot_id = snapshot_console(session).create_working_set_snapshot(
+            name, rows, branch=branch, seed_provenance=seed_fields
+        )
+    except Exception as exc:  # noqa: BLE001 - a console failure is a coded result
+        return error_result("key_value", "external_failure", title, str(exc))
+    data = {
+        "snapshot": snapshot_id,
+        "snapshot_id": snapshot_id,
+        "set": name,
+        "count": len(rows),
+        "branch": branch,
+        "present": True,
+    }
+    result_rows = (
+        ("snapshot", snapshot_id),
+        ("set", name),
+        ("count", str(len(rows))),
+        ("branch", branch),
+    )
+    return key_value_result(
+        title, data, result_rows, hints=("snapshot_list", "snapshot_checkout")
+    )
+
+
 def _execute_snapshot_tag(options: SnapshotTagOptions, session: Any):
     title = "Tag snapshot"
     name = options.name.strip()
@@ -288,8 +576,9 @@ def _execute_snapshot_tag(options: SnapshotTagOptions, session: Any):
                 "key_value",
                 title,
                 "no snapshot in the store to tag: snapshots are produced "
-                "by pipeline/snapshot runs and this surface only reads "
-                "and tags them",
+                "by pipeline/snapshot runs for acquisition, and this "
+                "surface reads and tags them and can create working-set "
+                "snapshots with snapshot_create",
                 {"tag": name, "snapshot": None},
             )
         target = str(target)
@@ -387,10 +676,24 @@ _SPEC_ROWS = (
         "reads_state",
     ),
     (
+        "bulk_fetch",
+        "Fetch a bulk dataset vintage",
+        BulkFetchOptions,
+        _execute_bulk_fetch,
+        "external",
+    ),
+    (
         "snapshot_tag",
         "Tag a snapshot",
         SnapshotTagOptions,
         _execute_snapshot_tag,
+        "external",
+    ),
+    (
+        "snapshot_create",
+        "Create snapshot",
+        SnapshotCreateOptions,
+        _execute_snapshot_create,
         "external",
     ),
     (
@@ -445,7 +748,9 @@ __getattr__ = make_module_getattr(build_specs, __name__)
 GATHERERS: dict[str, Callable[[Any], Any]] = {
     "bulk_archive": lambda session: _generic(session, BulkArchiveOptions),
     "bulk_archive_member": lambda session: _generic(session, BulkArchiveMemberOptions),
+    "bulk_fetch": lambda session: _generic(session, BulkFetchOptions),
     "snapshot_tag": lambda session: _generic(session, SnapshotTagOptions),
+    "snapshot_create": lambda session: _generic(session, SnapshotCreateOptions),
     "cache_state": lambda session: _generic(session, CacheStateOptions),
     "cache_clear": lambda session: _generic(session, CacheClearOptions),
     "cache_vacuum": lambda session: _generic(session, CacheVacuumOptions),

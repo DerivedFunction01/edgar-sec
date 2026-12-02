@@ -22,6 +22,11 @@ Planning scopes with genuinely different jobs:
 - **Policy** (`plan --scope policy`) — the selection engine against a declared
   quota profile, producing the policy locator projection plus a reserve pool.
   The only scope that stratifies: era bands and a form-by-era allocation.
+- **Seed** (`seed` scope) — an accession-seeded plan built directly from a
+  metadata-sync snapshot's submissions when no catalog is published, in the
+  deterministic bundle layout with the same form, suffix, date, and limit
+  filters; its identity names the seed and the source snapshot, never a
+  catalog that does not exist.
 
 Status: **Complete.**
 

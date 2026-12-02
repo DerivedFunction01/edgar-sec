@@ -32,7 +32,7 @@ def test_the_facade_legs_pin_the_installed_contract() -> None:
 
     from edgar_sec.tools.packaging import install_battery
 
-    assert install_battery._EXPECTED_OPERATIONS == 59
+    assert install_battery._EXPECTED_OPERATIONS == 64
     assert install_battery._SEED_REFUSAL == "seed refused"
     assert "filing-catalog materialize" in install_battery._CATALOG_ROUTE
     exercise = inspect.getsource(install_battery._exercise_installed)

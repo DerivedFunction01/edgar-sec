@@ -2,13 +2,21 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 import threading
 from typing import Any
 
 from edgar_sec.apps.client.fast_query.loaders import make_attachment_renderer
 from edgar_sec.apps.client.models import FilingsResult
+from edgar_sec.apps.client.snapshot_create import (
+    WORKING_SET_COLUMNS,
+    WORKING_SET_RELATION,
+    WORKING_SET_SOURCE,
+    create_working_set_snapshot,
+    resolve_snapshot_id,
+    working_set_rows,
+)
 from edgar_sec.domain.document.aggregate import FilingAggregate, FilingAttachment
 from edgar_sec.domain.document.canonical import CanonicalAttachmentRow
 from edgar_sec.apps.runner.config import DateFilterInput
@@ -63,8 +71,9 @@ class SnapshotConsole:
             if ptr is None:
                 raise ValueError(
                     "cannot tag without snapshot_id: main branch has no tip; "
-                    "snapshots are produced by pipeline/snapshot runs and "
-                    "this console only reads and tags them"
+                    "snapshots are produced by pipeline/snapshot runs for "
+                    "acquisition, this console reads and tags them, and "
+                    "working-set snapshots can be created with snapshot_create"
                 )
             target_id = str(ptr["snapshot_id"])
         catalog.create_tag(name, target_id, message=message)
@@ -93,6 +102,40 @@ class SnapshotConsole:
     def list(self) -> list[dict[str, Any]]:
         """List all snapshots in topological order."""
         return self._catalog().list_snapshots()
+
+    def resolve_snapshot_id(self, selector: str) -> str | None:
+        """Resolve a snapshot id, tag, or branch selector to a snapshot id."""
+        return resolve_snapshot_id(self._catalog(), selector)
+
+    def create_working_set_snapshot(
+        self,
+        set_name: str,
+        rows: Sequence[Mapping[str, Any]],
+        *,
+        branch: str = "main",
+        seed_provenance: Mapping[str, Any] | None = None,
+    ) -> str:
+        """Publish ``rows`` as a working-set snapshot on ``branch``.
+
+        Mirrors the acquisition writer: the node parents the branch tip,
+        anchors to its checkpoint, and publication moves the pointer.
+        """
+        return create_working_set_snapshot(
+            self._catalog(),
+            self.snapshots_root,
+            set_name,
+            rows,
+            branch=branch,
+            seed_provenance=seed_provenance,
+        )
+
+    def working_set_rows(self, selector: str) -> list[dict[str, str]] | None:
+        """Working-set rows for a snapshot selector, or None.
+
+        None unless the resolved node's manifest marks it as created by
+        snapshot_create; acquisition snapshots keep the filing-query path.
+        """
+        return working_set_rows(self._catalog(), self.snapshots_root, selector)
 
     def gc(self, *, dry_run: bool = False) -> dict[str, Any]:
         """Collect unreferenced snapshots and reclaim disk space."""
@@ -676,5 +719,8 @@ def snapshot_filing_at(
 __all__ = [
     "SnapshotConsole",
     "SnapshotSession",
+    "WORKING_SET_COLUMNS",
+    "WORKING_SET_RELATION",
+    "WORKING_SET_SOURCE",
     "query_filings_from_snapshot",
 ]

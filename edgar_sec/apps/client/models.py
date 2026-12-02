@@ -37,6 +37,7 @@ class FilingsResult(QueryMixin, TablesMixin, ExportsMixin, CollectionMixin):
     snapshot_filter_limit: int | None = None
     snapshot_filter_empty: bool = False
     operation: str = "raw"
+    plan_scope: str | None = None
     family_operations: dict[str, str] | None = None
     items: tuple[FilingAggregate, ...] | None = None
     query_backed: bool = False
@@ -125,6 +126,7 @@ class FilingsResult(QueryMixin, TablesMixin, ExportsMixin, CollectionMixin):
             artifacts_root=self.artifacts_root,
             snapshot_id=self.snapshot_id,
             operation=self.operation,
+            plan_scope=self.plan_scope,
             family_operations=self.family_operations,
             items=tuple(filtered),
         )

@@ -41,7 +41,7 @@ _PRESENCE_PROBE = (
 # The facade contract the installed legs pin: the operation registry's
 # size, the one-home empty-fetch refusal text, and the catalog build route
 # a pipeline fetch must name when no filing catalog exists.
-_EXPECTED_OPERATIONS = 59
+_EXPECTED_OPERATIONS = 64
 _SEED_REFUSAL = "seed refused"
 _CATALOG_ROUTE = "filing-catalog materialize"
 
@@ -102,6 +102,60 @@ _LAZY_BUILD_PROBE = (
     "failure = archive.archive_fetch_failure('us-gaap', '2019')\n"
     "assert failure and 'taxonomy archive fetch failed' in failure, failure\n"
     "print(f'lazy-build offline probe OK (fetches={fetched})')\n"
+)
+
+# Offline produce probe: the batch's new write operations exercised
+# in-process over the bare directory's own artifacts root (absence,
+# round trips, and the seed bypass's typed both-absent refusal).
+_PRODUCE_PROBE = (
+    "import json\n"
+    "from pathlib import Path\n"
+    "from edgar_sec.apps.client.facade import Edgar\n"
+    "from edgar_sec.apps.client.operator.operator import REGISTRY\n"
+    "from edgar_sec.apps.client.operator.operator_execution import execute_operation\n"
+    "from edgar_sec.apps.client.operator.operator_session import ClientSession\n"
+    "session = ClientSession(Edgar())\n"
+    "from edgar_sec.apps.client.operator.rows.operator_search import LocalSearchBuildOptions\n"
+    "built = execute_operation(REGISTRY['local_search_build'], session, LocalSearchBuildOptions())\n"
+    "assert built.error_code == 'absent', built.to_payload()\n"
+    "session.add_set('probe', ['0000320193-24-000123'])\n"
+    "from edgar_sec.apps.client.operator.operator_state import SnapshotCreateOptions\n"
+    "created = execute_operation(REGISTRY['snapshot_create'], session, SnapshotCreateOptions(set_name='probe'))\n"
+    "assert created.error_code is None, created.to_payload()\n"
+    "snapshot_id = created.data['snapshot_id']\n"
+    "from edgar_sec.apps.client.snapshots import SnapshotConsole\n"
+    "console = SnapshotConsole()\n"
+    "assert snapshot_id in {i['snapshot_id'] for i in console.list()}\n"
+    "rows = console.working_set_rows(snapshot_id)\n"
+    "assert rows and rows[0]['accession'] == '0000320193-24-000123', rows\n"
+    "from edgar_sec.apps.client.operator.operator_config import (\n"
+    "    LoadConfigOptions, SaveConfigOptions, parse_config)\n"
+    "config = {\n"
+    "    'format_version': '1.0',\n"
+    "    'session': {'mode': 'fast', 'workers': 2},\n"
+    "    'sets': {'probe': {'seed': {'tickers': ['AAPL'], 'forms': ['10-K'], 'limit': 1}}},\n"
+    "    'operations': [{'op': 'fetch', 'options': {'set_name': 'probe'}}],\n"
+    "}\n"
+    "source = Path('battery-produce-config.json')\n"
+    "from edgar_sec.infra.storage.atomic import atomic_write_json\n"
+    "atomic_write_json(source, config)\n"
+    "loaded = execute_operation(REGISTRY['load_config'], session, LoadConfigOptions(path=source))\n"
+    "assert loaded.error_code is None, loaded.to_payload()\n"
+    "target = Path('battery-produce-config-saved.json')\n"
+    "saved = execute_operation(REGISTRY['save_config'], session, SaveConfigOptions(path=target, force=True))\n"
+    "assert saved.error_code is None, saved.to_payload()\n"
+    "assert parse_config(json.loads(target.read_text(encoding='utf-8'))) == parse_config(config)\n"
+    "from edgar_sec.apps.runner.config import PipelineConfig\n"
+    "from edgar_sec.apps.runner.coordinator import (\n"
+    "    CatalogSeedUnavailableError, PipelineRunner)\n"
+    "runner = PipelineRunner(PipelineConfig(\n"
+    "    accessions=('0000320193-24-000123',), artifacts_root=Path('battery-bare-root')))\n"
+    "try:\n"
+    "    runner.run()\n"
+    "    raise SystemExit('seed bypass should have refused with no metadata snapshot')\n"
+    "except CatalogSeedUnavailableError as exc:\n"
+    "    assert 'metadata' in str(exc) and 'catalog' in str(exc), exc\n"
+    "print('produce probe OK')\n"
 )
 
 # Live first-need build: a published vintage nobody pre-builds, fetched
@@ -221,6 +275,15 @@ def _exercise_installed(leg: LegResult, venv: Path, bare: Path) -> None:
         leg.check(f"edgar-sec --op {first} --help", op_help.returncode == 0)
     tag_help = _run([command, "--op", "snapshot_tag", "--help"], cwd=bare)
     leg.check("edgar-sec --op snapshot_tag --help", tag_help.returncode == 0)
+    for new_op in (
+        "snapshot_create",
+        "bulk_fetch",
+        "feed_capture",
+        "local_search_build",
+        "save_config",
+    ):
+        new_help = _run([command, "--op", new_op, "--help"], cwd=bare)
+        leg.check(f"edgar-sec --op {new_op} --help", new_help.returncode == 0)
 
     classic = [python, "-m", "edgar_sec.apps.client.cli"]
     empty = _run([*classic, "--json"], cwd=bare)
@@ -268,6 +331,7 @@ def _exercise_installed(leg: LegResult, venv: Path, bare: Path) -> None:
         ("taxonomy archive lazy build (offline, doubled fetch)", _LAZY_BUILD_PROBE),
         ("taxonomy archive enumeration (seeded class)", _TAXONOMY_PROBE),
         ("package-data presence probe", _PRESENCE_PROBE),
+        ("produce operations (offline round trips)", _PRODUCE_PROBE),
         ("import sweep layers 0-5", _IMPORT_SWEEP),
     ):
         run = _run([python, "-c", probe], cwd=bare)
@@ -337,6 +401,34 @@ def _exercise_live(leg: LegResult, venv: Path, bare: Path) -> None:
         "live company profile carries the real registrant name",
         company.returncode == 0 and "Apple" in company.stdout,
         f"rc={company.returncode}",
+    )
+
+    capture = op("feed_capture", {})
+    capture_ok = capture.returncode == 0
+    if capture_ok:
+        try:
+            capture_ok = json.loads(capture.stdout).get("error_code") is None
+        except json.JSONDecodeError:
+            capture_ok = False
+    leg.check(
+        "live feed capture publishes ledger events",
+        capture_ok and "snapshot_id" in capture.stdout,
+        f"rc={capture.returncode}",
+    )
+
+    bulk = op("bulk_fetch", {"set_id": "mfrr", "vintage": "2010q4"})
+    leg.check(
+        "live bulk fetch (mfrr 2010q4)",
+        bulk.returncode == 0
+        and "archive_sha" in bulk.stdout
+        and "Traceback" not in bulk.stdout,
+        f"rc={bulk.returncode}",
+    )
+    bulk_again = op("bulk_fetch", {"set_id": "mfrr", "vintage": "2010q4"})
+    leg.check(
+        "live bulk fetch repeat is already-present",
+        bulk_again.returncode == 0 and '"already_present": true' in bulk_again.stdout,
+        f"rc={bulk_again.returncode}",
     )
 
     python = str(venv / "bin" / "python")
@@ -437,7 +529,8 @@ def run_battery(
             name="live",
             proves=(
                 "named live layer over the wheel install: fast fetch, the "
-                "seeded-set config drive, EFTS search, and company profile "
+                "seeded-set config drive, EFTS search, company profile, "
+                "feed capture, and bulk fetch "
                 "against the real SEC surface"
             ),
         )
