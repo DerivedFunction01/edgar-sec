@@ -20,7 +20,6 @@ from edgar_sec.apps.viewer.model import (
     artifact_id,
     compute_union_revision,
     file_size,
-    manifest_revision,
     mtime_iso,
     newest_mtime,
     walk_files,

@@ -32,7 +32,7 @@ export type ArtifactKind =
 export interface DatasetSummary {
   id: string;
   relative_path: string;
-  phase: string;
+  phase: string | null;
   run_id: string | null;
   kind: ArtifactKind;
   format: ArtifactFormat;
