@@ -1,9 +1,7 @@
 """FSDS oracle driver: store rows and bundle facts into the comparator.
 
-Loads fsds_num / fsds_tag rows for a panel of accessions from the
-datasets store, loads the same filings' solver facts from their corpus
-bundles, renders both sides into the comparator's canonical segment
-form (local axis=member pairs), and runs compare_panel.
+Renders both sides into the comparator's canonical segment form
+(local axis=member pairs) and runs compare_panel over the panel.
 """
 
 from __future__ import annotations
@@ -12,7 +10,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from edgar_sec.engine.xbrl.schema.models import XbrlFact
-from edgar_sec.pipelines.datasets.store import open_store
+from edgar_sec.infra.storage.duckdb import connect
 from edgar_sec.pipelines.xbrl_review.bundles import (
     BundleNotFoundError,
     load_filing,
