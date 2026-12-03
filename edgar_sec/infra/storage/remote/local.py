@@ -31,7 +31,9 @@ class LocalDirectoryProvider:
                 f"{self.name}: catalog path escapes the provider root: {relative_path}"
             )
         if not source.is_file():
-            raise RemoteFetchError(f"{self.name}: no such catalog object: {relative_path}")
+            raise RemoteFetchError(
+                f"{self.name}: no such catalog object: {relative_path}"
+            )
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp_path = dest.with_name(f"{dest.name}.tmp.{os.getpid()}")
         try:

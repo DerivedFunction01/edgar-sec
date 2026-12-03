@@ -45,9 +45,7 @@ class RemoteCatalogRoot:
         """Snapshot id the configured branch pointer names."""
         catalog = self.open_catalog()
         pointer = (
-            catalog.read_pointer(self.branch)
-            if self.branch
-            else catalog.read_pointer()
+            catalog.read_pointer(self.branch) if self.branch else catalog.read_pointer()
         )
         if pointer is None:
             branch_label = self.branch or "default"
@@ -103,9 +101,7 @@ class RemoteCatalogRoot:
             for part in descriptors
         )
 
-    def _materialize_part(
-        self, part: PartDescriptor, *, verify_digests: bool
-    ) -> Path:
+    def _materialize_part(self, part: PartDescriptor, *, verify_digests: bool) -> Path:
         root = self.cache_root.resolve()
         path = (root / part.path).resolve()
         if path != root and root not in path.parents:

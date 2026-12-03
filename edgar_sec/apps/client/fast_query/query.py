@@ -83,9 +83,7 @@ def query_catalog_fast(
             }
             | {
                 str(p)
-                for p in catalog_paths.catalog_root.glob(
-                    f"**/{TARGETS_DIR}*/*.parquet"
-                )
+                for p in catalog_paths.catalog_root.glob(f"**/{TARGETS_DIR}*/*.parquet")
             }
         )
     targets_pattern = (
