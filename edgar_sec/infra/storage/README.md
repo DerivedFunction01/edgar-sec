@@ -68,6 +68,10 @@ system and no table registry.
 - **Snapshot mechanics live in [`dag/`](dag/README.md).** The DAG catalog owns
   manifests, branch pointers, and retention; this package supplies only the
   atomic writers and Parquet/DuckDB primitives those mechanics are built from.
+- **A snapshot DAG can live behind a provider.** [`remote/`](remote/README.md)
+  materializes a provider-held DAG into a local snapshots-root cache — index
+  first, then only the parts a pruned lookup needs — under the same digest
+  verification a local store gets.
 - **Bulk archives are file artifacts, never rows.** The bulk-archive store
   keeps each downloaded archive as one content-addressed file with a manifest,
   plus a Parquet member index derived from its central directory (a
