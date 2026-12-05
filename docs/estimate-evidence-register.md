@@ -9,7 +9,7 @@ outrank external analogy where both exist.
 ## Anchors
 
 **Minutes-per-edit (a code edit is minutes, many under
-five).** Basis: internal actuals — this programme's
+five).** Basis: internal actuals — this program's
 landed single-module edits with their tests run in
 minutes end to end (a scanner module plus its test cases
 through a gate cycle; a one-line regex cure with its
@@ -62,7 +62,7 @@ Basis: the minutes-per-edit anchor above (internal
 actuals; whole-issue agent runtimes as the outer bound).
 
 **Deterministic design and build — tens of minutes.**
-Basis: internal actuals — this programme's landed
+Basis: internal actuals — this program's landed
 single-module builds with their tests (a scanner module
 with its test file, a plan-check module) complete in
 tens of minutes including gate cycles; the whole-issue
@@ -79,7 +79,7 @@ verification runs price here.
 
 **Coordination and fan-in — minutes to tens of
 minutes.** Basis: internal actuals — union formation
-and landing cycles in the programme's run records.
+and landing cycles in the program's run records.
 
 **Generation- or reading-bound — computed.** Basis:
 the served-rate anchor above; the duration is the
@@ -111,7 +111,7 @@ is the register's honest state, not an omission.
   long-horizon task across ten harnesses on one model —
   harness and task mix dominate the spread, which is why
   per-edit anchors rest on internal actuals first.
-- Internal actuals: the programme's gate and edit
+- Internal actuals: the program's gate and edit
   records (starter gate: 282 tests in
   143 s on 2 workers; docs-scoped gates 7–15 s;
   single-module cure cycles in minutes).
