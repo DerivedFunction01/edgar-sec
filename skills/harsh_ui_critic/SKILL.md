@@ -216,13 +216,83 @@
 
 ## Grade by purpose
 
-- The contract names each surface's purpose — operator console or customer-facing — and the run grades each surface under its purpose's profile on top of the universal core. A surface with no named purpose is graded on the core alone, and the missing purpose is recorded.
+- The contract names each surface's purpose — operator console, customer-facing, or fixed-canvas deck — and the run grades each surface under its purpose's profile on top of the universal core. A surface with no named purpose is graded on the core alone, and the missing purpose is recorded.
 
 - The universal core binds every surface, no exceptions: no truncation of content-bearing text; structural separation — items own a row each or the surface compacts to a summary, and items are never joined into one character-separated string; stacked-block separation — sibling content blocks are separated by at least the section-gap token under the block-separation measure; page growth on open — editors and pickers open in their device form, an overlay over the page, never by lengthening it; a summary never repeats its title; buttons never truncate their labels; exactly one prominent act per view; the numeric bars (contrast, target sizes, no horizontal overflow or obscured content at a named viewport); both themes judged as their own passes; the keyboard walk with visible, settled, unoccluded focus; honest absence — a surface with nothing to serve renders the absence, never an invented form; no explanatory prose; findings reported as classes with full occurrence lists; closure only on same-target re-run evidence; the closed verdict vocabulary and its caps.
 
 - Operator consoles — work tools for dense, repeated, expert use — add: the row anatomy for dense data at phone width (grouped rows, title and meta as separate elements, per-item actions sized to their row, trailing status and affordance on the title's line); parameter completeness — a row naming a state whose meaning depends on parameters shows the parameters, because the operator acts on them; per-section state summaries on grouped forms, readable without opening the section; control chrome at the standard size across every control class, under density; empty-state stability measured on the operational forms; parity against the approved spec record. The side is judged on scan efficiency — whether an expert reads state at a glance — not on minimising step count.
 
 - Customer-facing surfaces — public, first use, trust and conversion — add: journey interaction cost on the primary flow, including the keyboard walk's stop count to the primary actions and a skip affordance where that walk is long; accessible-name distinctness where distinct destinations share one visible name, above all on marketing surfaces; hostile grown copy exercised over the full persona journey, not a single route; parity against the surface's committed reference set. Parameter completeness and per-section state summaries do not bind here in the operator sense: served labels are judged as a customer reads them — plainly printed, each qualifying fact stated once — not as an operator reading parameters.
+
+- Fixed-canvas decks — one fixed canvas per slide, no interaction, no states, no journeys — add the deck profile: the matrix, legs, and core retirements in "Grade a fixed-canvas deck" below replace the route, viewport, and state axes for a deck surface.
+
+## Grade a fixed-canvas deck
+
+- A deck surface is graded under this profile when the contract names its purpose as fixed-canvas deck: the cells are slides, not routes — slide × theme × viewing form — and deck-level cells (ghost deck, coverage against plan, notes form) sit above the slide matrix. The viewing forms are full-screen projection, the thumbnail or sorter grid, and print or handout where the contract declares a handout form. A deck with two themes is judged in both, each as its own pass.
+
+- Name the reference renderer in the contract, and let it be the renderer the audience opens the file in: the rendered legs judge that renderer's layout, and a verdict never rests on renders from an unnamed renderer or on a surrogate renderer presented as equivalent. A surrogate render is admissible for the legs it can prove (geometry, collisions, colour, composition) and for text fit only under the two conditions below.
+
+- Run the font census against the rendering environment, not the file: for every font the deck names, record the face the reference environment will actually lay out. An element whose font resolves to a substitute that is not metric-compatible with the named face is unjudged on that render, reported as unjudged in the run's cells, and a deck carrying unjudged elements cannot close above partial on that render alone.
+
+- Set the overflow headroom in the contract at 5 percent of the box on each side, and pass a text element only when its rendered extent clears its box by that margin on every side: zero is a wrong value, because renderers diverge at matched advances.
+
+- This extends the machine-naming rule: for a deck, the machine is the renderer. File geometry is Level D evidence for a deck — it catches off-slide shapes and box collisions and cannot enumerate wrapped text overflow — and font-metric estimation is never proof of overflow: the overflow leg exists solely on the rendered route.
+
+- Retire the web-only core items for decks by naming the profile, never by leaving cells unrun: page growth on open, the keyboard walk, target sizes, exactly one prominent act per view, and journey interaction cost do not bind a deck, and a deck contract contains no cells for them — a deck run that carries them as unrun cells has mis-scoped its contract. The rest of the universal core binds unchanged, including no truncation of content-bearing text, both themes judged as their own passes, honest absence, and no explanatory prose. A one-focal-point rule, where a deck's plan adopts one, is judged by the parity module against that plan, not by the core.
+
+- Deck leg — title presence and uniqueness: every slide carries a title in a title placeholder, not a look-alike text box, and titles are unique across the deck. Placeholder identity is stored in the file, so this leg is a structural lookup, run in the sweep.
+
+- Deck leg — rendered text overflow: for every text element, compare its rendered text extent against its shape box and the slide bounds on the reference renderer's output, reported per element and per side. Autofit boxes are excluded from the pass population and reported as a named class: their fit is a size divergence each renderer recalculates against its own metrics, not an overflow fact, so no overflow pass issues for them on any render. A text-extraction density count is Level D for layout: it cannot see text spilling its box or a label colliding with a rule, and a clean density count certifies nothing about rendered layout.
+
+- Deck leg — off-slide and reserved-zone intrusion: no element's geometry extends past the slide bounds or into a zone the deck's theme reserves (a logo protection area, a margin box). The theme declares the rectangles; the intrusion test is deck-general geometry.
+
+- Deck leg — near-miss alignment: measure edge pairs against the alignment band the contract records: an edge pair that misses alignment by no more than the band is a defect, and a pair beyond the band is a layout choice, not an alignment finding. The contract records the band and its exclusions (footers, centre-aligned shapes).
+
+- Deck leg — theme conformance: every text run's font is in the theme's font set, every colour in its palette, sizes within its ranges, and placeholder formatting matches its layout preset. A slide master enforces by inheritance only and any direct formatting overrides it, so conformance is measured on the deck itself, never assumed from the template: this is the parity module in mechanical form, with the deck's own theme as the bar.
+
+- Deck leg — font census: enumerate the fonts the deck uses against the fonts available in the environment that will render it, and flag unembedded custom fonts — substitution silently changes every layout measure downstream. A substitution that is not metric-compatible with the named face leaves the affected elements unjudged under the reference-renderer contract, never passed on that render.
+
+- Deck leg — leftover markup: placeholder strings (xxx- and xyz-class letter runs), highlighted text runs, and exactly two consecutive spaces are flagged. Three or more consecutive spaces are deliberately not flagged: the guard against false positives is part of the leg.
+
+- Deck leg — deck hygiene: duplicate slides, empty slides, and duplicate titles are enumerated across the whole deck, not sampled.
+
+- Deck leg — source-line presence: every slide carrying a data exhibit carries a source line for it. Presence is the leg: the line's format, position, and size are the deck's contract, judged by parity.
+
+- Deck leg — placeholders and reading order (distributed files): where the contract declares the deck is distributed as a file, content sits in layout placeholders rather than free-floating text boxes, and the stored object order matches the logical reading order, title first. A purely projected, never-distributed deck has no reading-order consumer, and the contract closes this leg by that declaration.
+
+- Deck leg — alt text (distributed files): under the same distribution declaration, every non-text object carries alt text that is not an image filename, and decorative objects are marked decorative.
+
+- Deck leg — ghost deck (argument decks): where the contract declares an argument deck, extract every title in order and hide every body: the title sequence alone must carry the deck's argument. A topic title, a missing logical step, or a slide the storyline does not need (it moves to the appendix) fails this deck-level cell.
+
+- Deck leg — assertion headlines (argument decks): under the same declaration, a content slide's headline is a full-sentence claim a reader could disagree with, not a topic caption. Section dividers, agenda, and catalogue slides are exempt only where the contract names them, never by silent skip.
+
+- Deck leg — vertical logic: every element in a slide's body supports its title's claim, and nothing stands in the title that the exhibit does not support. This is a human entailment judgement in the rendered review; no metric stands in for it.
+
+- Deck leg — extraneous elements: every word, image, and decoration on a slide serves the slide's point; anything that does not is a defect. Judged in the rendered review, slide by slide.
+
+- Deck leg — signalling (instructional and argument decks): where the contract names an instructional or argument purpose, each slide's key point is explicitly cued — by its headline, highlighting, pointer words, or a visual cue on the graphic. Undifferentiated content with no cue fails.
+
+- Deck leg — direct labelling: a label sits on or adjacent to the part of the graphic it describes; labels collected in a remote legend that forces back-and-forth lookup fail.
+
+- Deck leg — chart defect subset: 3D chart effects, shadows on data, and truncated bar-chart axes (an axis minimum other than zero) are defects. These are file and render facts, the mechanically enumerable subset of exhibit discipline; the wider choice of chart form for a message is the deck's contract, judged in review.
+
+- Deck leg — contrast pairs, fully enumerated: text and background pairs meet 4.5:1 (3:1 for large text), measured per pair, with the enumeration extended to the pairs slides add: text over photographs and full-bleed images, text on its own status tints, and chart text against chart backgrounds. A vendor checker's undisclosed contrast ratio is never inherited as the bar; the run keeps its own measure.
+
+- Deck leg — colour never the sole means: every colour-coded distinction (chart series, status, links) carries a redundant non-colour cue — a label, pattern, shape, or icon — verified on a greyscale render of the deck. A distinction that collapses in greyscale fails, on screen and in print alike.
+
+- Deck leg — projection legibility: the smallest text that must be read is measured as element height (for text, the x-height) as a percentage of image height, against the viewing ratio the contract names (farthest viewer distance divided by image height). The design band is 2 to 4 percent of image height, with 3 percent the starting point (AVIXA DISCAS). There is no universal point floor: stated floors across regimes contradict each other, and a point value binds only as a contract value derived from this bar once slide height and viewing ratio are fixed.
+
+- Deck leg — sorter grid: the deck rendered as a thumbnail grid is a cell of its own: sequence, repetition, section rhythm, and title legibility at grid scale are judged there and nowhere else. The field states no legibility bar at grid scale, so the contract sets and records its own (titles legible at a named thumbnail width); a borrowed number is not a bar.
+
+- Deck leg — print and handout (declared handout): where the contract declares a handout form, the deck rendered as that handout is judged as its own cell: slides per page sets handout legibility, and the greyscale render is its mechanical test.
+
+- Deck leg — notes form: the contract declares the deck's notes mode, and the run checks the notes exist in that form. Where a narration form is declared, a slide's text is not a verbatim or near-verbatim copy of that slide's notes, checked by string and near-duplicate comparison.
+
+- Deck leg — coverage against plan: every slide the deck's plan names is present, in order; every appendix slide is pointed to from a body slide; no slide stands that the plan does not account for.
+
+- Deck leg — hostile-data build: the deck is built once with the longest real titles, axis labels, and table values its source data carries, and the overflow, alignment, and legibility legs run on that build. Overflow is data-dependent, and short sample content passes where real values spill.
+
+- Contract-only, never profile legs: genre section templates, house furniture formats (source-line format, footer forms, named font pairings, palette values, protection-zone rectangles as values), density values and live-deck density rules, format constraints (aspect ratio, file format, venue slide counts), and argument-structure systems a plan adopts (pyramid, MECE, SCR) live in the deck's plan and theme contract and are judged by the parity module against that contract. Where an adopted system states formal categories, the parity run also checks the decidable subset: overlapping ranges and category sums against their parent. Builds are contract-declared in the same way: where a plan uses builds, each build step is a matrix cell exercised like a state.
 
 ## Apply severity, hard blocks, and the closed verdict
 
@@ -235,6 +305,8 @@
 - Compute the verdict from the run's matrix record, never narrate it: the record lists every contract cell — route × viewport × state × appearance, plus each census leg, journey, and hostile leg — marked exercised with inspected evidence, exercised without inspection, or unrun, and it is attached to the report as a run artefact.
 
 - Derive the cap mechanically, in this order: any unrun cell that leaves an in-scope route without an inspected screenshot makes that route `blocked`, and one blocked route makes the run `blocked`; a verdict claimed for a build no covering run examined leaves that surface `blocked` (unexamined); any other unrun cell or unexercised contract state caps the run at `partial`; `passed` requires a matrix with zero unrun cells. The issued verdict is the more severe of the findings verdict and the matrix cap.
+
+- Read the same derivation on a deck's axes: the matrix record lists slide × theme × viewing form plus the deck-level cells, and an unrun cell that leaves an in-scope slide without an inspected render makes that slide `blocked`, and one blocked slide makes the run `blocked`; any other unrun declared cell — a viewing form, a deck-level leg — caps the run at `partial`. An element recorded unjudged under the reference-renderer contract counts as an unrun cell for the leg that would have judged it. Cells the deck profile retires are not unrun cells: a contract naming the profile never contained them.
 
 - Prose disclosure does not soften the cap: naming an unrun cell in the report is required honesty, but the cap is computed from the record whether or not the prose mentions it, and a confident narrative over an incomplete matrix is a reporting defect.
 

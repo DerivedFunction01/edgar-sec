@@ -53,15 +53,15 @@ pointer.
 ## Staffing
 
 Staffing is measured against the work: the staffable
-count of a programme's work set sets the expected worker
+count of a program's work set sets the expected worker
 count. Sessions are capacity only — they never set the
 expectation, so the expectation never shrinks when
-sessions drop. A programme running serial or one-deep
+sessions drop. A program running serial or one-deep
 while its staffable work waits is a staffing defect,
 surfaced repeatedly until it is staffed; idle sessions
 alongside waiting work price the row, and placement is
 the lane's hands, never an owner decision. Venue-present:
-the measure reads the programme's work set for the
+the measure reads the program's work set for the
 staffable count and the run-record store for the workers
 observed; the fleet capacity source prices idle capacity
 only. No-venue: the expected count is the staffable
@@ -71,7 +71,7 @@ not a staffing defect.
 
 **Inline class — only a measure clears.** An
 acknowledgement never clears a staffing row; only a later
-measure showing the programme staffed does. The same
+measure showing the program staffed does. The same
 clearing rule governs every supervision row in this file:
 a row clears on the measure that shows its condition
 resolved, never on an acknowledgement of the row.
@@ -91,7 +91,7 @@ no durable source is a defect of the expectation, not of
 the work it watches.
 
 The staffable set is wider than the declared queue: a
-programme's queue is an ordered declaration of work
+program's queue is an ordered declaration of work
 items, landed markers, and gated items — an item gated
 on a marker is staffable only when its marker lands —
 and the staffable set carries, alongside the queue, the
@@ -112,24 +112,24 @@ nothing else. Items leave the queue by amendment to the
 contract: landed work is pruned, and a marker flips on
 the landing it records.
 
-Distinct families in flight are the count: a programme's
+Distinct families in flight are the count: a program's
 staffing reads as the distinct work families it has in
 flight, set against the staffable count — never as a run
 total. The workers under the count are served split by
-attribution — runs by the programme's own coordinator
+attribution — runs by the program's own coordinator
 callers in the caller registry, and child workers, runs
-by every other caller attributed to the programme. A
+by every other caller attributed to the program. A
 coordinator fielding no child workers while its
-programme has parallel work is the defect shape in its
+program has parallel work is the defect shape in its
 pure form.
 
 The count has a floor, and the floor is a number in the
-standard: every programme states a numeric staffing
+standard: every program states a numeric staffing
 floor — the least count of distinct families in active
 work while staffable work waits — in its governing text.
 A floor that lives only in a reminder body, a cron body,
 or a seat's practice is not a floor. The floor's value is
-the programme's own, set at instantiation; the obligation
+the program's own, set at instantiation; the obligation
 to state it as a number is the standard's. A measure
 below the floor while staffable families wait is a
 serial-staffing defect instance by definition, and the
@@ -138,30 +138,30 @@ shortfall.
 
 The fleet is capacity, priced for idleness: the staffing
 object serves every live session with its running-run
-count across all programmes as a capacity read — it
+count across all programs as a capacity read — it
 prices idle capacity and contention, and it never
 denominates staffing. A live session carrying no runs
-while any programme is understaffed, or while runs queue
+while any program is understaffed, or while runs queue
 on another session, is a fleet-level row of its own —
 contention and idleness coexisting is a defect, not a
 wash. Compute work spreads across every live session
 rather than queueing on one. One run per session while
 staffable families wait is a serial-staffing defect
 instance by definition: sessions filled one-deep is not
-a staffed programme, whatever the run counts read. No-venue: there is no fleet, and this
+a staffed program, whatever the run counts read. No-venue: there is no fleet, and this
 rule binds vacuously.
 
-Idle with work complete is its own class: a programme
+Idle with work complete is its own class: a program
 whose work record shows its referenced work done while
 its work stands unlanded and nothing is in flight is
 surfaced as idle-with-unlanded-work, with the minutes
 since its last activity evidence.
 
 A completed stage with no successor staffed is a staffing
-defect: a programme terminal-done, or with its referenced
+defect: a program terminal-done, or with its referenced
 plan derived done, while its project holds approved
 unstarted plans and it fields no workers, is surfaced
-until a successor is staffed or the programme closes.
+until a successor is staffed or the program closes.
 
 No lane is called idle from its record alone: before a
 stall or staffing row reads a lane idle, the measure
@@ -388,24 +388,24 @@ Actuation is part of the measure: a supervision steer that
 cannot reach an agent able to act is itself a defect after
 one failed cycle, never a silent loop. When the dispatch
 consumer reports a delivery failure for a send addressed
-to an understaffed programme's thread, the next
+to an understaffed program's thread, the next
 supervision report carries an undeliverable row for that
-programme addressed to the parent thread.
+program addressed to the parent thread.
 
 Escalation is timed, to the parent: a row starts in the
 lane's hands; a row still unstaffed after the escalation
 interval (a mechanism default; its value is owned by the
 bindings layer) escalates to the parent thread and stays
-escalated until a measure shows the programme staffed.
+escalated until a measure shows the program staffed.
 
 Replacement at the stall bound: a lane that misses one
 progress-checkpoint interval is replaced, not
-re-steered. The programme's coordinator names a successor
+re-steered. The program's coordinator names a successor
 in the same movement the miss is measured, on the
 same commission — the same work item, branch, and caller
 lineage — and the successor begins work in that movement,
 never at the next queue pass; the takeover is recorded in
-the programme's plan record, and the stalled lane stands
+the program's plan record, and the stalled lane stands
 down on that commission under the one-executor rule when
 the successor claims it. Re-driving a stalled lane
 happens inside the interval, never as a further wait past
@@ -436,7 +436,7 @@ time, sticky until cleared explicitly. Routine machinery
 cycles never legitimately hold an unstaffed owner-waiting
 item, and an authoring-class deliverable (no venue, no
 gate) has no capacity excuse at all. A declaration with no staffing
-measure for its programme and no lane record newer than
+measure for its program and no lane record newer than
 the declaration, one check cycle past the commission, is
 a defect row addressed to the parent thread from the
 first report that can draw it — it does not wait for a
@@ -449,23 +449,23 @@ serve the wait's price in minutes since the commission
 stamp; neither depends on the fleet.
 
 The mechanism is generic and registry-driven: one
-evaluator supervises every programme the same way, and
-everything programme-specific — the lanes' handles, the
+evaluator supervises every program the same way, and
+everything program-specific — the lanes' handles, the
 checkpoint cadence, the staffing band, the escalation
 bound, the venue, the standing rule text — is a
 declaration in the supervision registry, never a
-constant in the evaluator. A programme onboards by
+constant in the evaluator. A program onboards by
 declaring its row; its values bind its lanes only.
-Declarations arrive two ways: a programme onboarding,
+Declarations arrive two ways: a program onboarding,
 and arming — a work item's transition to doing arms a
 registry row for it from the work record, and a terminal
 transition retires the row. An armed row no checkpoint
 has named after two cadence intervals is itself a row:
 work armed and silent. Worktree presence is filesystem
 ground truth alongside the records: declarations name the
-programme's worktree roots, a standing worktree is
+program's worktree roots, a standing worktree is
 unfinished work whatever any earlier claim said, a
-programme that reads done does not clear while its trees
+program that reads done does not clear while its trees
 stand unlanded, and a standing tree with no armed row and
 no done work is an unarmed-work row. A retiring tree after
 a verified landing corroborates the disarm.
@@ -521,13 +521,13 @@ not when it is sent on the routes that were open.
 
 ## The goal contract
 
-Every programme runs under one goal contract: the template
-below, instantiated once per programme in each of the
+Every program runs under one goal contract: the template
+below, instantiated once per program in each of the
 contract's two operational homes — the scheduler's job
-definitions, as the header block of every programme-serving
-job body, and the work record, on the programme's bundles
+definitions, as the header block of every program-serving
+job body, and the work record, on the program's bundles
 and todos. No other home carries a contract: a record that
-runs nothing holds no programme's terms. The supervision
+runs nothing holds no program's terms. The supervision
 layer reads the work-record-carried contract as its
 declaration source and dispatches continuation pings
 against it.
@@ -559,7 +559,7 @@ The six fields:
   clear a stall; measured movement does.
 
 Fields-only variance: exactly four things differ per
-programme — the programme name, Objective, Complete when,
+program — the program name, Objective, Complete when,
 and Work record. Blocked only when, Cadence, and
 Continuation are verbatim in every instantiation; a
 handwritten variant is a defect.
@@ -623,7 +623,7 @@ The classes: idle, serial, stall/seam, orphan,
 unreported, terminal, unlanded. Idle is armed or doing work with no
 conforming checkpoint past the stall bound and no
 verified blocked basis (Blocked states and claimed
-instructions); serial is a programme with
+instructions); serial is a program with
 parallelizable work running fewer than two active
 workers while a live session sits idle (Staffing);
 stall/seam is a step complete at lane level whose
@@ -632,7 +632,7 @@ consumed (Plan shape and fan-out).
 
 Orphan, two shapes. The derived shape: a run record
 with no payload finish whose evidence is stale past
-the programme's window — the launch-lost shape (a
+the program's window — the launch-lost shape (a
 launch that died while the runner still holds the
 record) and the stuck shape (a non-terminal record
 whose evidence stopped advancing). A record in
@@ -653,7 +653,7 @@ carry it: a waiter with an unanswered ask outranks
 queue position.
 
 Terminal: a run record in a terminal shape that
-its owning programme has not consumed. The shapes:
+its owning program has not consumed. The shapes:
 a payload finish in state failed; a record closed
 into state orphaned by its terminal event (the
 hours before the event are the orphan class's
@@ -666,27 +666,27 @@ outputs declaration the residual waits on. Recording
 is not consumption: the collector stamps a terminal
 state, and the outcome then sits silent unless the
 launching seat polls for it. Consumption
-is the owning programme's own record — a todo, a
+is the owning program's own record — a todo, a
 pass record, a lane or coordinator record at the
-programme's declared locations — citing the run in
+program's declared locations — citing the run in
 its terminal state. A terminal run at least one
 checkpoint interval past its terminal instant (the
-programme's declared cadence) with no such citation
+program's declared cadence) with no such citation
 raises the row to the owning coordinator; it
 re-surfaces every run of the measure until the
-citation lands, and escalates under the programme's
+citation lands, and escalates under the program's
 declared escalation bound like every other class. A
 clean completed run never raises it; a non-terminal
 record is the orphan class's ground, not this
 one's. The sweep is the class's only consumer — no
-per-programme watcher and no second surfacing
+per-program watcher and no second surfacing
 surface is built for it. Attribution is by caller,
-and a programme whose runs ride a caller that is
+and a program whose runs ride a caller that is
 not its slug stem declares its caller stems in the
 registry, so the attribution stays data, never a
 measure-side special case.
 
-Unlanded: a build the owning programme's own record
+Unlanded: a build the owning program's own record
 claims complete whose commits are not on main. The
 claim is a progress-checkpoint line naming the commit
 beside a completion word — a build stated complete, a
@@ -696,10 +696,10 @@ claim's own word. A gate verdict is not a landing,
 and a branch push is not one either: the transport
 branch is the landing vehicle, not the landing. A
 claim at least one checkpoint interval old (the
-programme's declared cadence) with the commit still
+program's declared cadence) with the commit still
 off main raises the row to the owning coordinator; it
 re-surfaces every run of the measure until the commit
-lands, and escalates under the programme's declared
+lands, and escalates under the program's declared
 escalation bound like every other class. The row
 clears on the landing itself — ancestry flipping —
 never on a later checkpoint's say-so. A claim whose
@@ -720,7 +720,7 @@ record, read the result and deliver it with its
 verdict — for the underivable orphan shape this rung
 stays a coordinator act. Direct
 commission: steer the owning coordinator carrying
-the concrete next act, drawn from the programme's
+the concrete next act, drawn from the program's
 own plan and records — the named step, its inputs,
 and the output that proves it started; never a
 status request. No direct-to-lane channel is
@@ -742,10 +742,10 @@ the same run. A gap
 actuates at most once per hour while unchanged,
 unless its expectation failed verification — a
 failed expectation always re-actuates immediately.
-Utilization accounting: each run, per programme,
+Utilization accounting: each run, per program,
 whether it had at least one active worker while
 open work stood. The hourly roll-up reports the
-fraction of the last four hours each programme
+fraction of the last four hours each program
 spent doing nothing while work stood open — that
 number trending to zero is the sweep's success
 measure. The fraction is computed at report time
@@ -755,7 +755,7 @@ latest checkpoint per lane, no history, so it is
 not a sweep-served field.
 
 An idle venue is a defect. A live venue carrying no
-work while staffable work waits — open programme work
+work while staffable work waits — open program work
 unplaced, or threads awaiting runs queued or stacked
 on other venues — is a defect, not a state. The sweep
 actuates placement in the same pass it measures the
@@ -974,7 +974,7 @@ record family covers it.
 ## Venue use
 
 Sessions are shared computers, not queues: another
-programme holding a session is never a reason for a gate
+program holding a session is never a reason for a gate
 to wait. Draws co-run on live sessions, sized down to
 measured headroom (cores, memory); ports are
 single-occupancy and stay distinct per lane; a measurably
@@ -1186,7 +1186,7 @@ only — it can support a verdict when its resolution
 agrees with the binding, and its absence never marks a
 handler stale or dead. A verdict older than two
 reconcile cycles renders `stale` regardless of content;
-evidence windows are short for programme seats and long
+evidence windows are short for program seats and long
 for lanes, because a quiet lane is not a dead one. A
 handler no source covers is `unresolvable`, never
 interpolated: no chat id, lane, or venue is invented to
@@ -1206,15 +1206,15 @@ row whose cause cannot be stated from the record stays
 ## State is measured from records
 
 No thread posts a status, and none is asked for one:
-every programme's state is computed from its records
+every program's state is computed from its records
 alone — staleness is computed, never requested.
 
 The record sources, one per question. Topics come from
-the registry's programme declarations plus the armed
+the registry's program declarations plus the armed
 work-record entries — a topic with no armed entries has
 no live work. Liveness and completion come from todo
 statuses, checkpoint stamps, and worktree presence: a
-programme is complete only when its armed entries are
+program is complete only when its armed entries are
 terminal and no worktree stands unlanded. Blocked
 claims come from blocked todos: the todo's status is
 `blocked`, its basis is in its body, and its citation
@@ -1375,16 +1375,16 @@ module in the package. Generated test outputs use
 transient paths, never the repository tree.
 
 Captured material generalizes at capture: a fixture,
-seed, or example drawn from a live programme's records
-carries specimen programmes, jobs, figures, and balances
+seed, or example drawn from a live program's records
+carries specimen programs, jobs, figures, and balances
 from the moment it is written — renaming the caller while
-keeping the programme's shapes, or shifting its dates, is
+keeping the program's shapes, or shifting its dates, is
 not generalization. Tracked form holds only what a fresh
 instance would hold; instance data lives in the
 deployment's untracked overlay.
 
 The platform carries one canonical synthetic fixture
-persona: a fictional operator with its programmes,
+persona: a fictional operator with its programs,
 handlers, jobs, and venue records, rich enough to cover
 every shape the tests and fixtures exercise. Tests,
 fixtures, seeds, and examples draw only from the
@@ -1418,7 +1418,7 @@ never a tracked-tree commit, so creating a job changes
 no tracked file. The tracked jobs set is a closed
 enumeration of the generic system jobs — it holds the
 system's own jobs and does not grow by job creation.
-Instance jobs — a programme's, a client's, a person's —
+Instance jobs — a program's, a client's, a person's —
 are declared in the untracked overlay beside the tracked
 set, and the loader reads both. The register gate bounds
 the tracked set: a tracked job outside the enumeration
