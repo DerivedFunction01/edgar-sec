@@ -23,6 +23,7 @@ from .paths import DEFAULT_DISTRIBUTION_ROOT, get_paths_specs
 from .parquet import get_parquet_specs
 from .runtime import get_runtime_specs
 from .sql import get_sql_specs
+from .storage import get_storage_specs
 from .sec import (
     SURFACE_KIND_NO_STORE,
     SURFACE_KIND_STATIC,
@@ -87,6 +88,7 @@ def collect_specs() -> dict[str, SettingSpec]:
         get_paths_specs,
         get_sec_specs,
         get_catalog_specs,
+        get_storage_specs,
         get_parquet_specs,
         get_sql_specs,
         get_dag_specs,

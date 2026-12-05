@@ -1,0 +1,176 @@
+"""Remote catalog root tests over a hand-built DAG fixture store.
+
+The fixture store is published with DAGCatalog itself; providers serve it from
+a local directory or through a stubbed huggingface_hub module, never the network.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+import sys
+import types
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+
+from edgar_sec.foundation.hashing import file_sha256
+from edgar_sec.infra.storage.dag.catalog import DAGCatalog
+from edgar_sec.infra.storage.dag.manifest import DAGNodeManifest, PartDescriptor
+from edgar_sec.infra.storage.dag.paths import CATALOG_DB_NAME
+from edgar_sec.infra.storage.remote.huggingface import HuggingFaceDatasetProvider
+from edgar_sec.infra.storage.remote.local import LocalDirectoryProvider
+from edgar_sec.infra.storage.remote.provider import RemoteObjectProvider
+from edgar_sec.infra.storage.remote.root import RemoteCatalogRoot
+
+_SNAPSHOT_ID = "fixture-snapshot"
+_RELATION = "filing_targets"
+_BANDS = (
+    ("0000000001", "0000000999"),
+    ("0000001000", "0000001999"),
+    ("0000002000", "0000002999"),
+)
+
+
+def _part_bytes(index: int) -> bytes:
+    return f"fixture part {index}\n".encode() * (index + 2)
+
+
+def _build_store(root: Path) -> list[str]:
+    """Publish one checkpoint with three disjoint-range parts; return part paths."""
+    descriptors: list[PartDescriptor] = []
+    part_paths: list[str] = []
+    for index, (key_min, key_max) in enumerate(_BANDS):
+        relative = f"{_SNAPSHOT_ID}/{_RELATION}/part-{index:05d}.parquet"
+        target = root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(_part_bytes(index))
+        descriptors.append(
+            PartDescriptor(
+                path=relative,
+                sha256=file_sha256(target),
+                row_count=10,
+                byte_size=target.stat().st_size,
+                key_min=key_min,
+                key_max=key_max,
+            )
+        )
+        part_paths.append(relative)
+    manifest = DAGNodeManifest(
+        snapshot_id=_SNAPSHOT_ID,
+        kind="checkpoint",
+        parents=(),
+        checkpoint_anchor_id=_SNAPSHOT_ID,
+        lineage_depth=0,
+        created_at="2026-01-01T00:00:00+00:00",
+        relations={_RELATION: tuple(descriptors)},
+        logical_fingerprint="fixture-fingerprint",
+    )
+    DAGCatalog(root).publish_node(manifest)
+    with sqlite3.connect(root / CATALOG_DB_NAME) as con:
+        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    return part_paths
+
+
+class _CountingProvider:
+    """Wrap a provider and record every fetched relative path."""
+
+    def __init__(self, inner: RemoteObjectProvider) -> None:
+        self.inner = inner
+        self.fetched: list[str] = []
+
+    @property
+    def name(self) -> str:
+        return self.inner.name
+
+    def fetch(self, relative_path: str, dest: Path) -> None:
+        self.fetched.append(relative_path)
+        self.inner.fetch(relative_path, dest)
+
+
+def _stub_hf_module(monkeypatch: pytest.MonkeyPatch, store_root: Path) -> None:
+    """Install a fake huggingface_hub whose downloads read the fixture store."""
+
+    def fake_download(**kwargs: object) -> str:
+        return str(store_root / str(kwargs["filename"]))
+
+    module = types.ModuleType("huggingface_hub")
+    module.hf_hub_download = fake_download  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "huggingface_hub", module)
+
+
+ProviderFactory = Callable[[Path], RemoteObjectProvider]
+
+
+@pytest.fixture(params=["local", "huggingface"])
+def provider_factory(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> ProviderFactory:
+    """Yield a factory building each shipped provider over a fixture store."""
+    if request.param == "local":
+        return lambda store: LocalDirectoryProvider(store)
+
+    def build(store: Path) -> RemoteObjectProvider:
+        _stub_hf_module(monkeypatch, store)
+        return HuggingFaceDatasetProvider("fixture/dataset")
+
+    return build
+
+
+def test_ranged_lookup_fetches_only_the_pruned_part(
+    tmp_path: Path, provider_factory: ProviderFactory
+) -> None:
+    """A ranged lookup pulls the index plus the single overlapping part."""
+    store = tmp_path / "store"
+    part_paths = _build_store(store)
+    counting = _CountingProvider(provider_factory(store))
+    root = RemoteCatalogRoot(counting, tmp_path / "cache")
+
+    resolved = root.resolve_range(_RELATION, "0000001500", "0000001500")
+
+    assert resolved == (tmp_path / "cache" / part_paths[1],)
+    assert counting.fetched == [CATALOG_DB_NAME, part_paths[1]]
+    assert not (tmp_path / "cache" / part_paths[0]).exists()
+    assert not (tmp_path / "cache" / part_paths[2]).exists()
+
+
+def test_verified_cache_entry_is_not_refetched(
+    tmp_path: Path, provider_factory: ProviderFactory
+) -> None:
+    """A second identical lookup fetches nothing."""
+    store = tmp_path / "store"
+    _build_store(store)
+    counting = _CountingProvider(provider_factory(store))
+    root = RemoteCatalogRoot(counting, tmp_path / "cache")
+
+    root.resolve_range(_RELATION, "0000001500", "0000001500")
+    fetched_after_first = list(counting.fetched)
+    root.resolve_range(_RELATION, "0000001500", "0000001500")
+
+    assert counting.fetched == fetched_after_first
+
+
+def test_corrupted_fetched_part_is_rejected(
+    tmp_path: Path, provider_factory: ProviderFactory
+) -> None:
+    """A fetched part whose bytes diverge from the catalog digest is refused."""
+    store = tmp_path / "store"
+    part_paths = _build_store(store)
+    (store / part_paths[1]).write_bytes(b"corrupted bytes")
+    root = RemoteCatalogRoot(provider_factory(store), tmp_path / "cache")
+
+    with pytest.raises(ValueError, match="digest mismatch"):
+        root.resolve_range(_RELATION, "0000001500", "0000001500")
+
+
+def test_resolve_relation_uses_catalog_resolution(
+    tmp_path: Path, provider_factory: ProviderFactory
+) -> None:
+    """A full-relation resolve returns every active part in catalog order."""
+    store = tmp_path / "store"
+    part_paths = _build_store(store)
+    root = RemoteCatalogRoot(provider_factory(store), tmp_path / "cache")
+
+    resolved = root.resolve_relation(_RELATION)
+
+    assert resolved == tuple(tmp_path / "cache" / p for p in part_paths)

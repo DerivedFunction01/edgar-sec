@@ -24,12 +24,36 @@ from edgar_sec.domain.filing_catalog.filters import (
     resolve_date_selection,
 )
 from edgar_sec.domain.identity import Cik
+from edgar_sec.foundation.runtime.settings import resolve_settings
 from edgar_sec.infra.sec_http.client import SecHttpClient
 from edgar_sec.infra.storage.duckdb import connect
+from edgar_sec.infra.storage.remote.factory import remote_root_from_settings
 from edgar_sec.pipelines.filing_catalog.paths import (
     TARGETS_DIR,
     resolve_filing_catalog_paths,
 )
+
+
+def _cik_key(cik: str | int | Cik) -> str:
+    if isinstance(cik, Cik):
+        return cik.to_10digit()
+    return str(cik).strip().zfill(10)
+
+
+def _remote_target_files(
+    ciks: Sequence[str | int | Cik] | None,
+) -> list[str] | None:
+    """Materialize remote target parts when a remote catalog root is configured."""
+    resolved = resolve_settings(include=["storage.remote_root", "cache.root"])
+    root = remote_root_from_settings(resolved)
+    if root is None:
+        return None
+    if ciks:
+        keys = sorted(_cik_key(c) for c in ciks)
+        paths = root.resolve_range(TARGETS_DIR, keys[0], keys[-1])
+    else:
+        paths = root.resolve_relation(TARGETS_DIR)
+    return [str(p) for p in paths]
 
 
 def query_catalog_fast(
@@ -46,16 +70,22 @@ def query_catalog_fast(
 ) -> FilingsResult:
     """Execute direct DuckDB catalog scan and return hydrated FilingsResult."""
     catalog_paths = resolve_filing_catalog_paths(artifacts_root)
-    found_files = sorted(
-        {
-            str(p)
-            for p in catalog_paths.catalog_root.glob(f"**/{TARGETS_DIR}*/**/*.parquet")
-        }
-        | {
-            str(p)
-            for p in catalog_paths.catalog_root.glob(f"**/{TARGETS_DIR}*/*.parquet")
-        }
-    )
+    remote_files = _remote_target_files(ciks)
+    if remote_files is not None:
+        found_files = remote_files
+    else:
+        found_files = sorted(
+            {
+                str(p)
+                for p in catalog_paths.catalog_root.glob(
+                    f"**/{TARGETS_DIR}*/**/*.parquet"
+                )
+            }
+            | {
+                str(p)
+                for p in catalog_paths.catalog_root.glob(f"**/{TARGETS_DIR}*/*.parquet")
+            }
+        )
     targets_pattern = (
         found_files[0]
         if len(found_files) == 1
