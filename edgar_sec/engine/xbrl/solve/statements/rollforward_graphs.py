@@ -441,3 +441,31 @@ class EquityRollforwardGraph:
     def components_verified(self) -> bool | None:
         """Whether the antichain components reproduce the closing total."""
         return identity_verified(self.closing, self.components_sum)
+
+
+@dataclass(frozen=True, slots=True)
+class HorizonPartitionGraph:
+    """HORIZON axis roll-up checked via companion RATIO_SHARE completeness."""
+
+    concept_qname: str
+    member_values: tuple[float, ...] = ()
+    ratio_shares: tuple[float, ...] = ()
+    share_tolerance: float = 0.015
+
+    @property
+    def is_exhaustive(self) -> bool:
+        """True when companion shares sum to 1.0 within share_tolerance."""
+        if not self.ratio_shares:
+            return False
+        return abs(sum(self.ratio_shares) - 1.0) <= self.share_tolerance
+
+    @property
+    def basis(self) -> str:
+        """DERIVED_EXACT when exhaustive, INCOMPLETE when partial."""
+        if not self.member_values:
+            return "NOT_AVAILABLE"
+        return "DERIVED_EXACT" if self.is_exhaustive else "INCOMPLETE"
+
+    @property
+    def derived_total(self) -> float | None:
+        return sum(self.member_values) if self.member_values else None

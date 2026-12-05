@@ -23,12 +23,11 @@ READABLE_TARGET_PLAN_SCHEMA_VERSIONS = frozenset({TARGET_PLAN_SCHEMA_VERSION})
 PATH_SOURCE_PRIMARY = "primary_document"
 PATH_SOURCE_BUNDLE = "submission_bundle"
 
-# The planning scopes, published under different occurrence schemas, so a scope is
+# The two planning scopes, published under different occurrence schemas, so a scope is
 # part of every contract reading a bundle. Declared here because planner and publication
 # must name them alike.
 SCOPE_DETERMINISTIC = "deterministic"
 SCOPE_POLICY = "policy"
-SCOPE_SEED = "seed"
 
 # This ordered projection deliberately excludes filing-level source fields.
 _PROFILE_EXTENSION = "profile_schema_version"
@@ -261,7 +260,6 @@ __all__ = [
     "SCHEMA_VERSION",
     "SCOPE_DETERMINISTIC",
     "SCOPE_POLICY",
-    "SCOPE_SEED",
     "SUBMISSION_METADATA_SCHEMA",
     "TARGET_COLUMNS",
     "TARGET_SCHEMA",

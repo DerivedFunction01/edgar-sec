@@ -18,6 +18,7 @@ class GoalSpec:
     target_measure: str
     time_class: str = field(kw_only=True)
     unit_class: str = "USD"
+    consolidation_basis: str = "CONSOLIDATED_TOTAL"
     slice_dimension: str | None = None
     decomposition_scheme: str | None = None
     identity_formulas: tuple[str, ...] = ()
@@ -71,6 +72,11 @@ class GoalPack:
     def _matches_coordinates(self, fact: XbrlFact) -> bool:
         norm = normalize_fact(fact)
         if self.spec.unit_class and norm.unit_class != self.spec.unit_class:
+            return False
+        if (
+            self.spec.consolidation_basis
+            and norm.consolidation_basis != self.spec.consolidation_basis
+        ):
             return False
         if self.spec.time_class and norm.time.length_class != self.spec.time_class:
             if not (norm.time.kind == "INSTANT" and self.spec.time_class == "INSTANT"):

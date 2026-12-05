@@ -175,6 +175,8 @@ def test_verify_cited_row_selects_requested_period_column() -> None:
         text,
         "Total revenue",
         637_959_000_000.0,
+        line_number=1,
+        line_range=(1, 1),
         scale=1_000_000,
         column_index=1,
         expected_snippet=text,
@@ -184,57 +186,25 @@ def test_verify_cited_row_selects_requested_period_column() -> None:
     assert result.citation == f"line 1: {text}"
 
 
-def test_verify_cited_row_rejects_wrong_label_and_absent_row() -> None:
+def test_verify_cited_row_rejects_wrong_label_and_stale_citation() -> None:
     text = "Total assets        100   90"
     wrong_label = DoubleCountVerifier.verify_cited_row(
         text,
         "Net income",
         100.0,
+        line_number=1,
+        line_range=(1, 1),
     )
-    absent_snippet = DoubleCountVerifier.verify_cited_row(
+    stale_line = DoubleCountVerifier.verify_cited_row(
         text,
         "Total assets",
         100.0,
-        expected_snippet="Total assets        100   91",
+        line_number=2,
+        line_range=(1, 1),
     )
 
     assert not wrong_label.is_valid
-    assert not absent_snippet.is_valid
-
-
-def test_verify_cited_row_locates_row_despite_drift_and_spacing() -> None:
-    """A duplicate row is disambiguated by its statement region title."""
-    text = "\n".join(
-        [
-            "COVER",
-            "Total revenue      $ 716,924   $ 637,959",
-            "filler",
-            "STATEMENT",
-            "Total revenue  $ 716,924     $ 637,959",
-        ]
-    )
-    unanchored = DoubleCountVerifier.verify_cited_row(
-        text,
-        "Total revenue",
-        637_959_000_000.0,
-        scale=1_000_000,
-        column_index=1,
-    )
-    assert not unanchored.is_valid
-    assert "ambiguous" in unanchored.message
-
-    located = DoubleCountVerifier.verify_cited_row(
-        text,
-        "Total revenue",
-        637_959_000_000.0,
-        scale=1_000_000,
-        column_index=1,
-        expected_snippet="Total revenue $ 716,924 $ 637,959",
-        region_title="STATEMENT",
-    )
-    assert located.is_valid
-    assert located.line_number == 5
-    assert located.citation.startswith("line 5:")
+    assert not stale_line.is_valid
 
 
 def test_verify_breakdown_detects_double_counting_parent() -> None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from edgar_sec.engine.xbrl.review.battery_entry import (
     BatteryEntry,
+    ProseCitation,
     COMPLEX,
     _AAPL,
     _AAPL_D,
@@ -31,7 +32,11 @@ COMPLEX_SET: tuple[BatteryEntry, ...] = (
         _CASH,
         120_102_000_000.0,
         instant="2011-12-31",
-        verification="rendered text L7045 (WS1 specimen audit); also in RELATION_SET",
+        verification="content-addressed prose citation (WS1 specimen audit); also in RELATION_SET",
+        prose_citation=ProseCitation(
+            target_label="Cash and cash equivalents at December 31",
+            scale=1_000_000.0,
+        ),
     ),
     _e(
         "bac-2024-cash-rollup",
@@ -41,7 +46,11 @@ COMPLEX_SET: tuple[BatteryEntry, ...] = (
         "us-gaap:CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
         290_114_000_000.0,
         instant="2024-12-31",
-        verification="rendered text L4564 (WS1 register F); also in RELATION_SET",
+        verification="content-addressed prose citation (WS1 register F); also in RELATION_SET",
+        prose_citation=ProseCitation(
+            target_label="Cash and cash equivalents at December 31",
+            scale=1_000_000.0,
+        ),
     ),
     _e(
         "aapl-segment-revenue-china",
@@ -101,7 +110,12 @@ COMPLEX_SET: tuple[BatteryEntry, ...] = (
         "us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax",
         30_050_000_000.0,
         **_D24,
-        verification="rendered text L6149 (WS4 pair-set provenance): excise taxes recognized on a gross basis",
+        verification="content-addressed prose citation (WS4 pair-set provenance): excise taxes recognized on a gross basis",
+        prose_citation=ProseCitation(
+            target_label="Total revenue from contracts with customers",
+            region_title="Year Ended December 31, 2024",
+            scale=1_000_000.0,
+        ),
     ),
     _e(
         "msft-liabilities-and-equity-verified",

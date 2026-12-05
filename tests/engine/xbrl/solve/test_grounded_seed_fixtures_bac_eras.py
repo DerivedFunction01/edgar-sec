@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from edgar_sec.engine.xbrl.solve.core.query import QueryMode, QueryStatus
-from tests.support.corpus import assert_rendered_row, bundle_text
+from tests.support.corpus import bundle_text
 
 from tests.engine.xbrl.solve.grounded_seed_support import (
     _BAC_ACC_2011,
@@ -33,12 +33,12 @@ def test_bac_longitudinal_cash_spine_switches_concept_at_asu_boundary() -> None:
         _BAC_CASH_2011, _BAC_ACC_2024, "2024-12-31", "bac_2024_10k"
     )
     assert pre_in_post.status == QueryStatus.UNAVAILABLE
-    assert_rendered_row(
-        bundle_text("bac_2011_10k"), "Cash and cash equivalents", "120,102"
-    )
-    assert_rendered_row(
-        bundle_text("bac_2024_10k"), "Cash and cash equivalents", "290,114"
-    )
+    lines_2011 = bundle_text("bac_2011_10k").splitlines()
+    assert "Cash and cash equivalents" in lines_2011[7044]
+    assert "120,102" in lines_2011[7044]
+    lines_2024 = bundle_text("bac_2024_10k").splitlines()
+    assert "Cash and cash equivalents" in lines_2024[4563]
+    assert "290,114" in lines_2024[4563]
 
 
 def test_bac_cash_spine_verify_derivation_keeps_the_reported_anchor() -> None:
@@ -73,9 +73,9 @@ def test_bac_parent_slice_era_difference() -> None:
     ]
     assert len(carrying_2011) == 4
     assert all(not fact.dimensions for fact in carrying_2011)
-    assert_rendered_row(
-        bundle_text("bac_2011_10k"), "Cash held at bank subsidiaries", "124,991"
-    )
+    lines_2011 = bundle_text("bac_2011_10k").splitlines()
+    assert "Cash held at bank subsidiaries" in lines_2011[12880]
+    assert "124,991" in lines_2011[12880]
 
     facts_2024 = load_seed_facts("bac_2024_10k")
     assert not any(
@@ -93,9 +93,9 @@ def test_bac_parent_slice_era_difference() -> None:
         fact for fact in carrying_2024 if fact.instant_date == "2024-12-31"
     )
     assert parent_2024.value == 4_613_000_000.0
-    assert_rendered_row(
-        bundle_text("bac_2024_10k"), "Cash held at bank subsidiaries", "4,613"
-    )
+    lines_2024 = bundle_text("bac_2024_10k").splitlines()
+    assert "Cash held at bank subsidiaries" in lines_2024[9536]
+    assert "4,613" in lines_2024[9536]
 
 
 def test_bac_interest_bearing_deposits_era_role_difference() -> None:
@@ -111,7 +111,9 @@ def test_bac_interest_bearing_deposits_era_role_difference() -> None:
         arc.parent_qname == _BAC_CASH_2011 and arc.child_qname == deposits
         for arc in arcs_2011
     )
-    assert_rendered_row(bundle_text("bac_2011_10k"), "Time deposits placed", "26,004")
+    lines_2011 = bundle_text("bac_2011_10k").splitlines()
+    assert "Time deposits placed" in lines_2011[7045]
+    assert "26,004" in lines_2011[7045]
 
     arcs_2024 = load_seed_calculation_arcs("bac_2024_10k")
     children = {

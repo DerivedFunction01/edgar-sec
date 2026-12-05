@@ -69,7 +69,6 @@ class BundleBuildResult:
     members: tuple[str, ...]
     fact_count: int
     source_accession: str
-    skipped_declarations: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,17 +141,12 @@ def _parse_directly(
             instances.append(payload)
         else:
             by_type.setdefault(lb.linkbase_type, payload)
-    namespace_prefixes: dict[str, str] = {}
-    for payload in instances:
-        for prefix, uri in extract_prefix_namespaces(payload).items():
-            namespace_prefixes.setdefault(uri, prefix)
     bundle = parse_linkbase_bundle(
         cal_xml=by_type.get(LinkbaseType.CALCULATION),
         pre_xml=by_type.get(LinkbaseType.PRESENTATION),
         lab_xml=by_type.get(LinkbaseType.LABEL),
         def_xml=by_type.get(LinkbaseType.DEFINITION),
         xsd=by_type.get(LinkbaseType.SCHEMA),
-        namespace_prefixes=namespace_prefixes,
     )
     facts: tuple = ()
     namespaces: tuple[tuple[str, str], ...] = ()
@@ -226,7 +220,6 @@ def build_bundle(
         members=tuple(members),
         fact_count=len(parsed.facts),
         source_accession=source_accession,
-        skipped_declarations=parsed.linkbases.skipped_declarations,
     )
 
 
@@ -245,7 +238,6 @@ def _source_registry_entry(result: BundleBuildResult) -> dict[str, object]:
         "source_matches_cohort": source_matches,
         "source_cik_matches_registrant": True,
         "provenance_status": "VERIFIED" if source_matches else "UNVERIFIED",
-        "skipped_declarations": result.skipped_declarations,
     }
 
 

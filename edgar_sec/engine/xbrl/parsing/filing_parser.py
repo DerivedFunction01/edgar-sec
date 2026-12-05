@@ -112,17 +112,12 @@ def parse_filing_xbrl(filing: FilingAggregate) -> FilingXbrl:
             if payload is not None:
                 instances.append((payload, att.filename))
 
-    namespace_prefixes: dict[str, str] = {}
-    for ins_bytes, _ins_filename in instances:
-        for prefix, uri in extract_prefix_namespaces(ins_bytes).items():
-            namespace_prefixes.setdefault(uri, prefix)
     bundle = parse_linkbase_bundle(
         cal_xml=cal_bytes,
         pre_xml=pre_bytes,
         lab_xml=lab_bytes,
         def_xml=def_bytes,
         xsd=xsd_bytes,
-        namespace_prefixes=namespace_prefixes,
     )
     facts, prefix_namespaces, ins_filename = _select_instance(instances, filing, bundle)
     primary_cik = filing.ciks[0] if filing.ciks else Cik.from_raw(0)

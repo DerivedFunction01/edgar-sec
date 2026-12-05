@@ -291,3 +291,65 @@ def faithful_keys(records: list[dict], facts) -> set:
                 counts[f.instant_date] += 1
         keys.add(max(inst, key=lambda k: (counts.get(k[1], 0), k[1])))
     return keys
+
+
+POSITIVE_DRIFT = "POSITIVE_DRIFT"
+NEGATIVE_DRIFT = "NEGATIVE_DRIFT"
+UNVERIFIED_DRIFT = "UNVERIFIED_DRIFT"
+NO_DRIFT = "NO_DRIFT"
+
+
+def classify_drift(
+    baseline: dict,
+    candidate: dict,
+    *,
+    rendered_text: str | None = None,
+    prose_citation=None,
+) -> tuple[str, str, float | None]:
+    """Adjudicate status or value diffs against originating filing prose."""
+    if baseline.get("status") == candidate.get("status") and values_equal(
+        baseline.get("value"), candidate.get("value")
+    ):
+        return NO_DRIFT, "unchanged", candidate.get("value")
+
+    cand_ok = candidate.get("status") in {str(s) for s in SUCCESS}
+    base_ok = baseline.get("status") in {str(s) for s in SUCCESS}
+    if base_ok and not cand_ok:
+        return (
+            NEGATIVE_DRIFT,
+            f"status regressed {baseline.get('status')} -> {candidate.get('status')}",
+            None,
+        )
+
+    if rendered_text is None or prose_citation is None:
+        return (
+            UNVERIFIED_DRIFT,
+            "missing originating-prose citation for diff adjudication",
+            None,
+        )
+
+    from edgar_sec.engine.xbrl.solve.evaluation.verification import DoubleCountVerifier
+
+    printed, err = DoubleCountVerifier.extract_cited_row_value(
+        rendered_text,
+        prose_citation.target_label,
+        column_index=prose_citation.column_index,
+        expected_snippet=prose_citation.expected_snippet,
+        region_labels=prose_citation.region_labels,
+        region_title=prose_citation.region_title,
+    )
+    if printed is None:
+        return UNVERIFIED_DRIFT, f"prose match failed: {err}", None
+
+    prose_val = printed * prose_citation.scale * prose_citation.display_sign
+    cand_val = candidate.get("value")
+    if (
+        cand_val is not None
+        and abs(prose_val - float(cand_val)) <= 0.5 * prose_citation.scale
+    ):
+        return POSITIVE_DRIFT, "candidate matches originating prose", prose_val
+    return (
+        NEGATIVE_DRIFT,
+        f"candidate {cand_val} contradicts originating prose {prose_val}",
+        prose_val,
+    )

@@ -385,3 +385,25 @@ def test_balance_sign_uses_declared_normal_balance() -> None:
     assert balance_sign("H_ASSET") == 1.0
     assert balance_sign("H_LIABILITY") == -1.0
     assert balance_sign("H_EQUITY") == -1.0
+
+
+def test_calc11_interval_tolerance_handles_millions_rounding() -> None:
+    """Million-scale (decimals=-6) sums allow u(P) + sum(|w_i|*u(C_i)) overlap."""
+    assert (
+        identity_verified(
+            100_000_000.0,
+            98_000_000.0,
+            parent_decimals=-6,
+            child_decimals=[(-6, 1.0), (-6, 1.0), (-6, 1.0)],
+        )
+        is True
+    )
+    assert (
+        identity_verified(
+            100_000_000.0,
+            97_000_000.0,
+            parent_decimals=-6,
+            child_decimals=[(-6, 1.0), (-6, 1.0), (-6, 1.0)],
+        )
+        is False
+    )

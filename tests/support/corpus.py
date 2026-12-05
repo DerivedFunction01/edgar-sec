@@ -66,17 +66,6 @@ def verification_trace(folder: str) -> dict[str, Any]:
     return json.loads(hits[0].read_text(encoding="utf-8"))
 
 
-def assert_rendered_row(text: str, label: str, *tokens: str) -> str:
-    """The rendered row carrying a label and its printed tokens.
-
-    Rows are addressed by content, never by line number.
-    """
-    for line in text.splitlines():
-        if label in line and all(token in line for token in tokens):
-            return line
-    raise AssertionError(f"no rendered row carries {label!r} with {tokens!r}")
-
-
 def corpus_source_bundles() -> list[dict[str, Any]]:
     """All fixture source registry rows, delegated to the tools owner."""
     from edgar_sec.tools.xbrl_eval.xbrl_census_corpus import (

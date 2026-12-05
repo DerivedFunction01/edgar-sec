@@ -78,50 +78,6 @@ def test_parse_schema_declarations_without_type() -> None:
     assert decls[0].item_type is None
 
 
-def test_parse_schema_declarations_uses_document_bound_prefix() -> None:
-    """A date-ended target namespace yields its bound prefix, never the date."""
-    xsd = (
-        '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" '
-        'xmlns:mcd="http://www.mcdonalds.com/20241231" '
-        'xmlns:xbrli="http://www.xbrl.org/2003/instance" '
-        'targetNamespace="http://www.mcdonalds.com/20241231">'
-        '<xs:element name="NoInsiderTradingFlag" type="xbrli:booleanItemType" '
-        'xbrli:periodType="duration" substitutionGroup="xbrli:item"/>'
-        "</xs:schema>"
-    )
-    decls = parse_schema_declarations(xsd)
-    assert [d.concept_qname for d in decls] == ["mcd:NoInsiderTradingFlag"]
-
-
-def test_parse_schema_declarations_uses_instance_namespace_map() -> None:
-    """The caller's instance bindings supply the prefix when the XSD binds none."""
-    xsd = (
-        '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" '
-        'targetNamespace="http://www.lamresearch.com/20240630">'
-        '<xs:element name="IncomeTaxesTable" substitutionGroup="xbrli:item"/>'
-        "</xs:schema>"
-    )
-    decls = parse_schema_declarations(
-        xsd,
-        namespace_prefixes={"http://www.lamresearch.com/20240630": "lrcx"},
-    )
-    assert [d.concept_qname for d in decls] == ["lrcx:IncomeTaxesTable"]
-
-
-def test_parse_schema_declarations_skips_unbound_namespace() -> None:
-    """No bound prefix anywhere: the element is skipped and counted, not dated."""
-    xsd = (
-        '<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" '
-        'targetNamespace="http://www.example.com/20241231">'
-        '<xs:element name="OrphanMember" substitutionGroup="xbrli:item"/>'
-        "</xs:schema>"
-    )
-    assert parse_schema_declarations(xsd) == ()
-    bundle = parse_linkbase_bundle(xsd=xsd)
-    assert bundle.declarations == ()
-    assert bundle.skipped_declarations == 1
-
-
 def test_parse_definition_linkbase() -> None:
     """Verify definition arc extraction and dimensional attributes."""
     def_xml = fixture_path("xbrl/msft-20240630_def.xml").read_bytes()
@@ -225,21 +181,3 @@ def test_parse_linkbase_bundle_def_fallback_to_xsd() -> None:
     assert arc.child_qname == "srt:ProductsAndServicesDomain"
     assert arc.arcrole == "http://xbrl.org/int/dim/arcrole/dimension-domain"
     assert arc.role_uri == "http://example.com/role/Test"
-
-
-def test_schema_declarations_resolve_versioned_instance_binding() -> None:
-    """Verify a schema on the base URI takes the instance's versioned binding."""
-    xsd = (
-        '<schema xmlns="http://www.w3.org/2001/XMLSchema" '
-        'xmlns:xbrli="http://www.xbrl.org/2003/instance" '
-        'targetNamespace="http://xbrl.sec.gov/dei" elementFormDefault="qualified">'
-        '<element name="EntityCommonStockSharesOutstanding" '
-        'type="xbrli:stringItemType" substitutionGroup="xbrli:item" '
-        'xbrli:periodType="instant"/></schema>'
-    )
-    declarations = parse_schema_declarations(
-        xsd, namespace_prefixes={"http://xbrl.sec.gov/dei/2024": "dei"}
-    )
-    assert [d.concept_qname for d in declarations] == [
-        "dei:EntityCommonStockSharesOutstanding"
-    ]

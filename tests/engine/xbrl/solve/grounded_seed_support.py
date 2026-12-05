@@ -81,8 +81,12 @@ def _verify_fixture(
     scale = stmt["scale"]
     unit = stmt["unit"].split()[0]
     column_index = stmt.get("period_column_index", 0)
-    region_labels = tuple(concept["label"] for concept in stmt["concepts"])
+    line_range = tuple(stmt["line_range"])
     for concept in stmt["concepts"]:
+        line_idx = concept["line_number"] - 1
+        assert 0 <= line_idx < len(lines)
+        actual_line = lines[line_idx].strip()
+        assert actual_line == concept["snippet"]
         display_sign = concept.get("display_sign", 1)
         assert (
             abs(
@@ -96,15 +100,15 @@ def _verify_fixture(
             rendered_text,
             concept["label"],
             concept["reported_value"],
+            line_number=concept["line_number"],
+            line_range=line_range,
             scale=scale,
             column_index=column_index,
             expected_snippet=concept["snippet"],
-            region_labels=region_labels,
-            region_title=stmt["title"],
             display_sign=display_sign,
         )
         assert rendered.is_valid, rendered.message
-        assert rendered.citation.startswith(f"line {rendered.line_number}:")
+        assert rendered.citation.startswith(f"line {concept['line_number']}:")
 
         qname = concept["concept_qname"]
         dimensions = concept.get("dimensions", {})

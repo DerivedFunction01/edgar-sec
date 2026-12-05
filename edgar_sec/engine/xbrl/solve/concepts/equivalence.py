@@ -619,3 +619,23 @@ __all__ = [
     "presumed_atom_filing_local",
     "rank_equivalents",
 ]
+
+
+def resolve_transition_bridge(
+    left_qname: str,
+    right_qname: str,
+    transitions: tuple,
+) -> Atom | None:
+    """Return shared parent Atom when two concepts sit on a transition edge."""
+    from edgar_sec.engine.xbrl.schema.models import qname_local
+
+    left_local = qname_local(left_qname)
+    right_local = qname_local(right_qname)
+    for edge in transitions:
+        all_q = edge.source_qnames + edge.target_qnames
+        all_locals = {qname_local(q) for q in all_q}
+        if (left_qname in all_q or left_local in all_locals) and (
+            right_qname in all_q or right_local in all_locals
+        ):
+            return Atom(edge.shared_atom_head, edge.shared_atom_modifiers)
+    return None

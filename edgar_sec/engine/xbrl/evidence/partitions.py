@@ -6,7 +6,10 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from edgar_sec.engine.xbrl.evidence.subsumption import MemberSubsumption
-from edgar_sec.engine.xbrl.solve.core.identities import identity_verified
+from edgar_sec.engine.xbrl.solve.core.identities import (
+    calc11_interval_tolerance,
+    identity_verified,
+)
 
 CLEAN_PARTITION = "clean_partition"
 OVERLAPPING_PARTITIONS = "overlapping_partitions"
@@ -45,6 +48,8 @@ def classify_partitions(
     *,
     axis: str | None = None,
     subsumption: MemberSubsumption | None = None,
+    total_decimals: int | None = None,
+    member_decimals: Mapping[str, int | None] | None = None,
 ) -> PartitionClassification:
     """Classify one group's collapsed member values against its total.
 
@@ -64,9 +69,16 @@ def classify_partitions(
             subsumed = tuple(member for member in filed if member not in keep)
     if not filed:
         return PartitionClassification(INCOMPLETE, basis=basis)
+    dec_map = member_decimals or {}
     if frontier is not None and subsumed:
         frontier_sum = sum(values[member] for member in frontier)
-        if identity_verified(total, frontier_sum):
+        frontier_decs = tuple((dec_map.get(m), 1.0) for m in frontier)
+        if identity_verified(
+            total,
+            frontier_sum,
+            parent_decimals=total_decimals,
+            child_decimals=frontier_decs,
+        ):
             return PartitionClassification(
                 NESTED_MEMBERS,
                 partitions=(tuple(sorted(frontier)),),
@@ -75,15 +87,26 @@ def classify_partitions(
             )
     work = frontier if frontier is not None else filed
     work_sum = sum(values[member] for member in work)
+    work_decs = tuple((dec_map.get(m), 1.0) for m in work)
+    eff_tol = calc11_interval_tolerance(total_decimals, work_decs, _TOLERANCE)
     nonzero = tuple(member for member in work if values[member] != 0.0)
-    if _unique_clean(values, work, total, work_sum):
+    if _unique_clean(
+        values,
+        work,
+        total,
+        work_sum,
+        total_decimals=total_decimals,
+        member_decimals=dec_map,
+    ):
         return PartitionClassification(
             CLEAN_PARTITION,
             partitions=(tuple(sorted(work)),),
             subsumed=subsumed,
             basis=basis,
         )
-    found, capped = _enumerate_partitions(values, nonzero, total)
+    found, capped = _enumerate_partitions(
+        values, nonzero, total, total_decimals=total_decimals, member_decimals=dec_map
+    )
     if capped and not _has_disjoint_pair(found):
         found = found + _level_partitions(values, work, total, axis, subsumption)
     family = _disjoint_family(found)
@@ -94,7 +117,7 @@ def classify_partitions(
         kind = CLEAN_PARTITION
     elif partitions:
         kind = OVER_UNEXPLAINED
-    elif work_sum < total - _TOLERANCE:
+    elif work_sum < total - eff_tol:
         kind = INCOMPLETE
     else:
         kind = OVER_UNEXPLAINED
@@ -112,9 +135,16 @@ def _unique_clean(
     work: tuple[str, ...],
     total: float,
     work_sum: float,
+    *,
+    total_decimals: int | None = None,
+    member_decimals: Mapping[str, int | None] | None = None,
 ) -> bool:
     """Same-sign, zero-free sets summing to the total partition uniquely."""
-    if not identity_verified(total, work_sum):
+    dec_map = member_decimals or {}
+    child_decs = tuple((dec_map.get(m), 1.0) for m in work)
+    if not identity_verified(
+        total, work_sum, parent_decimals=total_decimals, child_decimals=child_decs
+    ):
         return False
     signs = {values[member] > 0 for member in work if values[member] != 0.0}
     if len(signs) != 1:
@@ -163,6 +193,9 @@ def _collect_partitions(
     total: float,
     state: dict[str, object],
     want: int,
+    *,
+    total_decimals: int | None = None,
+    member_decimals: Mapping[str, int | None] | None = None,
 ) -> list[tuple[str, ...]]:
     """Branch-and-bound subset search over one member list, budget-shared."""
     vals = [values[member] for member in members]
@@ -181,7 +214,12 @@ def _collect_partitions(
         if int(state["nodes"]) > MAX_ENUM_NODES:
             state["capped"] = True
             return
-        if chosen and identity_verified(total, current):
+        if chosen and identity_verified(
+            total,
+            current,
+            parent_decimals=total_decimals,
+            child_decimals=tuple(((member_decimals or {}).get(m), 1.0) for m in chosen),
+        ):
             part = tuple(sorted(chosen))
             if part not in seen:
                 seen.add(part)
@@ -190,7 +228,12 @@ def _collect_partitions(
                     return
         if index == count:
             return
-        if abs(total - current) - suffix[index] > _TOLERANCE:
+        max_tol = calc11_interval_tolerance(
+            total_decimals,
+            tuple(((member_decimals or {}).get(m), 1.0) for m in members),
+            _TOLERANCE,
+        )
+        if abs(total - current) - suffix[index] > max_tol:
             return
         chosen.append(members[index])
         visit(index + 1, current + vals[index])
@@ -205,6 +248,9 @@ def _enumerate_partitions(
     values: Mapping[str, float],
     work: tuple[str, ...],
     total: float,
+    *,
+    total_decimals: int | None = None,
+    member_decimals: Mapping[str, int | None] | None = None,
 ) -> tuple[tuple[tuple[str, ...], ...], bool]:
     """Subset analysis: a first partition, its complement, then the record.
 
@@ -215,17 +261,49 @@ def _enumerate_partitions(
     if len(members) > MAX_ENUM_MEMBERS:
         return (), True
     state: dict[str, object] = {"nodes": 0, "capped": False}
-    first = _collect_partitions(values, members, total, state, 1)
+    first = _collect_partitions(
+        values,
+        members,
+        total,
+        state,
+        1,
+        total_decimals=total_decimals,
+        member_decimals=member_decimals,
+    )
     if not first:
         return (), bool(state["capped"])
     pivot = set(first[0])
     complement = [member for member in members if member not in pivot]
-    second = _collect_partitions(values, complement, total, state, 1)
+    second = _collect_partitions(
+        values,
+        complement,
+        total,
+        state,
+        1,
+        total_decimals=total_decimals,
+        member_decimals=member_decimals,
+    )
     if not second:
-        rest = _collect_partitions(values, members, total, state, _MAX_CANDIDATES)
+        rest = _collect_partitions(
+            values,
+            members,
+            total,
+            state,
+            _MAX_CANDIDATES,
+            total_decimals=total_decimals,
+            member_decimals=member_decimals,
+        )
         capped = bool(state["capped"]) or len(rest) >= _MAX_CANDIDATES
         return tuple(dict.fromkeys(rest)), capped
-    rest = _collect_partitions(values, members, total, state, _MAX_CANDIDATES)
+    rest = _collect_partitions(
+        values,
+        members,
+        total,
+        state,
+        _MAX_CANDIDATES,
+        total_decimals=total_decimals,
+        member_decimals=member_decimals,
+    )
     capped = bool(state["capped"]) or len(rest) >= _MAX_CANDIDATES
     found = [first[0], second[0], *rest]
     return tuple(dict.fromkeys(found)), capped

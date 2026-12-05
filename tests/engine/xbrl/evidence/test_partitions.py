@@ -139,3 +139,15 @@ def test_large_overlap_resolves_within_the_raised_bound() -> None:
     assert any(
         set(part).isdisjoint(result.partitions[0]) for part in result.partitions[1:]
     )
+
+
+def test_clean_partition_with_calc11_decimals_rounding() -> None:
+    """Million-scale members rounding by $1M classify as CLEAN_PARTITION."""
+    result = classify_partitions(
+        {"x:A": 600_000_000.0, "x:B": 401_000_000.0},
+        1_000_000_000.0,
+        total_decimals=-6,
+        member_decimals={"x:A": -6, "x:B": -6},
+    )
+    assert result.kind == CLEAN_PARTITION
+    assert result.partitions == (("x:A", "x:B"),)

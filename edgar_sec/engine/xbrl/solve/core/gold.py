@@ -31,6 +31,7 @@ class PlacementPrediction:
     predicted_parent: str | None
     predicted_weight: float | None
     is_abstained: bool = False
+    diagnostics: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

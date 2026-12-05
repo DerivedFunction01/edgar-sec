@@ -385,3 +385,15 @@ def load_subspace_invariants(source: Path) -> tuple[SubspaceInvariant, ...]:
     """Load subspace invariants taxonomy from JSON or CSV file."""
     records = read_records(source)
     return tuple(SubspaceInvariant.from_dict(row) for row in records)
+
+
+@dataclass(frozen=True, slots=True)
+class ConceptTransition:
+    """Taxonomy concept transition edge supporting 1:1, 1:N split, and N:1 merge."""
+
+    source_qnames: tuple[str, ...]
+    target_qnames: tuple[str, ...]
+    cardinality: str  # BIJECTIVE_1_1 | SPLIT_1_N | MERGE_N_1
+    shared_atom_head: str
+    shared_atom_modifiers: frozenset[str] = frozenset()
+    effective_year: int = 0

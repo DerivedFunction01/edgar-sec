@@ -34,7 +34,6 @@ class DAGPaths:
 
     @property
     def saved_queries_root(self) -> Path:
-        """Saved console queries, beside the snapshots root. :ignore-path:"""
         return self.root.parent / "console" / "queries"
 
     @property

@@ -96,3 +96,32 @@ def test_render_ascii_tree_and_frontier() -> None:
     assert "Target Root: us-gaap:GrossProfit = $171,008" in tree
     assert "[+] us-gaap:Revenue" in tree
     assert "Anti-Chain Invariant: VERIFIED" in tree
+
+
+def test_antichain_calc11_decimals_tolerance() -> None:
+    """Million-scale rounding residuals within Calc 1.1 interval bounds pass."""
+    validator = AntiChainValidator()
+    arcs = [
+        ("us-gaap:GrossProfit", "us-gaap:Revenue", 1.0),
+        ("us-gaap:GrossProfit", "us-gaap:CostOfRevenue", -1.0),
+    ]
+    values = {
+        "us-gaap:GrossProfit": 171_000_000.0,
+        "us-gaap:Revenue": 245_000_000.0,
+        "us-gaap:CostOfRevenue": 75_000_000.0,
+    }
+    weights = {"us-gaap:Revenue": 1.0, "us-gaap:CostOfRevenue": -1.0}
+    decimals = {
+        "us-gaap:GrossProfit": -6,
+        "us-gaap:Revenue": -6,
+        "us-gaap:CostOfRevenue": -6,
+    }
+    outcome = validator.verify_non_double_counting(
+        selected_concepts=["us-gaap:Revenue", "us-gaap:CostOfRevenue"],
+        calculation_arcs=arcs,
+        target_concept="us-gaap:GrossProfit",
+        concept_values=values,
+        concept_weights=weights,
+        concept_decimals=decimals,
+    )
+    assert outcome.is_valid is True

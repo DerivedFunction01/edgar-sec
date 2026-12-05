@@ -174,7 +174,6 @@ class CohortPaths:
         return resolved
 
     def create_staging_dir(self, cohort_id: str) -> Path:
-        """Create a fresh staging directory under the publication lock. :ignore-path:"""
         self.cohort_dir(cohort_id)
         with self.publication_lock():
             self.cohorts_root.mkdir(parents=True, exist_ok=True)

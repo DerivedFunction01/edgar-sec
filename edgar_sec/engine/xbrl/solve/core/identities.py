@@ -56,12 +56,44 @@ def identity_discrepancy(
     return reported - computed
 
 
+def half_ulp(decimals: int | None) -> float:
+    """XBRL Calculations 1.1 half-ULP rounding radius for a decimals attribute."""
+    if decimals is None:
+        return 0.0
+    return 0.5 * (10.0 ** (-decimals))
+
+
+def calc11_interval_tolerance(
+    parent_decimals: int | None,
+    child_decimals: Sequence[tuple[int | None, float]] = (),
+    fallback_tolerance: float = 1.0,
+) -> float:
+    """Parent-child interval tolerance u(P) + sum(|w_i| * u(C_i)), or fallback."""
+    has_parent = parent_decimals is not None
+    has_child = any(dec is not None for dec, _ in child_decimals)
+    if not has_parent and not has_child:
+        return fallback_tolerance
+    return half_ulp(parent_decimals) + sum(
+        abs(weight) * half_ulp(dec) for dec, weight in child_decimals
+    )
+
+
 def identity_verified(
-    reported: float | None, computed: float | None, tolerance: float = 1.0
+    reported: float | None,
+    computed: float | None,
+    tolerance: float = 1.0,
+    *,
+    parent_decimals: int | None = None,
+    child_decimals: Sequence[tuple[int | None, float]] = (),
 ) -> bool | None:
-    """Whether the identity gap is within tolerance, when both sides exist."""
+    """Whether the identity gap is within Calc 1.1 interval or scalar tolerance."""
     gap = identity_discrepancy(reported, computed)
-    return None if gap is None else abs(gap) <= tolerance
+    if gap is None:
+        return None
+    effective_tol = calc11_interval_tolerance(
+        parent_decimals, child_decimals, fallback_tolerance=tolerance
+    )
+    return abs(gap) <= effective_tol
 
 
 @dataclass(frozen=True, slots=True)

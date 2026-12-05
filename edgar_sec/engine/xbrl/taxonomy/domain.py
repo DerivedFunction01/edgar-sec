@@ -26,6 +26,7 @@ from edgar_sec.engine.xbrl.taxonomy.heads_modifiers import (
 )
 from edgar_sec.engine.xbrl.taxonomy.records import (
     AxisFamilyMapping,
+    ConceptTransition,
     GeoHierarchyEdge,
     GeoResolution,
     GrammaticalFrame,
@@ -115,6 +116,7 @@ class DomainTaxonomy:
     subspace_invariants: tuple[SubspaceInvariant, ...] = ()
     default_coordinates: tuple[DefaultCoordinate, ...] = ()
     sibling_groups: tuple[SiblingGroup, ...] = ()
+    concept_transitions: tuple[ConceptTransition, ...] = ()
     _axis_table: tuple[tuple[tuple[str, ...], str], ...] = field(
         default=(), init=False, repr=False, compare=False
     )
@@ -628,3 +630,15 @@ def load_domain_taxonomy(
     if taxonomy.sibling_groups:
         validate_domain_taxonomy(taxonomy)
     return taxonomy
+
+
+def transition_shared_atom(
+    qname: str, transitions: tuple[ConceptTransition, ...]
+) -> Atom | None:
+    """Shared parent Atom for a concept across 1:1, 1:N, or N:1 transitions."""
+    local = qname_local(qname)
+    for edge in transitions:
+        all_qnames = edge.source_qnames + edge.target_qnames
+        if qname in all_qnames or local in {qname_local(q) for q in all_qnames}:
+            return Atom(edge.shared_atom_head, edge.shared_atom_modifiers)
+    return None

@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
+from edgar_sec.engine.xbrl.solve.core.identities import calc11_interval_tolerance
+
 
 class CandidateRelation(str, Enum):
     """Algebraic graph relationship between candidate financial concepts."""
@@ -80,6 +82,7 @@ class AntiChainValidator:
         target_concept: str | None = None,
         concept_values: dict[str, float] | None = None,
         concept_weights: dict[str, float] | None = None,
+        concept_decimals: dict[str, int | None] | None = None,
     ) -> AntiChainOutcome:
         """Prove that no two selected concepts share an ancestor-descendant edge."""
         reachability = self.build_reachability_map(calculation_arcs)
@@ -109,7 +112,17 @@ class AntiChainValidator:
                 computed += w * concept_values.get(c, 0.0)
 
         discrepancy = abs(computed - target_val) if target_concept is not None else 0.0
-        is_valid = len(violations) == 0 and discrepancy < 1.0
+        if concept_decimals and target_concept is not None:
+            weights = concept_weights or {}
+            tol = calc11_interval_tolerance(
+                concept_decimals.get(target_concept),
+                [(concept_decimals.get(c), weights.get(c, 1.0)) for c in selected_list],
+                fallback_tolerance=1.0,
+            )
+            within_tol = discrepancy <= tol
+        else:
+            within_tol = discrepancy < 1.0
+        is_valid = len(violations) == 0 and within_tol
 
         return AntiChainOutcome(
             is_valid=is_valid,

@@ -26,6 +26,19 @@ _EPS_PINNED = (
 
 
 @dataclass(frozen=True, slots=True)
+class ProseCitation:
+    """Content-addressed originating-prose citation (never pinned line numbers)."""
+
+    target_label: str
+    region_title: str | None = None
+    region_labels: tuple[str, ...] = ()
+    expected_snippet: str | None = None
+    column_index: int = 0
+    scale: float = 1.0
+    display_sign: float = 1.0
+
+
+@dataclass(frozen=True, slots=True)
 class BatteryEntry:
     """One fact the engine must answer at its verified value."""
 
@@ -43,6 +56,7 @@ class BatteryEntry:
     mode: str = "REPORTED_ONLY"
     expected_status: str = "REPORTED"
     verification: str = _FACTS
+    prose_citation: ProseCitation | None = None
 
 
 def _e(

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-import io
 import xml.etree.ElementTree as ET
 
 from edgar_sec.engine.xbrl.schema.models import (
@@ -254,71 +252,24 @@ def parse_label_linkbase(xml_data: bytes | str) -> tuple[ConceptLabel, ...]:
     return tuple(results)
 
 
-def _document_bound_prefix(xsd_data: bytes | str, namespace: str) -> str | None:
-    """Prefix the schema document itself binds to a namespace, if any.
-
-    First binding wins, matching the instance parser's namespace maps.
-    """
-    payload = xsd_data.encode("utf-8") if isinstance(xsd_data, str) else xsd_data
-    try:
-        for _, (prefix, uri) in ET.iterparse(io.BytesIO(payload), events=("start-ns",)):
-            if prefix and uri == namespace:
-                return prefix
-    except Exception:
-        return None
-    return None
-
-
-def _versioned_binding_prefix(
-    namespace_prefixes: Mapping[str, str], namespace: str
-) -> str | None:
-    """Prefix bound to a versioned extension of a namespace, if unambiguous.
-
-    Taxonomy namespaces version by appending a segment to the base URI;
-    the prefix still comes from the binding, never from the URI itself.
-    """
-    if not namespace:
-        return None
-    matches = {
-        prefix
-        for uri, prefix in namespace_prefixes.items()
-        if prefix and uri.startswith(f"{namespace.rstrip('/')}/")
-    }
-    return matches.pop() if len(matches) == 1 else None
-
-
-def parse_schema_declarations_detailed(
+def parse_schema_declarations(
     xsd_data: bytes | str,
     target_prefix: str | None = None,
-    namespace_prefixes: Mapping[str, str] | None = None,
-) -> tuple[tuple[ConceptDeclaration, ...], int]:
-    """Parse schema declarations, counting elements skipped for no prefix.
-
-    Prefix precedence: explicit ``target_prefix``, the caller's namespace
-    map, then the schema's own binding; never derived from the URI.
-    """
+) -> tuple[ConceptDeclaration, ...]:
+    """Parse taxonomy schema (.xsd) element definitions into concept declarations."""
     try:
         root = safe_parse_root(xsd_data)
     except Exception:
-        return (), 0
+        return ()
     tns = root.attrib.get("targetNamespace", "")
-    prefix = (
-        target_prefix
-        or (namespace_prefixes or {}).get(tns)
-        or _versioned_binding_prefix(namespace_prefixes or {}, tns)
-        or _document_bound_prefix(xsd_data, tns)
-    )
+    prefix = target_prefix or (tns.split("/")[-1] if "/" in tns else "ext")
 
     declarations: list[ConceptDeclaration] = []
-    skipped = 0
     for elem in root:
         if strip_namespace(elem.tag) != "element":
             continue
         name = elem.attrib.get("name")
         if not name:
-            continue
-        if prefix is None:
-            skipped += 1
             continue
         period_type = elem.attrib.get(f"{_XBRLI_NS}periodType") or elem.attrib.get(
             "periodType"
@@ -341,19 +292,7 @@ def parse_schema_declarations_detailed(
             )
         )
 
-    return tuple(declarations), skipped
-
-
-def parse_schema_declarations(
-    xsd_data: bytes | str,
-    target_prefix: str | None = None,
-    namespace_prefixes: Mapping[str, str] | None = None,
-) -> tuple[ConceptDeclaration, ...]:
-    """Parse taxonomy schema (.xsd) element definitions into concept declarations."""
-    declarations, _skipped = parse_schema_declarations_detailed(
-        xsd_data, target_prefix, namespace_prefixes
-    )
-    return declarations
+    return tuple(declarations)
 
 
 def parse_linkbase_bundle(
@@ -363,7 +302,6 @@ def parse_linkbase_bundle(
     lab_xml: bytes | str | None = None,
     def_xml: bytes | str | None = None,
     xsd: bytes | str | None = None,
-    namespace_prefixes: Mapping[str, str] | None = None,
 ) -> LinkbaseBundle:
     """Build unified LinkbaseBundle from optional XML components."""
     cal_source = cal_xml if cal_xml else xsd
@@ -374,16 +312,11 @@ def parse_linkbase_bundle(
     pre_arcs = parse_presentation_linkbase(pre_source) if pre_source else ()
     labels = parse_label_linkbase(lab_source) if lab_source else ()
     def_arcs = parse_definition_linkbase(def_source) if def_source else ()
-    decls, skipped = (
-        parse_schema_declarations_detailed(xsd, None, namespace_prefixes)
-        if xsd
-        else ((), 0)
-    )
+    decls = parse_schema_declarations(xsd) if xsd else ()
     return LinkbaseBundle(
         calculation_arcs=cal_arcs,
         presentation_arcs=pre_arcs,
         labels=labels,
         declarations=decls,
         definition_arcs=def_arcs,
-        skipped_declarations=skipped,
     )

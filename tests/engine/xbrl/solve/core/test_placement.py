@@ -41,3 +41,20 @@ def test_candidate_index_decomposes_each_candidate_once(monkeypatch) -> None:
     assert index.concept_for_atom(atom) == "us-gaap:GrossProfit"
     assert index.atom_for("custom:Revenue") is not None
     assert len(calls) == 2
+
+
+def test_dqc0015_double_negation_suspected_emits_diagnostic() -> None:
+    fact = XbrlFact(
+        AccessionNumber("0000950170-24-087843"),
+        "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+        -500.0,
+    )
+    arc = CalculationArc(
+        "us-gaap:NetCashProvidedByUsedInInvestingActivities",
+        "us-gaap:PaymentsToAcquirePropertyPlantAndEquipment",
+        -1.0,
+    )
+    result = solve_placements(
+        EvidenceKnowledgeBase(load_domain_taxonomy()), [fact], [arc]
+    )
+    assert "DQC_0015_DOUBLE_NEGATION_SUSPECTED" in result[0].diagnostics

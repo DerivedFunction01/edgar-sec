@@ -9,9 +9,6 @@ from typing import Iterator
 
 from edgar_sec.domain.filing_catalog.schemas import (
     POLICY_TARGET_SCHEMA,
-    SCOPE_DETERMINISTIC,
-    SCOPE_POLICY,
-    SCOPE_SEED,
     TARGET_PLAN_SCHEMA_VERSION,
     TARGET_SCHEMA,
 )
@@ -256,9 +253,7 @@ def _manifest_parts(root: Path, manifest: dict[str, object]) -> tuple[CatalogPar
                 f"catalog target part is corrupt: {relative}"
             ) from error
         expected_schema = (
-            POLICY_TARGET_SCHEMA
-            if manifest.get("scope") == SCOPE_POLICY
-            else TARGET_SCHEMA
+            POLICY_TARGET_SCHEMA if manifest.get("scope") == "policy" else TARGET_SCHEMA
         )
         if not schema.equals(expected_schema, check_metadata=False):
             raise CatalogScopeError(f"catalog target part schema mismatch: {relative}")
@@ -314,7 +309,7 @@ def resolve_catalog_scope(
         raise CatalogScopeError("catalog plan is missing catalog_id")
     if not str(manifest.get("plan_fingerprint") or "").strip():
         raise CatalogScopeError("catalog plan is missing plan_fingerprint")
-    if manifest.get("scope") not in {SCOPE_DETERMINISTIC, SCOPE_POLICY, SCOPE_SEED}:
+    if manifest.get("scope") not in {"deterministic", "policy"}:
         raise CatalogScopeError("catalog plan has an unsupported scope")
     if manifest.get("plan_schema_version") != TARGET_PLAN_SCHEMA_VERSION:
         raise CatalogScopeError("catalog plan schema version is unsupported")

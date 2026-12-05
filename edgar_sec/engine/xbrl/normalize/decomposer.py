@@ -387,6 +387,36 @@ def decompose_concept_expression(
         )
     atom = _with_type_coordinate(atom, declaration, text_rule)
     atom = _with_type_coordinate(atom, declaration, percent_rule)
+    if (
+        (atom.head == "H_UNKNOWN" or residual_counts(residuals)[0] > 0)
+        and declaration is not None
+        and (declaration.label or declaration.documentation)
+    ):
+        text_src = declaration.label or declaration.documentation or ""
+        lbl_tokens = split_camel_case(
+            "".join(ch if ch.isalnum() or ch.isspace() else " " for ch in text_src)
+        )
+        if lbl_tokens:
+            lbl_atom, lbl_res, lbl_dir, lbl_idx, lbl_der, lbl_rel, lbl_tmp, lbl_m = (
+                _decompose_flat_tokens(lbl_tokens, lexicon, (), {}, {}, evidence)
+            )
+            if lbl_atom.head != "H_UNKNOWN" and (
+                atom.head == "H_UNKNOWN"
+                or len(lbl_atom.modifiers) > len(atom.modifiers)
+            ):
+                atom = _with_type_coordinate(
+                    _with_type_coordinate(lbl_atom, declaration, text_rule),
+                    declaration,
+                    percent_rule,
+                )
+                residuals = lbl_res
+                direction = lbl_dir
+                indexicals = lbl_idx
+                derived = lbl_der
+                relations = lbl_rel
+                temporal = lbl_tmp
+                matches = lbl_m
+
     return ConceptExpression(
         atom=atom,
         operator=None,

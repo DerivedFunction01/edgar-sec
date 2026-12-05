@@ -111,12 +111,23 @@ def solve_placements(
         qname = fact.concept_qname
         if qname in calc_parents:
             parent, weight = calc_parents[qname]
+            diags: tuple[str, ...] = ()
+            if (
+                weight < 0
+                and isinstance(fact.value, (int, float))
+                and fact.value < 0
+                and kb.taxonomy.token_lexicon is not None
+            ):
+                _, _, direction, _ = kb.decomposition(qname)
+                if direction < 0:
+                    diags = ("DQC_0015_DOUBLE_NEGATION_SUSPECTED", "SIGN_CONFLICT")
             predictions.append(
                 PlacementPrediction(
                     concept_qname=qname,
                     predicted_parent=parent,
                     predicted_weight=weight,
                     is_abstained=False,
+                    diagnostics=diags,
                 )
             )
             continue

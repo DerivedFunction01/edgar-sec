@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from edgar_sec.engine.xbrl.schema.models import XbrlFact
+from edgar_sec.engine.xbrl.solve.evaluation.verification import DoubleCountVerifier
 from edgar_sec.engine.xbrl.solve.core.query import (
     FinancialQuery,
     QueryMode,
@@ -41,6 +42,7 @@ class BatteryResult:
     passed: bool
     actual_status: str
     actual_value: float | None
+    prose_verified: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +64,7 @@ def evaluate_battery(
     engine: Any,
     endpoints: Mapping[str, tuple[Sequence[XbrlFact], Sequence[Any]]],
     entries: tuple[BatteryEntry, ...] = BATTERY_SET,
+    rendered_texts: Mapping[str, str] | None = None,
 ) -> BatteryReport:
     """Evaluate battery entries through the query engine, per accession.
 
@@ -102,9 +105,32 @@ def evaluate_battery(
             facts,
             arcs,
         )
+        prose_ok: bool | None = None
+        if (
+            rendered_texts
+            and entry.accession in rendered_texts
+            and entry.prose_citation is not None
+        ):
+            cit = entry.prose_citation
+            printed, _err = DoubleCountVerifier.extract_cited_row_value(
+                rendered_texts[entry.accession],
+                cit.target_label,
+                column_index=cit.column_index,
+                expected_snippet=cit.expected_snippet,
+                region_labels=cit.region_labels,
+                region_title=cit.region_title,
+            )
+            if printed is None:
+                prose_ok = False
+            else:
+                prose_ok = (
+                    abs(printed * cit.scale * cit.display_sign - entry.expected_value)
+                    <= 0.5 * cit.scale
+                )
         ok = (
             result.status == QueryStatus(entry.expected_status)
             and result.value == entry.expected_value
+            and (prose_ok is not False)
         )
         if ok:
             passed += 1
@@ -122,6 +148,7 @@ def evaluate_battery(
                 ok,
                 str(result.status),
                 result.value,
+                prose_ok,
             )
         )
     return BatteryReport(

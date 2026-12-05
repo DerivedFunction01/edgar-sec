@@ -78,15 +78,6 @@ the published store tip read-only.
 ## Command surface
 
 <!-- AUTOGEN:COMMANDS:START -->
-| Subcommand | Description | Arguments |
-| :--- | :--- | :--- |
-| `fixture` | fixture surface (fixture/review lane) | `[--fixture-id]`, `[--artifacts]`, `[--plans-root]`, `[--store-root]`, `[--json]` |
-| `inspect` | validate and inspect a planned run | `--plan-id`, `[--artifacts]`, `[--plans-root]`, `[--store-root]`, `[--json]` |
-| `plan` | plan a classification run against the registry | `--accession`, `[--snapshot-id]`, `[--stratum]`, `[--family]`, `[--normalize-version]`, `[--renderer-version]`, `[--form]`, `[--provenance-route]`, `[--output]`, `[--json]` |
-| `review` | review-run surface (fixture/review lane) | `[--plan-id]`, `[--artifacts]`, `[--plans-root]`, `[--store-root]`, `[--json]` |
-| `run` | run a planned classification (pipeline core) | `--plan-id`, `[--artifacts]`, `[--plans-root]`, `[--store-root]`, `[--json]` |
-| `status` | list plans and the published store state | `[--artifacts]`, `[--plans-root]`, `[--store-root]`, `[--json]` |
-| `translate` | registry exhibit links as generic planning triples | `[--family]`, `[--stratum]`, `[--json]` |
 <!-- AUTOGEN:COMMANDS:END -->
 
 ### Usage examples
@@ -98,19 +89,4 @@ the published store tip read-only.
 ## Artifact layout
 
 <!-- AUTOGEN:PATHS:START -->
-```text
-{artifacts_root}/
-├── table_classification/  # Root of the classification pipeline's own artifacts.
-│   ├── plans/  # Root of published classification plan bundles.
-│   │   └── {plan_id}/  # Directory holding one immutable plan bundle.
-│   │       ├── plan.json  # Manifest file inside one plan bundle.
-│   │       └── {relation}.parquet  # Parquet file for one relation inside one plan bundle.
-│   └── snapshots/  # Root of published classification snapshots (the store lane's).
-└── transient/
-    └── table_classification/
-        └── {plan_id}/  # Staging directory for one plan's run, never published.
-            ├── merged/  # Staging directory holding one run's merged output relations.
-            └── work/
-                └── {work_item_id}/  # Staging directory holding one work item's output relations.
-```
 <!-- AUTOGEN:PATHS:END -->

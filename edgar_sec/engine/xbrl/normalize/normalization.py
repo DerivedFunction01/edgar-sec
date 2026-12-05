@@ -56,6 +56,7 @@ class NormalizedFact:
     dimensions: tuple[DimensionSlice, ...] = ()
     atom: Atom | None = None
     residual_tokens: tuple[str, ...] = ()
+    consolidation_basis: str = "CONSOLIDATED_TOTAL"
 
     @property
     def is_undimensioned(self) -> bool:
@@ -181,6 +182,16 @@ def normalize_fact(
     resolved = taxonomy if taxonomy is not None else _default_taxonomy()
     unit_coord = normalize_unit_class(fact.unit, resolved)
     dim_slices = normalize_dimension_slices(fact.dimensions, resolved)
+    consolidation_basis = "CONSOLIDATED_TOTAL"
+    for s in dim_slices:
+        if "ConsolidationItemsAxis" in s.axis_qname:
+            m_low = s.member_qname.lower()
+            if "elimination" in m_low:
+                consolidation_basis = "INTERCOMPANY_ELIMINATION"
+            elif "variableinterest" in m_low or "vie" in m_low:
+                consolidation_basis = "VIE_ONLY"
+            elif "consolidated" not in m_low and s.member_role != "DEFAULT":
+                consolidation_basis = "OPERATING_GROUP_ONLY"
 
     val: float | None = None
     if isinstance(fact.value, (int, float)):
@@ -211,4 +222,5 @@ def normalize_fact(
         dimensions=dim_slices,
         atom=atom,
         residual_tokens=residuals,
+        consolidation_basis=consolidation_basis,
     )

@@ -546,6 +546,7 @@ class AggregateEvaluator:
             total = 0.0
             path: list[str] = []
             all_resolved = True
+            sign_conflicts: list[str] = []
             for arc in child_arcs:
                 value = fact_vals.get(
                     arc.child_qname,
@@ -561,8 +562,25 @@ class AggregateEvaluator:
                         continue
                     all_resolved = False
                     break
+                if arc.weight < 0 and value < 0 and lexicon is not None:
+                    _, _, direction, _ = self.kb.decomposition(arc.child_qname)
+                    if direction < 0:
+                        sign_conflicts.append(
+                            f"DQC_0015_DOUBLE_NEGATION_SUSPECTED:{arc.child_qname}"
+                        )
                 total += value * arc.weight
                 path.append(f"{arc.child_qname} * {arc.weight}")
+            if sign_conflicts:
+                return AggregateFact(
+                    measure_id=target_concept,
+                    entity=entity,
+                    period=period,
+                    unit=unit,
+                    value=None,
+                    basis="SIGN_CONFLICT",
+                    derivation_path=tuple(sign_conflicts),
+                    resolution_tier="SIGN_CONFLICT",
+                )
             if all_resolved and path:
                 outcome = self._verify_non_double_counting(
                     [arc.child_qname for arc in child_arcs], calculation_arcs

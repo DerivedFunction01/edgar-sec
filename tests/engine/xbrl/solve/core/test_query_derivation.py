@@ -9,7 +9,7 @@ from edgar_sec.engine.xbrl.solve.core.query import (
 )
 from edgar_sec.engine.xbrl.solve.core.scoping import FactScope
 from edgar_sec.engine.xbrl.solve.evaluation.verification import DoubleCountVerifier
-from tests.support.corpus import bundle_text, verification_trace
+from tests.support.corpus import bundle_text
 from tests.engine.xbrl.solve.conftest import load_seed_calculation_arcs, load_seed_facts
 from .query_fixtures import (
     _duration_usd_fact,
@@ -43,23 +43,20 @@ def test_graph_only_gross_profit_reconciles_with_withheld_fact() -> None:
     assert result.value == result.reported_fact.value
 
     text = bundle_text("aapl_2024_10k")
-    trace = verification_trace("aapl_2024_10k")
-    stmt = trace["statement_of_operations"]
-    snippets = {c["label"]: c["snippet"] for c in stmt["concepts"]}
     rows = (
-        ("Total net sales", 391_035_000_000.0),
-        ("Total cost of sales", 210_352_000_000.0),
-        ("Gross margin", 180_683_000_000.0),
+        ("Total net sales", 923, 391_035_000_000.0),
+        ("Total cost of sales", 929, 210_352_000_000.0),
+        ("Gross margin", 931, 180_683_000_000.0),
     )
-    for label, expected in rows:
+    for label, line_number, expected in rows:
         evidence = DoubleCountVerifier.verify_cited_row(
             text,
             label,
             expected,
+            line_number=line_number,
+            line_range=(919, 931),
             scale=1_000_000,
-            expected_snippet=snippets[label],
-            region_labels=tuple(snippets),
-            region_title=stmt["title"],
+            expected_snippet=text.splitlines()[line_number - 1].strip(),
         )
         assert evidence.is_valid, evidence.message
 
@@ -119,47 +116,45 @@ def test_derivative_netting_and_notional_reconcile_to_msft_filing_rows() -> None
     assert notional.value != gross_asset.value
 
     text = bundle_text("msft_2024_10k")
-    netting_labels = (
-        "Foreign exchange contracts purchased",
-        "Gross amounts of derivatives",
-        "Gross amounts of derivatives offset in the balance sheets",
-        "Cash collateral received",
-        "Net amounts of derivatives",
-    )
     evidence = (
-        ("Foreign exchange contracts purchased", notional.value, 0, 1),
-        ("Gross amounts of derivatives", gross_asset.value, 0, 1),
-        ("Net amounts of derivatives", assets.value, 0, 1),
-        ("Net amounts of derivatives", liabilities.value, 1, -1),
+        ("Foreign exchange contracts purchased", 2386, notional.value, 0, 1),
+        ("Gross amounts of derivatives", 2424, gross_asset.value, 0, 1),
+        ("Net amounts of derivatives", 2430, assets.value, 0, 1),
+        ("Net amounts of derivatives", 2430, liabilities.value, 1, -1),
     )
-    for label, value, column_index, display_sign in evidence:
+    for label, line_number, value, column_index, display_sign in evidence:
         row = DoubleCountVerifier.verify_cited_row(
             text,
             label,
             value,
+            line_number=line_number,
+            line_range=(2377, 2430),
             scale=1_000_000,
             column_index=column_index,
-            region_labels=netting_labels,
+            expected_snippet=text.splitlines()[line_number - 1].strip(),
             display_sign=display_sign,
         )
         assert row.is_valid, row.message
 
-    def cell(label: str, column_index: int) -> float:
+    def cell(line_number: int, column_index: int) -> float:
+        labels = {
+            2424: "Gross amounts of derivatives",
+            2425: "Gross amounts of derivatives offset in the balance sheets",
+            2426: "Cash collateral received",
+            2430: "Net amounts of derivatives",
+        }
         value, _ = DoubleCountVerifier.extract_cited_row_value(
             text,
-            label,
+            labels[line_number],
+            line_number=line_number,
+            line_range=(2377, 2430),
             column_index=column_index,
-            region_labels=netting_labels,
         )
         assert value is not None
         return value
 
-    gross = "Gross amounts of derivatives"
-    offset = "Gross amounts of derivatives offset in the balance sheets"
-    collateral = "Cash collateral received"
-    net = "Net amounts of derivatives"
-    assert cell(gross, 0) + cell(offset, 0) + cell(collateral, 0) == cell(net, 0)
-    assert cell(gross, 1) + cell(offset, 1) + cell(collateral, 1) == cell(net, 1)
+    assert cell(2424, 0) + cell(2425, 0) + cell(2426, 0) == cell(2430, 0)
+    assert cell(2424, 1) + cell(2425, 1) + cell(2426, 1) == cell(2430, 1)
 
 
 def test_netting_relations_resolve_composed_tags_without_source_qname_matches() -> None:
@@ -283,65 +278,56 @@ def test_common_fundamentals_resolve_instant_duration_units_and_citations() -> N
         end_date="2024-06-30",
         unit="USD/shares",
     )
-    balance_sheet = (
-        "CONSOLIDATED BALANCE SHEETS",
-        ("Total assets", "Long-term debt"),
-    )
-    operations = (
-        "CONSOLIDATED STATEMENTS OF OPERATIONS",
-        ("Basic", "Diluted"),
-    )
-    cash_flows = (
-        "CONSOLIDATED STATEMENTS OF CASH FLOWS",
-        ("Net cash from operations",),
-    )
-    equity = (
-        "CONSOLIDATED STATEMENTS OF STOCKHOLDERS' EQUITY",
-        ("Accumulated other comprehensive loss, end of period",),
-    )
     queries = (
-        ("us-gaap:Assets", instant, "Total assets", 1_000_000, 0, 1, balance_sheet),
-        ("CFO", duration, "Net cash from operations", 1_000_000, 0, 1, cash_flows),
+        ("us-gaap:Assets", instant, "Total assets", 1683, 1_000_000, 0, 1),
+        ("CFO", duration, "Net cash from operations", 1757, 1_000_000, 0, 1),
         (
             "us-gaap:LongTermDebtNoncurrent",
             instant,
             "Long-term debt",
+            1700,
             1_000_000,
             0,
             1,
-            balance_sheet,
         ),
         (
             "us-gaap:EarningsPerShareDiluted",
             per_share_duration,
             "Diluted",
+            1617,
             1,
             0,
             1,
-            operations,
         ),
         (
             "us-gaap:WeightedAverageNumberOfSharesOutstandingBasic",
             shares_duration,
             "Basic",
+            1619,
             1_000_000,
             0,
             1,
-            operations,
         ),
         (
             "us-gaap:AccumulatedOtherComprehensiveIncomeLossNetOfTax",
             instant,
             "Accumulated other comprehensive loss, end of period",
+            3384,
             1_000_000,
             0,
             1,
-            equity,
         ),
     )
     text = bundle_text("msft_2024_10k")
-    for term, scope, label, scale, column_index, display_sign, region in queries:
-        region_title, region_labels = region
+    line_ranges = {
+        1683: (1677, 1725),
+        1700: (1677, 1725),
+        1617: (1580, 1621),
+        1619: (1580, 1621),
+        1757: (1728, 1800),
+        3384: (3320, 3385),
+    }
+    for term, scope, label, line_number, scale, column_index, display_sign in queries:
         result = engine.execute(FinancialQuery(term, scope), facts)
         assert result.status == QueryStatus.REPORTED, (term, result)
         assert result.value is not None
@@ -349,10 +335,11 @@ def test_common_fundamentals_resolve_instant_duration_units_and_citations() -> N
             text,
             label,
             result.value,
+            line_number=line_number,
+            line_range=line_ranges[line_number],
             scale=scale,
             column_index=column_index,
-            region_labels=region_labels,
-            region_title=region_title,
+            expected_snippet=text.splitlines()[line_number - 1].strip(),
             display_sign=display_sign,
         )
         assert evidence.is_valid, (term, evidence.message)

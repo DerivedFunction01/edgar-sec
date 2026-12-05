@@ -93,6 +93,8 @@ class ConceptDeclaration:
     substitution_group: str | None = None
     item_type: str | None = None
     abstract: bool = False
+    label: str | None = None
+    documentation: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,7 +124,6 @@ class LinkbaseBundle:
     labels: tuple[ConceptLabel, ...] = ()
     declarations: tuple[ConceptDeclaration, ...] = ()
     definition_arcs: tuple[DefinitionArc, ...] = ()
-    skipped_declarations: int = 0
 
 
 @dataclass(frozen=True, slots=True)
