@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 __all__ = [
     "ClientSession",
     "CurrentFiling",
+    "LoadedConfig",
     "ReadContext",
     "WorkingSet",
 ]
@@ -31,6 +33,15 @@ class ReadContext:
 
     mode: str = "fast"
     snapshot: str = "main"
+
+
+@dataclass(frozen=True, slots=True)
+class LoadedConfig:
+    """A loaded config file retained for save-back: path, bytes, parsed form."""
+
+    path: Path
+    raw_bytes: bytes
+    parsed: Any
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +69,7 @@ class ClientSession:
         self.read_context = read_context or ReadContext()
         self.current_filing: CurrentFiling | None = None
         self.last_run_record: str = ""
+        self.loaded_config: LoadedConfig | None = None
 
     @property
     def facade(self) -> Any:

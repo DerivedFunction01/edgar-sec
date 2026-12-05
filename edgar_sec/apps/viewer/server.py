@@ -41,9 +41,7 @@ from edgar_sec.apps.viewer.tree import (
     tree_children,
 )
 
-__all__ = ["UI_DIST", "create_app"]
-
-UI_DIST = Path(__file__).parent / "ui" / "dist"
+__all__ = ["create_app"]
 
 
 def _ref(summary: ArtifactSummary, root: Path) -> DatasetRef:
@@ -125,8 +123,8 @@ def create_app(artifacts_root: Path | None = None) -> FastAPI:
     else:
         root = Path(artifacts_root).resolve()
 
-    # The OpenAPI document lives under /api so it can never collide with the
-    # static UI mount at "/", and so every endpoint the server owns is namespaced.
+    # The OpenAPI document lives under /api so every endpoint the server owns is
+    # namespaced; "/" itself returns the service identity below.
     app = FastAPI(
         title="EDGAR Dataset Viewer",
         docs_url="/api/docs",
@@ -238,25 +236,9 @@ def create_app(artifacts_root: Path | None = None) -> FastAPI:
         except DatasetError as exc:
             return JSONResponse(status_code=400, content={"detail": str(exc)})
 
-    if UI_DIST.is_dir():
-        from fastapi.staticfiles import StaticFiles
-
-        app.mount("/", StaticFiles(directory=UI_DIST, html=True), name="ui")
-    else:
-
-        @app.get("/")
-        def root_info() -> dict:
-            return {
-                "service": "edgar-dataset-viewer",
-                "ui": (
-                    "not built; this start was allowed unbuilt "
-                    "(--allow-unbuilt). The viewer CLI builds the UI at start "
-                    "by default; to build manually, run "
-                    "`npm install && npm run build` or "
-                    "`bun install && bun run build` in "
-                    "edgar_sec/apps/viewer/ui, or use `--api-only`"
-                ),
-            }
+    @app.get("/")
+    def root_info() -> dict:
+        return {"service": "edgar-dataset-viewer"}
 
     return app
 

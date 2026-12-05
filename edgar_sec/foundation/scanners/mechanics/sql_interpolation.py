@@ -67,6 +67,10 @@ _SQL_COMPILER_PATHS = frozenset(
         "edgar_sec/engine/selection/snapshot_build.py",
         "edgar_sec/pipelines/filing_catalog/planning/deterministic.py",
         "edgar_sec/pipelines/filing_catalog/planning/policy.py",
+        # Seed-plan SQL composes part-unnest fragments whose paths the
+        # materialization builder SQL-literal escapes; filter values pass
+        # sql_literal and the validated date/suffix compilers.
+        "edgar_sec/pipelines/filing_catalog/planning/seed.py",
         # Seed relations and cohort/sidecar paths are SQL-literal escaped before use.
         "edgar_sec/pipelines/filing_catalog/cohort_seed.py",
         # The source relation and predicate are compiled by the catalog planner;

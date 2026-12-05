@@ -49,7 +49,7 @@ metadata DAG or manufactures canonical submission rows.
 | :--- | :--- | :--- |
 | `backfill` | publish monthly-archive events for a month range | `--start`, `--end`, `[--artifacts]`, `[--branch]` |
 | `dag` | Snapshot DAG operations | `[--root]`, `[--json]` |
-| `run` | fetch the live feeds and publish new ledger events | `[--feeds]`, `[--artifacts]`, `[--branch]` |
+| `run` | fetch the live feeds and publish new ledger events | `[--artifacts]`, `[--branch]`, `[--feeds]` |
 | `status` | report the ledger tip and per-source counts | `[--artifacts]`, `[--branch]` |
 <!-- AUTOGEN:COMMANDS:END -->
 
@@ -71,10 +71,13 @@ python run.py feeds status
 <!-- AUTOGEN:PATHS:START -->
 ```text
 {artifacts_root}/
-└── feeds/
-    └── snapshots/
-        ├── catalog.sqlite
-        └── {snapshot_id}/
-            └── feed_events.parquet
+├── feeds/  # Root of the published feeds ledger dataset.
+│   └── snapshots/  # Root of published ledger snapshot directories, and of the pointer.
+│       ├── {snapshot_id}/  # Directory holding one immutable ledger snapshot.
+│       │   └── feed_events.parquet  # The feed-events part published inside one snapshot.
+│       └── catalog.sqlite  # SQLite DAG catalog database for published ledger snapshots.
+└── transient/
+    └── feeds/
+        └── {run_id}/  # Staging directory for one ledger run, never published.
 ```
 <!-- AUTOGEN:PATHS:END -->

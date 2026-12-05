@@ -50,6 +50,10 @@ from edgar_sec.pipelines.filing_catalog.paths import (
 from edgar_sec.pipelines.filing_catalog.planning.deterministic import (
     plan as build_catalog_plan,
 )
+from edgar_sec.pipelines.filing_catalog.planning.seed import (
+    SeedPlanSourceError,
+    plan_seed as build_seed_plan,
+)
 
 
 class ProfileResolutionError(ValueError):
@@ -81,6 +85,25 @@ class FilingCatalogMissingError(RuntimeError):
         )
 
 
+class CatalogSeedUnavailableError(FilingCatalogMissingError):
+    """Neither a filing catalog nor a metadata snapshot can serve a seed.
+    Names both prerequisites: an active filing catalog, or a published
+    metadata-sync snapshot whose submissions seed an accession plan."""
+
+    def __init__(self, message: str | None = None) -> None:
+        super().__init__(
+            message
+            or (
+                "no active filing catalog discovered in artifacts and no "
+                "metadata-sync snapshot is available to seed one: missing "
+                "prerequisites: active filing catalog; metadata-sync "
+                "snapshot (submissions source); build the catalog with "
+                f"`{self.build_route}` or publish a metadata snapshot with "
+                "`metadata merge`, then retry"
+            )
+        )
+
+
 class PipelineRunner:
     """Coordinates verified pipeline primitives into high-throughput execution."""
 
@@ -88,9 +111,10 @@ class PipelineRunner:
         self.config = config or PipelineConfig()
         root = self.config.artifacts_root
         self.catalog_paths = resolve_filing_catalog_paths(root)
-        self.planning_paths = resolve_document_planning_paths(root)
-        self.acquisition_paths = resolve_acquisition_paths(root)
+        self.planning_paths = resolve_document_planning_paths(artifacts_root=root)
+        self.acquisition_paths = resolve_acquisition_paths(artifacts_root=root)
         self.cohort_paths = resolve_cohort_paths(root)
+        self._plan_scope: str | None = None
 
     def _resolve_target_cohort(self, config: FilingQuery) -> str | None:
         input_path = Path(config.input_file) if config.input_file else None
@@ -282,7 +306,24 @@ class PipelineRunner:
     ) -> str:
         catalog_id = current_catalog_id(self.catalog_paths)
         if not catalog_id:
-            raise FilingCatalogMissingError()
+            if not config.accessions:
+                raise FilingCatalogMissingError()
+            try:
+                seed_meta = build_seed_plan(
+                    tuple(config.accessions),
+                    output_root=self.catalog_paths.artifacts_root,
+                    forms=tuple(config.forms) if config.forms else None,
+                    document_suffixes=(
+                        tuple(config.suffixes) if config.suffixes else None
+                    ),
+                    dates=config.resolved_date_string(),
+                    limit=config.limit,
+                )
+            except SeedPlanSourceError as exc:
+                raise CatalogSeedUnavailableError() from exc
+            self._plan_scope = "seed-bypass"
+            return str(seed_meta["plan_id"])
+        self._plan_scope = None
         plan_meta = build_catalog_plan(
             catalog=catalog_id,
             output_root=self.catalog_paths.artifacts_root,
@@ -377,6 +418,7 @@ class PipelineRunner:
             artifacts_root=self.acquisition_paths.artifacts_root,
             snapshot_id=snapshot_id,
             operation=effective_op,
+            plan_scope=self._plan_scope,
         )
 
         if cfg.cleanup in ("transient", "all"):
@@ -415,10 +457,16 @@ class PipelineRunner:
                 artifacts_root=self.acquisition_paths.artifacts_root,
                 snapshot_id=snapshot_id,
                 operation=effective_op,
+                plan_scope=self._plan_scope,
                 items=tuple(preloaded_items),
             )
 
         return result
 
 
-__all__ = ["FilingCatalogMissingError", "PipelineRunner", "ProfileResolutionError"]
+__all__ = [
+    "CatalogSeedUnavailableError",
+    "FilingCatalogMissingError",
+    "PipelineRunner",
+    "ProfileResolutionError",
+]

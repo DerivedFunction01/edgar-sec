@@ -4,7 +4,6 @@ discovery is not exercised against a convenient approximation.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable
 from pathlib import Path
 
@@ -21,6 +20,10 @@ from edgar_sec.infra.storage.dag.manifest import (
     DAGNodeManifest,
     PartDescriptor,
 )
+from edgar_sec.pipelines.datasets.paths import DatasetsPaths
+from edgar_sec.pipelines.document_acquisition.paths import AcquisitionPaths
+from edgar_sec.foundation.runtime.paths import ProjectPaths
+from edgar_sec.pipelines.feeds.paths import FEED_EVENTS_FILE, FeedsPaths
 from edgar_sec.pipelines.filing_catalog.paths import (
     SNAPSHOT_FILE,
     TARGETS_DIR,
@@ -203,15 +206,136 @@ def build_catalog_snapshot(root: Path, catalog_id: str = "cat-1") -> Path:
     return catalog.catalog_file
 
 
+def _record_snapshot(
+    snapshots_root: Path,
+    snapshot_id: str,
+    relations: dict[str, tuple[PartDescriptor, ...]],
+    metadata: dict | None = None,
+) -> Path:
+    """Record one checkpoint manifest in a DAG catalog and return its file."""
+    catalog = DAGCatalog(snapshots_root)
+    catalog.record_node(
+        DAGNodeManifest(
+            snapshot_id=snapshot_id,
+            kind="checkpoint",
+            parents=(),
+            checkpoint_anchor_id=snapshot_id,
+            lineage_depth=0,
+            created_at="2026-01-01T00:00:00+00:00",
+            relations=relations,
+            logical_fingerprint=f"fingerprint-{snapshot_id}",
+            schema_versions={},
+            metadata=metadata or {},
+        )
+    )
+    return catalog.catalog_file
+
+
+def _flat_snapshot(
+    snapshots_root: Path,
+    snapshot_id: str,
+    tables: dict[str, pa.Table],
+    metadata: dict | None = None,
+) -> Path:
+    """Publish flat ``{snapshot_id}/{relation}.parquet`` parts and record them."""
+    relations: dict[str, tuple[PartDescriptor, ...]] = {}
+    for relation, table in tables.items():
+        part_path = snapshots_root / snapshot_id / f"{relation}.parquet"
+        _write(part_path, table)
+        relations[relation] = (
+            PartDescriptor(
+                path=f"{snapshot_id}/{relation}.parquet",
+                sha256=_sha256(part_path),
+                row_count=table.num_rows,
+                byte_size=part_path.stat().st_size,
+            ),
+        )
+    return _record_snapshot(snapshots_root, snapshot_id, relations, metadata)
+
+
+def _name_table() -> pa.Table:
+    return pa.table(
+        {
+            "cik": pa.array([1000, 2000], pa.int64()),
+            "name": pa.array(["CO A", "CO B"], pa.string()),
+        },
+        schema=_PROFILE_SCHEMA,
+    )
+
+
+def build_facts_snapshot(root: Path, snapshot_id: str = "facts-1") -> Path:
+    """Publish a company-facts snapshot in the flat DAG shape."""
+    paths = MetadataPaths(artifacts_root=root)
+    return _flat_snapshot(
+        paths.facts_snapshots_root,
+        snapshot_id,
+        {
+            "company_facts": _name_table(),
+            "fact_members": _name_table(),
+            "fact_archives": _name_table(),
+        },
+    )
+
+
+def build_series_class_snapshot(root: Path, snapshot_id: str = "series-1") -> Path:
+    """Publish a series/class snapshot in the flat DAG shape."""
+    paths = MetadataPaths(artifacts_root=root)
+    return _flat_snapshot(
+        paths.series_class_snapshots_root,
+        snapshot_id,
+        {
+            "series_class_tickered": _name_table(),
+            "series_class_sources": _name_table(),
+        },
+    )
+
+
+def build_feeds_snapshot(root: Path, snapshot_id: str = "feed-1") -> Path:
+    """Publish a feed ledger snapshot with its single events part."""
+    paths = FeedsPaths(artifacts_root=root)
+    part_path = paths.snapshot_events_file(snapshot_id)
+    _write(part_path, _name_table())
+    return _record_snapshot(
+        paths.snapshots_root,
+        snapshot_id,
+        {
+            "feed_events": (
+                PartDescriptor(
+                    path=f"{snapshot_id}/{FEED_EVENTS_FILE}",
+                    sha256=_sha256(part_path),
+                    row_count=2,
+                    byte_size=part_path.stat().st_size,
+                ),
+            )
+        },
+    )
+
+
+def build_datasets_snapshot(root: Path, snapshot_id: str = "ds-1") -> Path:
+    """Publish a dataset index snapshot in the flat DAG shape."""
+    paths = DatasetsPaths(artifacts_root=root)
+    return _flat_snapshot(
+        paths.snapshots_root,
+        snapshot_id,
+        {
+            "dataset_vintages": _name_table(),
+            "dataset_vintage_tables": _name_table(),
+            "bdc_population": _name_table(),
+        },
+    )
+
+
 def build_document_snapshot(root: Path, snapshot_id: str = "doc-1") -> Path:
-    """Publish a document snapshot with index and payload parts."""
-    snapshots_root = root / "document_storage" / "snapshots"
-    snapshot_dir = snapshots_root / snapshot_id
-    index_path = snapshot_dir / "index" / "index-0000.parquet"
-    payload_path = snapshot_dir / "payload" / "payload-0000.parquet"
-    _write(
-        index_path,
-        pa.table(
+    """Publish a document snapshot in the real DAG catalog shape, with part
+    descriptors written relative to the snapshot directory, as the writer does."""
+    paths = AcquisitionPaths(
+        project=ProjectPaths(
+            repo_root=root, artifacts_root=root, uploads_root=root / "uploads"
+        )
+    )
+    snapshot_dir = paths.snapshot_root(snapshot_id)
+    tables = {
+        "accession_ciks": pa.table(
             {
                 "doc_id": pa.array(["d1", "d2"], pa.string()),
                 "source_cik": pa.array([1000, 2000], pa.int64()),
@@ -219,10 +343,23 @@ def build_document_snapshot(root: Path, snapshot_id: str = "doc-1") -> Path:
             },
             schema=_INDEX_SCHEMA,
         ),
-    )
-    _write(
-        payload_path,
-        pa.table(
+        "logical_documents": pa.table(
+            {
+                "doc_id": pa.array(["d1", "d2"], pa.string()),
+                "source_cik": pa.array([1000, 2000], pa.int64()),
+                "form": pa.array(["10-K", "10-Q"], pa.string()),
+            },
+            schema=_INDEX_SCHEMA,
+        ),
+        "payload_index": pa.table(
+            {
+                "doc_id": pa.array(["d1", "d2"], pa.string()),
+                "source_cik": pa.array([1000, 2000], pa.int64()),
+                "form": pa.array(["10-K", "10-Q"], pa.string()),
+            },
+            schema=_INDEX_SCHEMA,
+        ),
+        "binary_payloads": pa.table(
             {
                 "doc_id": pa.array(["d1", "d2"], pa.string()),
                 "raw_payload": pa.array(
@@ -231,31 +368,34 @@ def build_document_snapshot(root: Path, snapshot_id: str = "doc-1") -> Path:
             },
             schema=_PAYLOAD_SCHEMA,
         ),
-    )
-    manifest = {
-        "snapshot_id": snapshot_id,
-        "run_id": "run-doc",
-        "schema_version": "1",
-        "resolved_parts": [
+        "text_payloads": pa.table(
             {
-                "path": str(index_path.relative_to(snapshot_dir)),
-                "kind": "index",
-                "doc_ids": ["d1", "d2"],
-                "row_count": 2,
-                "byte_size": index_path.stat().st_size,
+                "doc_id": pa.array(["d1", "d2"], pa.string()),
+                "raw_payload": pa.array(
+                    [b"<html>a</html>", b"<html>b</html>"], pa.binary()
+                ),
             },
-            {
-                "path": str(payload_path.relative_to(snapshot_dir)),
-                "kind": "payload",
-                "doc_ids": ["d1", "d2"],
-                "row_count": 2,
-                "byte_size": payload_path.stat().st_size,
-            },
-        ],
+            schema=_PAYLOAD_SCHEMA,
+        ),
     }
-    manifest_path = snapshot_dir / "manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    return manifest_path
+    relations: dict[str, tuple[PartDescriptor, ...]] = {}
+    for relation, table in tables.items():
+        part_path = snapshot_dir / relation / "part-00000.parquet"
+        _write(part_path, table)
+        relations[relation] = (
+            PartDescriptor(
+                path=f"{relation}/part-00000.parquet",
+                sha256=_sha256(part_path),
+                row_count=table.num_rows,
+                byte_size=part_path.stat().st_size,
+            ),
+        )
+    return _record_snapshot(
+        paths.snapshots_root,
+        snapshot_id,
+        relations,
+        metadata={"run_id": "run-doc"},
+    )
 
 
 def build_transient_run(
@@ -283,7 +423,7 @@ def build_sqlite_database(root: Path, name: str = "store.db") -> Path:
     """Write a small SQLite database with one user table."""
     import sqlite3
 
-    path = root / "document_storage" / "fixtures" / name
+    path = root / "stores" / "fixtures" / name
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path))
     try:
@@ -349,8 +489,12 @@ def full_tree(
 
     def build(root: Path) -> Path:
         build_metadata_snapshot(root)
+        build_facts_snapshot(root)
+        build_series_class_snapshot(root)
         build_catalog_snapshot(root)
         build_document_snapshot(root)
+        build_feeds_snapshot(root)
+        build_datasets_snapshot(root)
         build_transient_run(root)
         build_sqlite_database(root)
         return root

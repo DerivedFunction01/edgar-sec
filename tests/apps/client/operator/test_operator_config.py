@@ -498,6 +498,135 @@ def test_config_seeded_set_fetch_redrives_seed_fast(tmp_path: Path) -> None:
     assert record["selection"]["seed"]["tickers"] == ["AAPL"]
 
 
+def _rich_config(tmp_path: Path) -> Path:
+    payload = {
+        "format_version": "1.0",
+        "session": {"mode": "pipeline", "workers": 3},
+        "sets": {
+            "annual": {"seed": {"forms": ["10-K"], "tickers": ["AAPL"]}},
+            "quarterly": {"seed": {"forms": ["10-Q"]}},
+            "both": {"union": ["annual", "quarterly"]},
+        },
+        "operations": [{"op": "vars"}, {"op": "session_summary"}],
+    }
+    return _write(tmp_path, payload, name="rich.json")
+
+
+def test_load_config_retains_parsed_config_and_bytes(tmp_path: Path) -> None:
+    session = _session(tmp_path)
+    path = _rich_config(tmp_path)
+    assert session.loaded_config is None
+    result = operator_execution.execute_by_id(
+        "load_config", session, {"path": str(path)}
+    )
+    assert result.error_code is None
+    loaded = session.loaded_config
+    assert loaded is not None
+    assert loaded.path == path
+    assert loaded.raw_bytes == path.read_bytes()
+    assert loaded.parsed == operator_config.load_config_file(path)
+    assert loaded.parsed.sets[2].spec_id == "union"
+
+
+def test_failed_load_retains_nothing_new(tmp_path: Path) -> None:
+    session = _session(tmp_path)
+    ghost = operator_execution.execute_by_id(
+        "load_config", session, {"path": str(tmp_path / "ghost.json")}
+    )
+    assert ghost.error_code == "not_found"
+    assert session.loaded_config is None
+    path = _rich_config(tmp_path)
+    assert (
+        operator_execution.execute_by_id(
+            "load_config", session, {"path": str(path)}
+        ).error_code
+        is None
+    )
+    retained = session.loaded_config
+    bad = _write(tmp_path, "{not json", name="bad.json")
+    failed = operator_execution.execute_by_id(
+        "load_config", session, {"path": str(bad)}
+    )
+    assert failed.error_code == "invalid_options"
+    assert session.loaded_config is retained
+
+
+def test_save_config_without_load_refuses(tmp_path: Path) -> None:
+    session = _session(tmp_path)
+    result = operator_execution.execute_by_id("save_config", session, {})
+    assert result.error_code == "refused"
+    assert "load_config first" in result.data["message"]
+    assert not list(tmp_path.glob("*.json"))
+
+
+def test_save_config_round_trips_the_retained_config(tmp_path: Path) -> None:
+    session = _session(tmp_path)
+    path = _rich_config(tmp_path)
+    assert (
+        operator_execution.execute_by_id(
+            "load_config", session, {"path": str(path)}
+        ).error_code
+        is None
+    )
+    retained = session.loaded_config.parsed
+    result = operator_execution.execute_by_id("save_config", session, {})
+    assert result.error_code is None
+    assert result.data["path"] == str(path)
+    assert result.data["sets"] == 3
+    assert result.data["operations"] == 2
+    assert result.data["forced"] is False
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["format_version"] == "1.0"
+    assert saved["sets"]["annual"] == {
+        "seed_query": {"tickers": ["AAPL"], "forms": ["10-K"]}
+    }
+    assert saved["sets"]["both"] == {"union": {"left": "annual", "right": "quarterly"}}
+    reparsed = operator_config.parse_config(saved, source=str(path))
+    assert reparsed == retained
+
+
+def test_save_config_to_explicit_path(tmp_path: Path) -> None:
+    session = _session(tmp_path)
+    path = _rich_config(tmp_path)
+    assert (
+        operator_execution.execute_by_id(
+            "load_config", session, {"path": str(path)}
+        ).error_code
+        is None
+    )
+    target = tmp_path / "copy.json"
+    result = operator_execution.execute_by_id(
+        "save_config", session, {"path": str(target)}
+    )
+    assert result.error_code is None
+    assert result.data["path"] == str(target)
+    saved = json.loads(target.read_text(encoding="utf-8"))
+    reparsed = operator_config.parse_config(saved, source=str(path))
+    assert reparsed == session.loaded_config.parsed
+
+
+def test_save_config_stale_write_refusal_and_force(tmp_path: Path) -> None:
+    session = _session(tmp_path)
+    path = _rich_config(tmp_path)
+    assert (
+        operator_execution.execute_by_id(
+            "load_config", session, {"path": str(path)}
+        ).error_code
+        is None
+    )
+    path.write_text('{"format_version": "1.0", "operations": []}', encoding="utf-8")
+    refused = operator_execution.execute_by_id("save_config", session, {})
+    assert refused.error_code == "refused"
+    assert "changed since load" in refused.data["message"]
+    assert json.loads(path.read_text(encoding="utf-8"))["operations"] == []
+    forced = operator_execution.execute_by_id("save_config", session, {"force": True})
+    assert forced.error_code is None
+    assert forced.data["forced"] is True
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    reparsed = operator_config.parse_config(saved, source=str(path))
+    assert reparsed == session.loaded_config.parsed
+
+
 def test_config_intersected_set_fetch_declares_pipeline(tmp_path: Path) -> None:
     payload = {
         "format_version": "1.0",
