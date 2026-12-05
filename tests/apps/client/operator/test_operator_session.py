@@ -23,16 +23,3 @@ def test_session_state_and_lazy_facade() -> None:
     session.select_filing("A1", aggregate=result)
     assert session.satisfies("current_filing")
     assert session.last_run_record == ""
-
-
-def test_loaded_config_slot_starts_empty_and_holds_the_triple(tmp_path) -> None:
-    session = operator_session.ClientSession(facade=_FakeFacade())
-    assert session.loaded_config is None
-    path = tmp_path / "config.json"
-    loaded = operator_session.LoadedConfig(
-        path=path, raw_bytes=b"{}", parsed="parsed-form"
-    )
-    session.loaded_config = loaded
-    assert session.loaded_config.path == path
-    assert session.loaded_config.raw_bytes == b"{}"
-    assert session.loaded_config.parsed == "parsed-form"

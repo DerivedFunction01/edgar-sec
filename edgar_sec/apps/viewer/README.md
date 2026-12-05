@@ -1,6 +1,6 @@
-# `edgar_sec.apps.viewer` — the dataset viewer API
+# `edgar_sec.apps.viewer` — the dataset viewer
 
-Layer 5. A read-only HTTP API for browsing and querying the artifacts a pipeline
+Layer 5. A read-only browser and SQL console over the artifacts a pipeline
 published. It fetches nothing, transforms nothing, and writes nothing.
 
 ## Purpose
@@ -62,7 +62,7 @@ directory of images: that is the filter working.
   computed only by `dataset_column_stats`.
 - **A published dataset is content-addressed.** Its `revision` is a digest of its
   immutable manifest, or a stat-based composite over its parts while a run is still
-  in flight. API consumers use the revision as their invalidation source.
+  in flight. Both are what the browser's IndexedDB cache is keyed on.
 - **A damaged dataset does not hide healthy ones.** A loader that raises is logged
   and skipped; a snapshot whose declared parts are missing or whose digest does not
   match is left out rather than shown with wrong contents.
@@ -73,13 +73,13 @@ A human's own text becoming SQL is the one place in this package with an attack
 surface. [`console.py`](console.py) states the restrictions that stack to bound it.
 One of them has a caller-visible consequence: a native DuckDB source has to be
 `ATTACH`ed to be read at all, and an attached catalog makes every table in that
-file addressable by name, so `run_dataset_sql` refuses a `duckdb` source outright.
-The tables still browse through the dataset endpoints.
+file addressable by name, so `run_dataset_sql` refuses a `duckdb` source outright
+and `App.tsx` renders a disabled panel instead. The tables still browse.
 
 ## Command surface
 
 <!-- AUTOGEN:COMMANDS:START -->
-`python -m edgar_sec.apps.viewer.cli` — Serve the read-only dataset viewer API.
+`python -m edgar_sec.apps.viewer.cli` — Serve the read-only dataset viewer (API + built UI).
 <!-- AUTOGEN:COMMANDS:END -->
 
 ### Usage examples
@@ -93,28 +93,33 @@ python -m edgar_sec.apps.viewer.cli --artifacts /path/to/artifacts
 
 # Bind to a different port
 python -m edgar_sec.apps.viewer.cli --port 8080
-```
 
-The service is API-only. The former `--api-only` and `--allow-unbuilt` flags are
-removed: there is no UI to mount, build at start, or omit.
+# API-only mode (no static UI mount)
+python -m edgar_sec.apps.viewer.cli --api-only
+```
 
 ### Endpoints
 
 The HTTP surface is a small set of read-only JSON endpoints for health, tree
 browsing, file text, and dataset schema, stats, rows, and blob access, plus the
 SQL console submission; the route registration in `server.py` is authoritative
-for the exact paths. `GET /` returns the service identity JSON, and the OpenAPI
-document is served under `/api`.
+for the exact paths. The OpenAPI document is served under `/api` so it can
+never collide with the static mount at `/`.
 
-`ArtifactSummary`'s and `TreeEntry`'s field names are part of this contract: API
-consumers read those keys directly, so renaming one is a breaking change.
+`ArtifactSummary`'s and `TreeEntry`'s field names are part of this contract: the
+compiled bundle reads those keys directly, so renaming one is a breaking change.
 
-## UI status
+## The browser bundle
 
-No UI is currently served. `ui/` retains only a primitive `package.json`,
-`biome.json`, `bun.lock`, and `.gitignore`: the pinned Biome toolchain remains
-available for the surviving configuration files and any future UI rebuild, but
-there is no UI source or build machinery and a `dist/` directory is not served.
+`ui/` is a bun + vite + React client. To change it:
+
+```bash
+cd edgar_sec/apps/viewer/ui
+bun install && bun run build   # regenerates dist/
+bun test
+```
+
+`dist/` is not tracked.
 
 ## Deliberate gaps
 
@@ -129,7 +134,7 @@ there is no UI source or build machinery and a `dist/` directory is not served.
 - **Opening a database shows one node, not one per table.** Tables are children,
   discovered on expand.
 - **Text reads are byte-ranged and bounded** (`MAX_TEXT_BYTES`) rather than
-  whole-file. Long files page in as the API consumer requests further chunks.
+  whole-file. Long files page in; the browser appends chunks on demand.
 - **The explorer hides unsupported binaries.** A file it cannot read as text or as
   a relation does not appear and there is no override. The tree is a view of what
   this app can show, not a faithful copy of the filesystem.
@@ -137,9 +142,10 @@ there is no UI source or build machinery and a `dist/` directory is not served.
   filings; `/blob` decompresses and returns the full text plus a short
   `preview`. There is no cap on the returned
   `text` itself, so the response size is bounded by the filing, not by the app.
-  There is no HTML-sanitizing renderer, so filing HTML arrives as text.
+  There is no HTML-sanitizing renderer, and `ui/src/` injects no raw markup, so
+  filing HTML arrives as text rather than injected.
 - **Discovery re-runs per request.** Deliberately uncached: the revision token is
-  the API consumer's invalidation source, and a server-side cached listing would
+  the browser's only invalidation source, and a server-side cached listing would
   defeat it. The tree is lazy, so this is one `scandir` per expanded directory.
 - **No server-side result cache.** A repeated page re-queries. Cheap at operator
   browsing rates; wrong if this ever served many users, which it is not designed
@@ -149,5 +155,5 @@ there is no UI source or build machinery and a `dist/` directory is not served.
 - **No diffing between two snapshots.** `source_snapshot_ids` in a document
   manifest is the raw material; comparing runs is a real need and is not
   implemented.
-- **One app, so no shared app framework.** The HTTP shell is the duplication
-  candidate, to be extracted when a second app exists.
+- **One app, so no shared app framework.** The HTTP shell and the UI shell are the
+  duplication candidates, to be extracted when a second app exists.

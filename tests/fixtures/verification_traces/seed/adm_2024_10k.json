@@ -11,12 +11,17 @@
     "unit": "USD in millions",
     "scale": 1000000,
     "period_column_index": 0,
+    "line_range": [
+      1305,
+      1339
+    ],
     "concepts": [
       {
         "concept_qname": "us-gaap:Revenues",
         "label": "Revenues",
         "reported_value": 85530000000.0,
         "table_value": 85530,
+        "line_number": 1321,
         "snippet": "Revenues                                                             $ 85,530      $ 93,935     $ 101,556"
       },
       {
@@ -24,6 +29,7 @@
         "label": "Cost of products sold",
         "reported_value": 79752000000.0,
         "table_value": 79752,
+        "line_number": 1322,
         "snippet": "Cost of products sold                                                  79,752        86,422        93,986"
       },
       {
@@ -31,6 +37,7 @@
         "label": "Gross Profit",
         "reported_value": 5778000000.0,
         "table_value": 5778,
+        "line_number": 1324,
         "snippet": "Gross Profit                                                            5,778         7,513         7,570"
       },
       {
@@ -38,6 +45,7 @@
         "label": "Income tax expense",
         "reported_value": 476000000.0,
         "table_value": 476,
+        "line_number": 1333,
         "snippet": "Income tax expense                                                        476           828           868"
       },
       {
@@ -45,6 +53,7 @@
         "label": "Net Earnings Attributable to Controlling Interests",
         "reported_value": 1800000000.0,
         "table_value": 1800,
+        "line_number": 1338,
         "snippet": "Net Earnings Attributable to Controlling Interests                    $ 1,800       $ 3,483       $ 4,340"
       }
     ],

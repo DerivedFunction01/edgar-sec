@@ -47,6 +47,7 @@ __all__ = [
     "SeedCompanyOptions",
     "SeedDatasetOptions",
     "SeedQueryOptions",
+    "SeedSnapshotOptions",
     "VarsOptions",
     "build_specs",
     "catalog_rows",
@@ -78,6 +79,17 @@ class SeedQueryOptions:
     accessions: tuple[str, ...] = _f((), "Selects by accession; see tickers.")
     forms: tuple[str, ...] = _f((), "Selects by form; forms alone constrain a seed.")
     dates: str | None = _f(None, "Facade date vocabulary (e.g. 2024); dates constrain.")
+    limit: int | None = _f(None, "Caps filings; a limit alone is not a constraint.")
+
+
+@dataclass(frozen=True, slots=True)
+class SeedSnapshotOptions:
+    """Options for seeding a set from a snapshot query."""
+
+    into: str = _f("main", _INTO)
+    forms: tuple[str, ...] = _f((), _SNAP_HELP)
+    ciks: tuple[str, ...] = _f((), "Selects by CIK; see forms for the refusal rule.")
+    dates: str | None = _f(None, "Facade date vocabulary; dates alone constrain.")
     limit: int | None = _f(None, "Caps filings; a limit alone is not a constraint.")
 
 
@@ -312,6 +324,23 @@ def _execute_seed_query(options: SeedQueryOptions, session: Any):
         limit=options.limit,
     )
     return _seeded(session, options.into, result, "query", extra, seed=provenance)
+
+
+def _execute_seed_snapshot(options: SeedSnapshotOptions, session: Any):
+    title = "Seed from snapshot query"
+    if not (options.forms or options.ciks or options.dates):
+        return _error("key_value", "refused", title, _MSG_SNAP)
+    if _bad_limit(options.limit):
+        return _error("key_value", "invalid_options", title, "limit below 1")
+    snapshot = session.read_context.snapshot
+    result = session.facade.from_snapshot(
+        snapshot,
+        forms=tuple(options.forms),
+        ciks=tuple(options.ciks),
+        dates=options.dates,
+        limit=options.limit,
+    )
+    return _seeded(session, options.into, result, "snapshot", {"snapshot": snapshot})
 
 
 def _execute_seed_company(options: SeedCompanyOptions, session: Any):
@@ -643,6 +672,7 @@ _READS = frozenset({"vars", "peek", "diff"})
 _GRID_KIND = frozenset({"vars", "peek"})
 _LABELS = {
     "seed_query": "Seed from fetch query",
+    "seed_snapshot": "Seed from snapshot query",
     "seed_company": "Seed from company filings",
     "seed_dataset": "Seed from dataset file",
     "union": "Set union",
@@ -660,6 +690,7 @@ _LABELS = {
 }
 _SPEC_ROWS = (
     ("seed_query", SeedQueryOptions, _execute_seed_query),
+    ("seed_snapshot", SeedSnapshotOptions, _execute_seed_snapshot),
     ("seed_company", SeedCompanyOptions, _execute_seed_company),
     ("seed_dataset", SeedDatasetOptions, _execute_seed_dataset),
     ("union", CombineOptions, _execute_union),
@@ -677,23 +708,14 @@ _SPEC_ROWS = (
 )
 
 
-def _spec(
-    row: tuple,
-    *,
-    labels: dict | None = None,
-    reads: frozenset | None = None,
-    grid_kind: frozenset | None = None,
-):
+def _spec(row: tuple):
     from edgar_sec.apps.client.operator.operator_execution import OperationSpec
 
-    labels = _LABELS if labels is None else labels
-    reads = _READS if reads is None else reads
-    grid_kind = _GRID_KIND if grid_kind is None else grid_kind
     op_id, options_type, executor = row
-    values = {"id": op_id, "label": labels[op_id], "options_type": options_type}
-    values["effect"] = "reads_state" if op_id in reads else "mutates_selection"
+    values = {"id": op_id, "label": _LABELS[op_id], "options_type": options_type}
+    values["effect"] = "reads_state" if op_id in _READS else "mutates_selection"
     values["requires"] = "none"
-    values["result_kind"] = "grid" if op_id in grid_kind else "key_value"
+    values["result_kind"] = "grid" if op_id in _GRID_KIND else "key_value"
     values["hints"] = ("vars", "peek")
     values["executor"] = executor
     return OperationSpec(**values)

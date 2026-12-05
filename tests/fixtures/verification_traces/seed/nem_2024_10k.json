@@ -11,12 +11,17 @@
     "unit": "USD in millions",
     "scale": 1000000,
     "period_column_index": 0,
+    "line_range": [
+      5555,
+      5622
+    ],
     "concepts": [
       {
         "concept_qname": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
         "label": "Sales (Note 5)",
         "reported_value": 18682000000.0,
         "table_value": 18682,
+        "line_number": 5561,
         "snippet": "Sales (Note 5)                                                                      $ 18,682    $ 11,812    $ 11,915"
       },
       {
@@ -24,6 +29,7 @@
         "label": "Costs applicable to sales (1)",
         "reported_value": 8963000000.0,
         "table_value": 8963,
+        "line_number": 5564,
         "snippet": "Costs applicable to sales (1)                                                          8,963       6,699       6,468"
       },
       {
@@ -31,6 +37,7 @@
         "label": "Income (loss) before income and mining tax and other items",
         "reported_value": 4577000000.0,
         "table_value": 4577,
+        "line_number": 5582,
         "snippet": "Income (loss) before income and mining tax and other items                             4,577     (2,031)        (51)"
       },
       {
@@ -38,6 +45,7 @@
         "label": "Net income (loss)",
         "reported_value": 3381000000.0,
         "table_value": 3381,
+        "line_number": 5589,
         "snippet": "Net income (loss)                                                                      3,381     (2,467)       (369)"
       },
       {
@@ -45,6 +53,7 @@
         "label": "Net income (loss) attributable to Newmont stockholders",
         "reported_value": 3348000000.0,
         "table_value": 3348,
+        "line_number": 5592,
         "snippet": "Net income (loss) attributable to Newmont stockholders                               $ 3,348   $ (2,494)     $ (429)"
       }
     ],

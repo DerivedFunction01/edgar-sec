@@ -313,9 +313,6 @@ def _run_fetch(
         "plan_id": str(getattr(result, "plan_id", "") or ""),
         "accession_count": len(returned),
     }
-    plan_scope = getattr(result, "plan_scope", None)
-    if plan_scope:
-        base_record["plan_scope"] = str(plan_scope)
     path = records.finish_record(
         session,
         base_record,
@@ -342,15 +339,12 @@ def _run_fetch(
         "record_id": record_id,
         "record_path": str(path),
     }
-    if plan_scope:
-        data["plan_scope"] = str(plan_scope)
-    mode_label = f"{context.mode} ({plan_scope})" if plan_scope else context.mode
     rows = (
         ("set", target),
         ("count", str(len(working))),
         ("engine", engine),
         ("drive", drive_kind),
-        ("mode", mode_label),
+        ("mode", context.mode),
         ("snapshot", context.snapshot or "none"),
         ("run", result_info["run_id"] or "none"),
         ("successes", str(accounting["success_count"])),

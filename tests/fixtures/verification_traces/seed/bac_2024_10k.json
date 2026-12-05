@@ -11,12 +11,17 @@
     "unit": "USD in millions",
     "scale": 1000000,
     "period_column_index": 0,
+    "line_range": [
+      4477,
+      4513
+    ],
     "concepts": [
       {
         "concept_qname": "us-gaap:Revenues",
         "label": "Total revenue, net of interest expense",
         "reported_value": 101887000000.0,
         "table_value": 101887,
+        "line_number": 4494,
         "snippet": "Total revenue, net of interest expense                   101,887      98,581      94,950"
       },
       {
@@ -24,6 +29,7 @@
         "label": "Total noninterest expense",
         "reported_value": 66812000000.0,
         "table_value": 66812,
+        "line_number": 4507,
         "snippet": "Total noninterest expense                                 66,812      65,845      61,438"
       },
       {
@@ -31,6 +37,7 @@
         "label": "Income before income taxes",
         "reported_value": 29254000000.0,
         "table_value": 29254,
+        "line_number": 4509,
         "snippet": "Income before income taxes                                29,254      28,342      30,969"
       },
       {
@@ -38,6 +45,7 @@
         "label": "Income tax expense",
         "reported_value": 2122000000.0,
         "table_value": 2122,
+        "line_number": 4510,
         "snippet": "Income tax expense                                         2,122       1,827       3,441"
       },
       {
@@ -45,6 +53,7 @@
         "label": "Net income",
         "reported_value": 27132000000.0,
         "table_value": 27132,
+        "line_number": 4512,
         "snippet": "Net income                                              $ 27,132    $ 26,515    $ 27,528"
       }
     ],

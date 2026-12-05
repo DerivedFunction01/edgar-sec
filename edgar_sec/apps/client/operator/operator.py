@@ -154,10 +154,6 @@ def _register_sibling_rows() -> None:
         operator_state,
         operator_tools,
     )
-    from edgar_sec.apps.client.operator.rows import (
-        operator_search,
-        operator_seed_snapshot,
-    )
 
     from edgar_sec.apps.client.operator.drill import (
         operator_drill,
@@ -166,8 +162,6 @@ def _register_sibling_rows() -> None:
 
     operator_selection.register(REGISTRY)
     GATHERERS.update(operator_selection.GATHERERS)
-    operator_seed_snapshot.register(REGISTRY)
-    GATHERERS.update(operator_seed_snapshot.GATHERERS)
     operator_fetch.register(REGISTRY)
     GATHERERS.update(operator_fetch.GATHERERS)
     operator_run_records.register(REGISTRY)
@@ -178,8 +172,6 @@ def _register_sibling_rows() -> None:
     GATHERERS.update(operator_drill_exhibits.GATHERERS)
     operator_tools.register(REGISTRY)
     GATHERERS.update(operator_tools.GATHERERS)
-    operator_search.register(REGISTRY)
-    GATHERERS.update(operator_search.GATHERERS)
     operator_company.register(REGISTRY)
     GATHERERS.update(operator_company.GATHERERS)
     operator_fund.register(REGISTRY)

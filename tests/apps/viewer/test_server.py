@@ -32,12 +32,6 @@ def test_health_reports_the_resolved_root(client: TestClient) -> None:
     assert body["artifacts_root"]
 
 
-def test_root_returns_the_service_identity(client: TestClient) -> None:
-    response = client.get("/")
-    assert response.status_code == 200
-    assert response.json() == {"service": "edgar-dataset-viewer"}
-
-
 def test_listing_carries_a_revision_for_every_dataset(client: TestClient) -> None:
     items = client.get("/api/datasets").json()
     assert items

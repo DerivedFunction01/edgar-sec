@@ -13,7 +13,7 @@ The rule enforced by the `layer-boundary` scanner is downward-only: nothing belo
 
 - **client**: Convenience client and relational dataframes — the `Edgar` facade and the fetch operator over SEC filings.
 - **runner**: High-throughput pipeline orchestrator chaining the verified pipeline primitives into end-to-end execution runs.
-- **viewer**: The dataset viewer API — a read-only HTTP browser and SQL console over the artifacts a pipeline published.
+- **viewer**: The dataset viewer — a read-only browser and SQL console over the artifacts a pipeline published.
 
 ## Contracts
 

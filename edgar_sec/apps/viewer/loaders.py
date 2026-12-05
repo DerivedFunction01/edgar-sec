@@ -1,8 +1,8 @@
-"""Loaders over the published artifact universe.
+"""One loader per published dataset type.
 
-DAG snapshot families load through one generic loader over a registry of sources;
-the sqlite and transient shapes are not the catalog shape and keep their own loaders.
-A dataset is browsable only when its manifest is present and its declared parts exist.
+A dataset becomes browsable only when its manifest is present and its declared parts
+exist: an in-flight run or a half-published snapshot is reported, never shown as a
+shorter dataset.
 """
 
 from __future__ import annotations
@@ -30,15 +30,7 @@ from edgar_sec.apps.viewer.paths import (
 )
 from edgar_sec.foundation.hashing import file_sha256
 from edgar_sec.infra.storage.dag.catalog import DAGCatalog
-from edgar_sec.foundation.runtime.paths import (
-    TRANSIENT_DIR,
-    snapshots_root as _foundation_snapshots_root,
-)
-from edgar_sec.pipelines.datasets.paths import DatasetsPaths
-from edgar_sec.pipelines.document_acquisition.paths import (
-    DATASET as DOCUMENT_DATASET,
-)
-from edgar_sec.pipelines.feeds.paths import FeedsPaths
+from edgar_sec.foundation.runtime.paths import SNAPSHOTS_DIR, TRANSIENT_DIR
 from edgar_sec.pipelines.filing_catalog.paths import FilingCatalogPaths
 from edgar_sec.pipelines.metadata_sync.paths import (
     METADATA_DIR,
@@ -52,12 +44,10 @@ from edgar_sec.pipelines.metadata_sync.execution.snapshot import (
 log = logging.getLogger("apps.viewer.loaders")
 
 __all__ = [
-    "DAG_SOURCES",
     "LOADERS",
-    "DagSource",
     "DatasetLoader",
-    "load_dag_catalog",
-    "load_dag_source",
+    "load_filing_catalog",
+    "load_metadata",
     "load_sqlite_databases",
     "load_transient_runs",
     "run_all",
@@ -145,207 +135,113 @@ def _summary(
     )
 
 
-# --- DAG snapshot sources ---------------------------------------------------
-# A registration is data: phase, root resolver, kind aliases, part resolver.
-# Registering a future DAG publisher is a row here plus a fixture, not a loader.
+def load_metadata(root: Path) -> list[ArtifactSummary]:
+    """Metadata submissions snapshots, plus each snapshot's CIK index.
 
-PartResolver = Callable[[Path, Path, DAGCatalog, str, str], tuple[Path, ...]]
-"""Resolve one relation's parts: (artifacts root, snapshots root, catalog, id, relation)."""
-
-
-@dataclass(frozen=True)
-class DagSource:
-    """One registered DAG-catalog publisher."""
-
-    phase: str
-    resolve_root: Callable[[Path], Path]
-    kind_aliases: dict[str, str]
-    part_resolver: PartResolver | None = None
-
-
-def _catalog_parts(
-    root: Path,
-    snapshots_root: Path,
-    catalog: DAGCatalog,
-    snapshot_id: str,
-    relation: str,
-) -> tuple[Path, ...]:
-    """The default resolver: the catalog's own, digests verified."""
-    return catalog.resolve_relation(snapshot_id, relation)
-
-
-def _metadata_parts(
-    root: Path,
-    snapshots_root: Path,
-    catalog: DAGCatalog,
-    snapshot_id: str,
-    relation: str,
-) -> tuple[Path, ...]:
-    """Metadata's resolver: its descriptors are snapshot-dir-relative and its
-    own resolver carries the family's digest verification."""
+    Parts and their digests come from the DAG catalog, so a tampered part is left out
+    rather than shown with contents that do not match what was published.
+    """
     paths = MetadataPaths(artifacts_root=Path(root))
     try:
-        return resolve_snapshot_parts(paths, snapshot_id, relation).paths
-    except SnapshotCatalogError as exc:
-        raise ValueError(str(exc)) from exc
-
-
-def _snapshot_dir_parts(
-    root: Path,
-    snapshots_root: Path,
-    catalog: DAGCatalog,
-    snapshot_id: str,
-    relation: str,
-) -> tuple[Path, ...]:
-    """Resolve descriptors written relative to the snapshot directory."""
-    return catalog.resolve_relation(
-        snapshot_id, relation, relative_to=snapshots_root / snapshot_id
-    )
-
-
-DAG_SOURCES: tuple[DagSource, ...] = (
-    DagSource(
-        phase=METADATA_DIR,
-        resolve_root=lambda root: (
-            MetadataPaths(artifacts_root=Path(root)).snapshots_root
-        ),
-        kind_aliases={
-            "submissions": "metadata_snapshot",
-            "cik_index": "metadata_cik_index",
-        },
-        part_resolver=_metadata_parts,
-    ),
-    DagSource(
-        phase="facts",
-        resolve_root=lambda root: (
-            MetadataPaths(artifacts_root=Path(root)).facts_snapshots_root
-        ),
-        kind_aliases={},
-    ),
-    DagSource(
-        phase="series_class",
-        resolve_root=lambda root: (
-            MetadataPaths(artifacts_root=Path(root)).series_class_snapshots_root
-        ),
-        kind_aliases={},
-    ),
-    DagSource(
-        phase="filing_catalog",
-        resolve_root=lambda root: (
-            FilingCatalogPaths(artifacts_root=Path(root)).snapshots_root
-        ),
-        kind_aliases={
-            "company_profiles": "catalog_profiles",
-            "filing_targets": "catalog_targets",
-        },
-    ),
-    DagSource(
-        phase=DOCUMENT_DATASET,
-        resolve_root=lambda root: _foundation_snapshots_root(
-            Path(root), DOCUMENT_DATASET
-        ),
-        kind_aliases={},
-        part_resolver=_snapshot_dir_parts,
-    ),
-    DagSource(
-        phase="feeds",
-        resolve_root=lambda root: FeedsPaths(artifacts_root=Path(root)).snapshots_root,
-        kind_aliases={},
-    ),
-    DagSource(
-        phase="datasets",
-        resolve_root=lambda root: (
-            DatasetsPaths(artifacts_root=Path(root)).snapshots_root
-        ),
-        kind_aliases={},
-    ),
-)
-
-
-def _manifest_run_id(snapshot: Any) -> str | None:
-    """The run/plan id a family records in its manifest metadata, if any."""
-    for key in ("plan_id", "run_id"):
-        value = snapshot.metadata.get(key)
-        if value:
-            return str(value)
-    return None
-
-
-def load_dag_source(root: Path, source: DagSource) -> list[ArtifactSummary]:
-    """Every relation of every snapshot in one registered source's catalog.
-
-    A relation whose parts do not resolve is logged and skipped; a source
-    with no catalog yet contributes nothing.
-    """
-    snapshots_root = source.resolve_root(Path(root))
-    try:
-        catalog = DAGCatalog(snapshots_root, read_only=True)
+        catalog = DAGCatalog(paths.snapshots_root, read_only=True)
     except FileNotFoundError:
         return []
-    resolve = source.part_resolver or _catalog_parts
+    found: list[ArtifactSummary] = []
+    for row in catalog.list_snapshots():
+        snapshot_id = str(row["snapshot_id"])
+        snapshot = catalog.get_manifest(snapshot_id)
+        if snapshot is None or "submissions" not in snapshot.relations:
+            continue
+        try:
+            parts = resolve_snapshot_parts(paths, snapshot_id)
+            found.append(
+                _summary(
+                    root,
+                    path=paths.snapshot_dir(snapshot_id) / _ALL_PARTS_NAME,
+                    kind="metadata_snapshot",
+                    phase=METADATA_DIR,
+                    run_id=str(snapshot.metadata.get("plan_id") or "") or None,
+                    revision=snapshot.manifest_sha256,
+                    source_paths=parts.paths,
+                )
+            )
+        except (SnapshotCatalogError, DatasetError, OSError, ValueError) as exc:
+            log.warning("skipping metadata payload %s: %s", snapshot_id, exc)
+
+        try:
+            index = resolve_snapshot_parts(paths, snapshot_id, "cik_index")
+            index_path = index.paths[0]
+            found.append(
+                _summary(
+                    root,
+                    path=index_path,
+                    kind="metadata_cik_index",
+                    phase=METADATA_DIR,
+                    run_id=str(snapshot.metadata.get("plan_id") or "") or None,
+                    revision=snapshot.manifest_sha256,
+                    source_paths=(index_path,),
+                )
+            )
+        except (SnapshotCatalogError, DatasetError, OSError, ValueError) as exc:
+            log.warning("skipping metadata CIK index %s: %s", snapshot_id, exc)
+    return found
+
+
+def load_filing_catalog(root: Path) -> list[ArtifactSummary]:
+    """Catalog snapshots: the profile table and the target shards.
+
+    One dataset with two browsable tables; the shard directory becomes one record with
+    a part list rather than a row per shard.
+    """
+    paths = FilingCatalogPaths(artifacts_root=Path(root))
+    try:
+        catalog = DAGCatalog(paths.snapshots_root, read_only=True)
+    except FileNotFoundError:
+        return []
     found: list[ArtifactSummary] = []
     for row in catalog.list_snapshots():
         snapshot = catalog.get_manifest(str(row["snapshot_id"]))
         if snapshot is None:
             continue
-        for relation, descriptors in snapshot.relations.items():
-            if not descriptors:
-                continue
+        catalog_id = snapshot.snapshot_id
+        if snapshot.relations.get("company_profiles"):
             try:
-                parts = resolve(
-                    Path(root), snapshots_root, catalog, snapshot.snapshot_id, relation
+                profile_paths = catalog.resolve_relation(catalog_id, "company_profiles")
+            except ValueError as exc:
+                log.warning("skipping catalog profiles %s: %s", catalog_id, exc)
+                profile_paths = ()
+        else:
+            profile_paths = ()
+        if profile_paths:
+            found.append(
+                _summary(
+                    root,
+                    path=profile_paths[0],
+                    kind="catalog_profiles",
+                    phase="filing_catalog",
+                    revision=snapshot.manifest_sha256,
+                    source_paths=profile_paths,
                 )
-            except (DatasetError, OSError, ValueError) as exc:
-                log.warning(
-                    "skipping %s %s %s: %s",
-                    source.phase,
-                    snapshot.snapshot_id,
-                    relation,
-                    exc,
-                )
-                continue
-            if not parts:
-                continue
-            representative = (
-                parts[0]
-                if len(parts) == 1
-                else snapshots_root / snapshot.snapshot_id / _ALL_PARTS_NAME
             )
+        if snapshot.relations.get("filing_targets"):
             try:
-                found.append(
-                    _summary(
-                        root,
-                        path=representative,
-                        kind=source.kind_aliases.get(relation, relation),
-                        phase=source.phase,
-                        run_id=_manifest_run_id(snapshot),
-                        revision=snapshot.manifest_sha256,
-                        source_paths=parts,
-                    )
+                target_paths = catalog.resolve_relation(catalog_id, "filing_targets")
+            except ValueError as exc:
+                log.warning("skipping catalog targets %s: %s", catalog_id, exc)
+                target_paths = ()
+        else:
+            target_paths = ()
+        if target_paths:
+            found.append(
+                _summary(
+                    root,
+                    path=paths.snapshot_dir(catalog_id) / _ALL_PARTS_NAME,
+                    kind="catalog_targets",
+                    phase="filing_catalog",
+                    revision=snapshot.manifest_sha256,
+                    source_paths=target_paths,
                 )
-            except (DatasetError, OSError, ValueError) as exc:
-                log.warning(
-                    "skipping %s %s %s: %s",
-                    source.phase,
-                    snapshot.snapshot_id,
-                    relation,
-                    exc,
-                )
-    return found
-
-
-def load_dag_catalog(root: Path) -> list[ArtifactSummary]:
-    """Every registered DAG source's datasets over ``root``.
-
-    A source that raises is logged and skipped: one damaged family must not
-    hide the healthy ones.
-    """
-    found: list[ArtifactSummary] = []
-    for source in DAG_SOURCES:
-        try:
-            found.extend(load_dag_source(root, source))
-        except (DatasetError, OSError, ValueError) as exc:
-            log.warning("DAG source %s failed: %s", source.phase, exc)
+            )
     return found
 
 
@@ -465,7 +361,8 @@ def load_sqlite_databases(root: Path) -> list[ArtifactSummary]:
 
 
 LOADERS: tuple[DatasetLoader, ...] = (
-    DatasetLoader("dag_catalog", load_dag_catalog),
+    DatasetLoader("metadata", load_metadata),
+    DatasetLoader("filing_catalog", load_filing_catalog),
     DatasetLoader("sqlite", load_sqlite_databases),
     DatasetLoader("transient", load_transient_runs),
 )

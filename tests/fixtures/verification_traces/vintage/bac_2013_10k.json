@@ -11,12 +11,17 @@
     "unit": "USD in millions",
     "scale": 1000000,
     "period_column_index": 0,
+    "line_range": [
+      7134,
+      7198
+    ],
     "concepts": [
       {
         "concept_qname": "us-gaap:InterestIncomeExpenseNet",
         "label": "Net interest income",
         "reported_value": 42265000000.0,
         "table_value": 42265,
+        "line_number": 7156,
         "snippet": "Net interest income                                                                                      42,265         40,656         44,616"
       },
       {
@@ -24,6 +29,7 @@
         "label": "Total noninterest income",
         "reported_value": 46677000000.0,
         "table_value": 46677,
+        "line_number": 7174,
         "snippet": "Total noninterest income                                                                                 46,677         42,678         48,838"
       },
       {
@@ -31,6 +37,7 @@
         "label": "Total revenue, net of interest expense",
         "reported_value": 88942000000.0,
         "table_value": 88942,
+        "line_number": 7176,
         "snippet": "Total revenue, net of interest expense                                                                   88,942         83,334         93,454"
       },
       {
@@ -38,6 +45,7 @@
         "label": "Provision for credit losses",
         "reported_value": 3556000000.0,
         "table_value": 3556,
+        "line_number": 7178,
         "snippet": "Provision for credit losses                                                                               3,556          8,169         13,410"
       },
       {
@@ -45,6 +53,7 @@
         "label": "Total noninterest expense",
         "reported_value": 69214000000.0,
         "table_value": 69214,
+        "line_number": 7193,
         "snippet": "Total noninterest expense                                                                                69,214         72,093         80,274"
       },
       {
@@ -52,6 +61,7 @@
         "label": "Income (loss) before income taxes",
         "reported_value": 16172000000.0,
         "table_value": 16172,
+        "line_number": 7195,
         "snippet": "Income (loss) before income taxes                                                                        16,172          3,072          (230)"
       },
       {
@@ -59,6 +69,7 @@
         "label": "Income tax expense (benefit)",
         "reported_value": 4741000000.0,
         "table_value": 4741,
+        "line_number": 7196,
         "snippet": "Income tax expense (benefit)                                                                              4,741        (1,116)        (1,676)"
       },
       {
@@ -66,6 +77,7 @@
         "label": "Net income",
         "reported_value": 11431000000.0,
         "table_value": 11431,
+        "line_number": 7198,
         "snippet": "Net income                                                                                             $ 11,431        $ 4,188        $ 1,446"
       }
     ],
