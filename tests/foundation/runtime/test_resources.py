@@ -11,6 +11,7 @@ from edgar_sec.foundation.runtime.resources import (
     default_memory_limit,
     default_threads,
     derive_resources,
+    per_connection_threads,
     usable_memory_bytes,
 )
 
@@ -68,6 +69,51 @@ def test_derive_resources_honors_thread_override() -> None:
     res = derive_resources(requested_threads=1)
     assert res.threads == 1
     assert res.workers == 1
+
+
+def test_per_connection_threads_divides_the_share() -> None:
+    assert per_connection_threads(8, 2) == 4
+    assert per_connection_threads(8, 2) * 2 == 8
+    assert per_connection_threads(9, 3) == 3
+
+
+def test_per_connection_threads_floors_at_one() -> None:
+    assert per_connection_threads(3, 4) == 1
+
+
+def test_per_connection_threads_falls_back_without_a_share() -> None:
+    assert per_connection_threads(None, 2, fallback=5) == 5
+    assert per_connection_threads(0, 2, fallback=5) == 5
+    assert per_connection_threads(None, 2) == default_threads()
+
+
+def test_per_connection_threads_rejects_bad_arguments() -> None:
+    for share, connections in ((8, 0), (-1, 2)):
+        try:
+            per_connection_threads(share, connections)
+        except ValueError:
+            continue
+        raise AssertionError(f"expected ValueError for {(share, connections)}")
+
+
+def test_derive_resources_divides_a_stamped_share_across_connections() -> None:
+    res = derive_resources(
+        cli_overrides={"runtime.thread_share": 8, "runtime.connections": 2}
+    )
+    assert res.threads == 4
+    assert res.threads * 2 == 8
+
+
+def test_derive_resources_reads_the_share_from_the_environment() -> None:
+    res = derive_resources(
+        env={"RUNTIME_THREAD_SHARE": "9", "RUNTIME_CONNECTIONS": "3"}
+    )
+    assert res.threads == 3
+
+
+def test_derive_resources_without_a_share_keeps_machine_threads() -> None:
+    res = derive_resources(env={"RUNTIME_THREAD_SHARE": "0"})
+    assert res.threads == default_threads()
 
 
 def test_worker_ceiling_is_independent_of_configured_worker_override() -> None:

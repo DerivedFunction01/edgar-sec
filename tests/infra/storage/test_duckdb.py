@@ -125,6 +125,20 @@ def test_every_connection_carries_the_resource_budget() -> None:
     assert temp_dir, "temp_directory is unset"
 
 
+def test_connection_threads_derive_from_the_stamped_share() -> None:
+    """Two declared connections on a stamped share of eight carry four
+    threads each, so the connections together sum to the share."""
+    from edgar_sec.foundation.runtime.resources import derive_resources
+
+    profile = derive_resources(
+        cli_overrides={"runtime.thread_share": 8, "runtime.connections": 2}
+    )
+    assert profile.threads == 4
+    with connect(profile=profile) as con:
+        threads = con.execute("SELECT current_setting('threads')").fetchone()[0]
+    assert int(threads) == 4
+
+
 def test_copy_query_to_parquet_binds_its_parameters(tmp_path: Path) -> None:
     """A quoted path proves the binding is real: interpolation would misparse."""
     source = tmp_path / "it's a source.parquet"

@@ -11,7 +11,11 @@ from ..resources import (
     DEFAULT_WORKER_MEMORY_MIB,
     DEFAULT_WORKER_MEMORY_SAFETY,
 )
-from .validators import validate_fraction, validate_positive_int
+from .validators import (
+    validate_fraction,
+    validate_non_negative_int,
+    validate_positive_int,
+)
 
 if TYPE_CHECKING:
     from . import SettingSpec
@@ -20,10 +24,12 @@ DEFAULT_CHUNK_SIZE = 1000
 DEFAULT_READ_BATCH_SIZE = 4096
 
 
-def _default_threads() -> int:
-    from ..resources import default_threads
+def _default_threads(resolved: dict) -> int:
+    from ..resources import per_connection_threads
 
-    return default_threads()
+    share = int(resolved.get("runtime.thread_share", 0) or 0)
+    connections = int(resolved.get("runtime.connections", 1) or 1)
+    return per_connection_threads(share or None, connections)
 
 
 def _default_workers(resolved: dict) -> int:
@@ -111,6 +117,22 @@ def get_runtime_specs() -> dict[str, dict[str, SettingSpec]]:
                 validate=validate_positive_int,
                 description="rows read per batch when callers do not specify a size",
             ),
+            "thread_share": SettingSpec(
+                value_type=int,
+                default=0,
+                env=True,
+                machine_local=True,
+                validate=validate_non_negative_int,
+                description="thread share stamped for this job by the venue envelope; 0 = no share stamped",
+            ),
+            "connections": SettingSpec(
+                value_type=int,
+                default=1,
+                env=True,
+                machine_local=True,
+                validate=validate_positive_int,
+                description="declared storage connections this job holds; the thread share divides across them",
+            ),
             "threads": SettingSpec(
                 value_type=int,
                 default=_default_threads,
@@ -118,7 +140,7 @@ def get_runtime_specs() -> dict[str, dict[str, SettingSpec]]:
                 cli=True,
                 machine_local=True,
                 validate=validate_positive_int,
-                description="worker threads for engine staging; machine-derived when unset",
+                description="threads per connection for engine staging; the stamped thread share divided across the declared connections when a share is stamped, machine-derived otherwise",
             ),
             "memory_fraction": SettingSpec(
                 value_type=float,

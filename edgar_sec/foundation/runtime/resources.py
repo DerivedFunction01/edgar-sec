@@ -126,6 +126,23 @@ def default_threads() -> int:
     return default_cpu_cores()
 
 
+def per_connection_threads(
+    thread_share: int | None,
+    connections: int,
+    fallback: int | None = None,
+) -> int:
+    """Threads for one connection: a stamped thread share divided across
+    the declared connections (floor one), or the machine-derived fallback
+    when no share is stamped."""
+    if connections < 1:
+        raise ValueError("connections must be >= 1")
+    if thread_share is not None and thread_share < 0:
+        raise ValueError("thread_share must be non-negative")
+    if not thread_share:
+        return fallback if fallback is not None else default_threads()
+    return max(1, thread_share // connections)
+
+
 def default_memory_limit(fraction: float = DEFAULT_MEMORY_FRACTION) -> str:
     """Machine-derived memory limit from a fraction of physical memory (e.g. '4096MiB')."""
     if not 0 < fraction <= 1:
@@ -273,6 +290,7 @@ __all__ = [
     "default_memory_limit",
     "default_threads",
     "derive_resources",
+    "per_connection_threads",
     "read_cgroup_v1_available_bytes",
     "read_cgroup_v2_available_bytes",
     "read_proc_mem_available_bytes",
