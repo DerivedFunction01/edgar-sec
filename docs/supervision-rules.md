@@ -24,13 +24,55 @@ and the act, never the instrument: the conditions a
 validation refuses, the read a measure takes, and the
 record an act writes are the rule, stated in full, and a
 deployment's binding names the instruments that perform
-them — a checker, a viewer, a sweep's sender. Where no
+them. Where no
 instrument exists, the agent performs the check by hand
 from the stated conditions, and the verdict is the same.
 Machine-form blocks in a plan or a record — its step and
 question sentinels — are data for the instruments: where
 none runs they are inert, left standing, and the prose
 carrying the same content is complete without them.
+
+## Index
+
+- [The inline class](#the-inline-class) — the four
+  classes that bind mid-task, unprompted.
+- [Staffing](#staffing) — lane staffing, replacement,
+  the staffing floor, parallelism of staffing.
+- [Blocked states and claimed instructions](#blocked-states-and-claimed-instructions)
+  — verifying a claimed owner instruction; void claims.
+- [Waits on external conditions](#waits-on-external-conditions)
+  — what a wait may rest on and how it clears.
+- [The goal contract](#the-goal-contract) — what a goal
+  file carries and how goals are measured.
+- [Defect routing](#defect-routing) — a defect goes to
+  its owning thread at diagnosis.
+- [Gap closure](#gap-closure) — the sweep: measuring
+  state from records and actuating what it finds.
+- [Plan shape and fan-out](#plan-shape-and-fan-out) —
+  plan form, parallelization, formations, branch and
+  worktree populations, prerequisites as data.
+- [Landing and records](#landing-and-records) — landing
+  order, union formation, what the record must show.
+- [Gates](#gates) — gate scope, sharding, what a green
+  gate requires.
+- [Venue use](#venue-use) — venue formation, session
+  shape, transport, idle capacity.
+- [Status vocabulary](#status-vocabulary) — thread
+  states, item kinds, the per-state report forms.
+- [The record never verifies itself](#the-record-never-verifies-itself)
+  — independent verification of reported work.
+- [Handler freshness](#handler-freshness) — handlers
+  read current state, not cached state.
+- [State is measured from records](#state-is-measured-from-records)
+  — the measurement discipline behind every state claim.
+- [Surface structure](#surface-structure) — separators,
+  summaries, and component form on surfaces.
+- [Hard-stop floor](#hard-stop-floor) — the classes that
+  never auto-apply.
+- [Auto-rules](#auto-rules) — declarable rules and the
+  shadow-first discipline.
+- [Code and documentation patterns](#code-and-documentation-patterns)
+  — the standing code and docs conventions.
 
 ## The inline class
 
@@ -76,19 +118,16 @@ clearing rule governs every supervision row in this file:
 a row clears on the measure that shows its condition
 resolved, never on an acknowledgement of the row.
 
-A measure reads durable records: a condition is measured
-from the records that constitute it — the run-record store
-for work run, the landing record for work landed, the work
-record for work recorded. A cache, a liveness probe, or
-any other read that can flap independently of the fact is
-not a measure. An expectation is only as good as its
-trigger: an expectation whose trigger condition is keyed
-to such a read is unmeasured from the moment it is set —
-it reads false while the fact stands true in the records,
-and the row it guards never escalates. Every expectation
-names its durable source when it is set; a trigger with
-no durable source is a defect of the expectation, not of
-the work it watches.
+A measure reads durable records, never a cache, a
+liveness probe, or any other read that can flap
+independently of the fact. An expectation is only as good
+as its trigger: an expectation whose trigger condition is
+keyed to such a read is unmeasured from the moment it is
+set — it reads false while the fact stands true in the
+records, and the row it guards never escalates. Every
+expectation names its durable source when it is set; a
+trigger with no durable source is a defect of the
+expectation, not of the work it watches.
 
 The staffable set is wider than the declared queue: a
 program's queue is an ordered declaration of work
@@ -97,20 +136,18 @@ on a marker is staffable only when its marker lands —
 and the staffable set carries, alongside the queue, the
 work the queue does not declare: priced follow-ons,
 register follow-ups, decomposition portions of queued
-items, and preparation for trigger-bound items (the work
-that can be done before the trigger lands). The declared
-queue is a floor for the staffable count, never its
-ceiling. When a measure shows fewer distinct families in
-flight than the staffable count, the continuation steer
-names unstaffed items from across the set as a staffing
-commission, staffed concurrently — queue order is the
-record's order, never a staffing order, and no item waits
-for an earlier item's staffing before its own begins. The
-commission clears under the clearing rule above — on a
-later measure showing the families in flight — and on
-nothing else. Items leave the queue by amendment to the
-contract: landed work is pruned, and a marker flips on
-the landing it records.
+items, and preparation for trigger-bound items. The
+declared queue is a floor for the staffable count, never
+its ceiling. When a measure shows fewer distinct
+families in flight than the staffable count, the
+continuation steer names unstaffed items from across
+the set as a staffing commission, staffed concurrently
+— queue order is the record's order, never a staffing
+order, and no item waits for an earlier item's staffing
+before its own begins. The commission clears under the
+clearing rule above, and on nothing else. Items leave
+the queue by amendment to the contract: landed work is
+pruned, and a marker flips on the landing it records.
 
 Distinct families in flight are the count: a program's
 staffing reads as the distinct work families it has in
@@ -118,10 +155,7 @@ flight, set against the staffable count — never as a run
 total. The workers under the count are served split by
 attribution — runs by the program's own coordinator
 callers in the caller registry, and child workers, runs
-by every other caller attributed to the program. A
-coordinator fielding no child workers while its
-program has parallel work is the defect shape in its
-pure form.
+by every other caller attributed to the program.
 
 The count has a floor, and the floor is a number in the
 standard: every program states a numeric staffing
@@ -139,17 +173,32 @@ shortfall.
 The fleet is capacity, priced for idleness: the staffing
 object serves every live session with its running-run
 count across all programs as a capacity read — it
-prices idle capacity and contention, and it never
-denominates staffing. A live session carrying no runs
-while any program is understaffed, or while runs queue
-on another session, is a fleet-level row of its own —
-contention and idleness coexisting is a defect, not a
-wash. Compute work spreads across every live session
-rather than queueing on one. One run per session while
-staffable families wait is a serial-staffing defect
-instance by definition: sessions filled one-deep is not
-a staffed program, whatever the run counts read. No-venue: there is no fleet, and this
-rule binds vacuously.
+prices idle capacity, contention, and headroom, and it
+never denominates staffing. A live session carrying no
+runs while any program is understaffed, or while runs
+queue on another session, is a fleet-level row of its
+own — contention and idleness coexisting is a defect,
+not a wash. Compute work spreads across every live
+session rather than queueing on one, up to each
+session's measured headroom: a passing disk face with
+a create probe, a channel that answers, and live
+tenancy in single digits. A session at its headroom
+takes no new placement — work fails over to a session
+with headroom or queues; it never stacks. One live
+attempt per job per session: a successor attempt fires
+only on its predecessor's terminal face or verified
+absence, and re-fire stacking against a standing
+attempt is the saturation mechanism — a defect of the
+same standing as idleness, cured by thinning the
+standing population (wedged, duplicated, and
+superseded attempts terminalized), never by placing
+more. One run per session while staffable families
+wait and headroom stands open on that session is a
+serial-staffing defect instance by definition:
+sessions filled one-deep is not a staffed program,
+whatever the run counts read.
+No-venue: there is no fleet, and this rule binds
+vacuously.
 
 Idle with work complete is its own class: a program
 whose work record shows its referenced work done while
@@ -174,16 +223,16 @@ against the armed progress-checkpoint cadence (a mechanism
 default; its value is owned by the bindings layer).
 
 Expected staffing is declared as lane records: one record
-per lane, and each record is a declaration with a
-lifetime. Declare: the staffing seat posts the expected
-lane count and, per lane, an estimated duration and its
-venue — the venue field is always present, and none is a
-standing value for authoring-side lanes, which count
-toward expected and actual exactly as venue lanes do. A
-declaration is not its own yardstick: the declared count
-is checked against the staffable count, and a declaration
-below it is a staffing defect in itself, priced by the
-shortfall. Ping: the declaration stays live only while the lane
+per lane, each a declaration with a lifetime. Declare:
+the staffing seat posts the expected lane count and, per
+lane, an estimated duration and its venue — the venue
+field is always present, and none is a standing value for
+authoring-side lanes, which count toward expected and
+actual exactly as venue lanes do. A declaration is not
+its own yardstick: the declared count is checked against
+the staffable count, and a declaration below it is a
+staffing defect in itself, priced by the shortfall.
+Ping: the declaration stays live only while the lane
 pings; the ping is the lane's own checkpoint writes on
 the supervision cadence, never a separate manual act, and
 a missed ping raises the lane's row at once. Renew: at
@@ -217,24 +266,20 @@ per step in the plan file; planless work carries the
 estimate on its register row, the row standing as the
 plan-substitute with its formation membership and the
 gate it rides; every todo states its completion-time
-estimate. The categorization and the wall-clock
-discipline in this passage apply to the estimate on
-whichever surface carries it. The discipline is
-mode-independent: it governs any stated price in any
-artifact or message — a plan, a todo, a register row,
-an account, a census, a ruling, or a chat message. A
-price does not escape the discipline by the
-informality of its surface. Estimates are
-stated at the scale the work runs: a code edit is
-minutes, many under five, and over thirty minutes is
-unlikely for an edit — an edit estimated past thirty
-minutes is debugging, or the step is split. An estimate is
-normally under an hour; a longer one is legitimate only
-for novel work, deep research, or language-model-bound
-work, and the entry states why it takes that long and
-why the estimate should not be lower. A longer estimate
-names the class that floors it, from the closed set of
-long-duration classes: an irreducible serial dependency;
+estimate. The discipline is mode-independent: it governs
+any stated price in any artifact or message, on whichever
+surface carries it, and a price does not escape it by the
+informality of its surface. Estimates are stated at the
+scale the work runs: a code edit is minutes, many under
+five, and over thirty minutes is unlikely for an edit —
+an edit estimated past thirty minutes is debugging, or
+the step is split. An estimate is normally under an hour;
+a longer one is legitimate only for novel work, deep
+research, or language-model-bound work, and the entry
+states why it takes that long and why the estimate should
+not be lower. A longer estimate names the class that
+floors it, from the closed set of long-duration classes:
+an irreducible serial dependency;
 work CPU-bound at the full worker count; memory-bandwidth-
 or I/O-bound work; limited compute or capacity queueing;
 network-held work; coordination and fan-in, including
@@ -252,11 +297,9 @@ round-trips is a justification in no class.
 A plan's duration is its wall-clock: the critical path
 through its steps under their declared fan-out, never
 the serial sum of its step estimates. A step under a
-declared fan-out prices at its longest lane's
-wall-clock, not its lanes summed. A summed serial figure
-presented as a plan's size — in a headline, a ruling, or
-a report — is a mispricing of the same class as an
-unjustified overrun.
+declared fan-out prices at its longest lane's wall-clock,
+not its lanes summed. A summed serial figure presented
+as a plan's size is a mispricing.
 
 Bundled scope is unbundled at pricing time. A single
 figure spanning design, build, verification, and
@@ -293,44 +336,41 @@ shape. It is not the default register for plan work,
 and it carries no typical duration: a price in it is
 argued per step. A step enters it only with its
 justification, at the boundaries below; a step priced
-in the slow register without that justification is the
-overestimate defect in its categorical form. Bounded
-investigation — a question whose answer sits in the
-codebase or its docs, its extent estimable — prices in
-the fast categories; only research whose extent cannot
-be bounded in advance enters the slow register.
+in it without that justification is the overestimate
+defect in its categorical form. Bounded investigation
+— a question whose answer sits in the codebase or its
+docs, its extent estimable — prices in the fast
+categories; only research whose extent cannot be
+bounded in advance enters the slow register.
 
 Once a census or inventory of an edit surface exists,
 its edits price per item at the minutes scale the
-inventory makes possible. Pricing inventoried mechanical
-edits as craft work is a mispricing: the inventory is
-what the price is made from.
+inventory makes possible; pricing inventoried mechanical
+edits as craft work is a mispricing.
 
-The slow register's boundaries: size alone
-meets none of them. Novel work is work whose design has
-no existing shape in the codebase to copy and whose
-failure modes cannot be enumerated in advance;
-deterministic design with known edge cases, a pattern
-of record, or an inventory is not novel, however large.
-Deep research is investigation whose extent cannot be
-bounded in advance because the answer is not in the
-codebase or its docs. Language-model-bound work is work
-whose duration is set by generation or reading volume
-at its measured rate. An over-hour claim that does not
-meet its class's boundary is a mispricing, and the
-entry's why-not-lower addresses the boundary, not the
-size.
+The slow register's boundaries: size alone meets none
+of them. Novel work is work whose design has no existing
+shape in the codebase to copy and whose failure modes
+cannot be enumerated in advance; deterministic design
+with known edge cases, a pattern of record, or an
+inventory is not novel, however large. Deep research is
+investigation whose extent cannot be bounded in advance
+because the answer is not in the codebase or its docs.
+Language-model-bound work is work whose duration is set
+by generation or reading volume at its measured rate. An
+over-hour claim that does not meet its class's boundary
+is a mispricing, and the entry's why-not-lower addresses
+the boundary, not the size.
 
 Migration-class work — inventoried code edits over a
 known surface — fits a one-hour wall-clock cap for its
 edit phase, after initial dummy testing on the known
-edge cases; where the work cannot fit at
-minutes-per-edit pricing, the lane split widens until
-it does, lanes being capacity-bound, not seat-bound.
-Residue that cannot price as an edit is named as
-not-an-edit — a decision to take, a semantics
-requirement discharged in the design step — never
-absorbed into an edit estimate.
+edge cases; where it cannot fit at minutes-per-edit
+pricing, the lane split widens until it does, lanes
+being capacity-bound, not seat-bound. Residue that
+cannot price as an edit is named as not-an-edit — a
+decision to take, a semantics requirement discharged
+in the design step — never absorbed into an estimate.
 
 Proof is priced by the failure mode's direction. For a
 continuously-used system whose failure modes are loud —
@@ -342,36 +382,29 @@ discovery is priced only for silent-direction changes,
 where behaviour alters with no loud signal at the point
 of change.
 
-Prices stated in rulings and decisions — a build price
-attached to an option, a token's discharge price — obey
-the same discipline as step estimates: wall-clock under
-the declared split, per-item against an inventory where
-one exists, and an over-hour class only at its boundary.
+Prices stated in rulings and decisions obey the same
+discipline as step estimates: wall-clock under the
+declared split, per-item against an inventory where one
+exists, and an over-hour class only at its boundary.
 
 A price is re-derived when its basis changes.
 Exploration completed, an inventory landed, a pass run,
-or scope partially consumed each void the standing
-price: the figure was paying for scope that no longer
-stands. Repeating a price is re-deriving it — a price
-carried into a later artifact or message is stated
-again, and stands only if it survives re-derivation
-against the current basis. A figure relayed because an
-earlier surface stated it — priced-at as an inherited
-label — is a defect of the same class as an unjustified
-overrun.
+or scope partially consumed each void the standing price:
+the figure was paying for scope that no longer stands.
+Repeating a price is re-deriving it — a price carried
+into a later artifact or message is stated again, and
+stands only if it survives re-derivation against the
+current basis. A figure relayed as an inherited label
+is a defect of the same class as an unjustified overrun.
 
 The overestimate defect names in every mode, not only
-in plan form. Wherever a price is stated, the remedy is
+in plan form; wherever a price is stated, the remedy is
 the same: re-price at the work's actual size, or name
-the long-duration class the price rests on and the
-boundary it meets.
+the long-duration class and the boundary it meets.
 
-The numeric anchors in this passage — the minutes
-scale, the one-hour cap, the justification threshold —
-carry their measured basis in the estimate evidence
-register (`docs/estimate-evidence-register.md`). An
-anchor with no basis recorded there is unbacked, and an
-unbacked anchor is struck or marked, never silently
+The numeric anchors in this passage carry their basis
+in the same register (`docs/estimate-evidence-register.md`);
+an unbacked anchor is struck or marked, never silently
 carried.
 
 An item that
@@ -423,30 +456,31 @@ when supervision first saw the row, alongside the measured
 size of the work it interrupts: the jobs run in the
 window, the workers fielded, and the work's own expected
 duration where a plan states one (unstated serves null,
-never a guess). An escalation shows when the stall exceeds
-the work it interrupts.
+never a guess). An escalation shows when the stall
+exceeds the work it interrupts.
 
 Owner-waiting outranks queue position: a deliverable the
 owner has commissioned and asked for by name is not
 ordinary queued work. Its commission stamp is a
-first-class fact, tracked apart from the queue it sits in:
-an owner-waiting declaration lives in the work-record
+first-class fact, tracked apart from the queue it sits
+in: an owner-waiting declaration lives in the work-record
 goal store — the deliverable's name and its commission
 time, sticky until cleared explicitly. Routine machinery
 cycles never legitimately hold an unstaffed owner-waiting
 item, and an authoring-class deliverable (no venue, no
-gate) has no capacity excuse at all. A declaration with no staffing
-measure for its program and no lane record newer than
-the declaration, one check cycle past the commission, is
-a defect row addressed to the parent thread from the
-first report that can draw it — it does not wait for a
-stall pattern, an escalation timer, or the owner's second
-ask. A status ask about an owner-waiting item is priority
-traffic for the owning thread — the answer precedes lane
-work — and an ask the lane's record has not answered one
-check cycle later is its own row to the parent. Both rows
-serve the wait's price in minutes since the commission
-stamp; neither depends on the fleet.
+gate) has no capacity excuse at all. A declaration with
+no staffing measure for its program and no lane record
+newer than the declaration, one check cycle past the
+commission, is a defect row addressed to the parent
+thread from the first report that can draw it — it does
+not wait for a stall pattern, an escalation timer, or
+the owner's second ask. A status ask about an
+owner-waiting item is priority traffic for the owning
+thread — the answer precedes lane work — and an ask the
+lane's record has not answered one check cycle later is
+its own row to the parent. Both rows serve the wait's
+price in minutes since the commission stamp; neither
+depends on the fleet.
 
 The mechanism is generic and registry-driven: one
 evaluator supervises every program the same way, and
@@ -456,8 +490,8 @@ bound, the venue, the standing rule text — is a
 declaration in the supervision registry, never a
 constant in the evaluator. A program onboards by
 declaring its row; its values bind its lanes only.
-Declarations arrive two ways: a program onboarding,
-and arming — a work item's transition to doing arms a
+Declarations arrive two ways: a program onboarding, and
+arming — a work item's transition to doing arms a
 registry row for it from the work record, and a terminal
 transition retires the row. An armed row no checkpoint
 has named after two cadence intervals is itself a row:
@@ -467,8 +501,8 @@ program's worktree roots, a standing worktree is
 unfinished work whatever any earlier claim said, a
 program that reads done does not clear while its trees
 stand unlanded, and a standing tree with no armed row and
-no done work is an unarmed-work row. A retiring tree after
-a verified landing corroborates the disarm.
+no done work is an unarmed-work row. A retiring tree
+after a verified landing corroborates the disarm.
 
 ## Blocked states and claimed instructions
 
@@ -580,14 +614,14 @@ live); and owed items in checkable form — each open item
 named with the record that discharges it, so an item
 whose discharging record exists is stale by construction
 and sweepable mechanically. Results live in the work's
-record files — pass reports, registers, reconciliation
-records — never in the goal file: a goal file carries no
-state lines at all, no copied counts, no pass states, no
-version numbers of other files' contents, no in-flight
-compositions. A volatile fact is cited as a pointer to
-the file that owns it, never copied. What changes by
-decision belongs in the goal file; what changes by work
-belongs on file in the results record.
+record files, never in the goal file: a goal file
+carries no state lines at all, no copied counts, no
+pass states, no version numbers of other files'
+contents, no in-flight compositions. A volatile fact
+is cited as a pointer to the file that owns it, never
+copied. What changes by decision belongs in the goal
+file; what changes by work belongs in the results
+record.
 
 ## Defect routing
 
@@ -635,17 +669,16 @@ with no payload finish whose evidence is stale past
 the program's window — the launch-lost shape (a
 launch that died while the runner still holds the
 record) and the stuck shape (a non-terminal record
-whose evidence stopped advancing). A record in
-flight on fresh evidence is not an orphan; a
-finished record is not one either. The
-underivable shape: a terminal record whose result
-was never collected. The record alone cannot tell
-"nothing to pull" from "never pulled" — a job that
-declares no outputs pulls nothing — so that shape
-stays a coordinator act until the record carries
-the job's outputs declaration, and is named as a
-residual wherever the orphan class is reported,
-never silently dropped.
+whose evidence stopped advancing). A record in flight
+on fresh evidence is not an orphan; a finished record
+is not one either. The underivable shape: a terminal
+record whose result was never collected. The record
+alone cannot tell "nothing to pull" from "never
+pulled" — a job that declares no outputs pulls
+nothing — so that shape stays a coordinator act until
+the record carries the job's outputs declaration,
+and is named as a residual wherever the orphan class
+is reported, never silently dropped.
 
 Unreported: work landed or complete that has not
 been surfaced to its waiter. The owner-waiting rows
@@ -660,16 +693,13 @@ hours before the event are the orphan class's
 ground); and a record in state complete whose
 declared outputs were never recovered — a terminal
 state that reads complete while the substance is
-absent, and the derivable face of the orphan
-residual above, since such a record carries the
-outputs declaration the residual waits on. Recording
-is not consumption: the collector stamps a terminal
-state, and the outcome then sits silent unless the
-launching seat polls for it. Consumption
-is the owning program's own record — a todo, a
-pass record, a lane or coordinator record at the
-program's declared locations — citing the run in
-its terminal state. A terminal run at least one
+absent, and the derivable face of the orphan residual
+above, since such a record carries the outputs
+declaration the residual waits on. Recording is not
+consumption: consumption is the owning program's own
+record — a todo, a pass record, a lane or coordinator
+record at the program's declared locations — citing
+the run in its terminal state. A terminal run at least one
 checkpoint interval past its terminal instant (the
 program's declared cadence) with no such citation
 raises the row to the owning coordinator; it
@@ -689,10 +719,9 @@ measure-side special case.
 Unlanded: a build the owning program's own record
 claims complete whose commits are not on main. The
 claim is a progress-checkpoint line naming the commit
-beside a completion word — a build stated complete, a
-gate stated passed — and the measure is ancestry: the
-sweep checks the named commit against main, never the
-claim's own word. A gate verdict is not a landing,
+beside a completion word, and the measure is ancestry:
+the sweep checks the named commit against main, never
+the claim's own word. A gate verdict is not a landing,
 and a branch push is not one either: the transport
 branch is the landing vehicle, not the landing. A
 claim at least one checkpoint interval old (the
@@ -718,57 +747,52 @@ the weakest form and never counts as the act by
 itself. Self-collect: for a terminal-but-uncollected
 record, read the result and deliver it with its
 verdict — for the underivable orphan shape this rung
-stays a coordinator act. Direct
-commission: steer the owning coordinator carrying
-the concrete next act, drawn from the program's
-own plan and records — the named step, its inputs,
-and the output that proves it started; never a
-status request. No direct-to-lane channel is
-invented: lanes are ephemeral and no registry route
-names them, so the direct-lane rung routes via the
-coordinator. Successor staffing: when a step's
-landing is verified in the record, the successor
-step is staffed in the same movement — the seam
-never waits for a coordinator's next movement.
+stays a coordinator act. Direct commission: steer the
+owning coordinator carrying the concrete next act,
+drawn from the program's own plan and records — the
+named step, its inputs, and the output that proves it
+started; never a status request. No direct-to-lane
+channel is invented: lanes are ephemeral and no
+registry route names them, so the direct-lane rung
+routes via the coordinator. Successor staffing: when
+a step's landing is verified in the record, the
+successor step is staffed in the same movement.
 Verify the act: every actuation records an
 expectation — the specific ground-truth change that
 must appear by the next run (a new run record, a
-moved checkpoint stamp, a worker count up, a
-hand-back consumed). The next run checks it; an
-unmet expectation escalates the channel
-(coordinator note, then defect report to the parent
-thread naming the non-response) and re-actuates in
-the same run. A gap
-actuates at most once per hour while unchanged,
-unless its expectation failed verification — a
-failed expectation always re-actuates immediately.
-Utilization accounting: each run, per program,
-whether it had at least one active worker while
-open work stood. The hourly roll-up reports the
-fraction of the last four hours each program
-spent doing nothing while work stood open — that
-number trending to zero is the sweep's success
-measure. The fraction is computed at report time
-from the todo files' full checkpoint history plus
-the run records: the sweep's state carries only the
-latest checkpoint per lane, no history, so it is
-not a sweep-served field.
+moved checkpoint stamp, a worker count up, a hand-back
+consumed). The next run checks it; an unmet expectation
+escalates the channel (coordinator note, then defect
+report to the parent thread naming the non-response)
+and re-actuates in the same run. A gap actuates at
+most once per hour while unchanged, unless its
+expectation failed verification — a failed expectation
+always re-actuates immediately. Utilization
+accounting: each run, per program, whether it had at
+least one active worker while open work stood. The
+hourly roll-up reports the fraction of the last four
+hours each program spent doing nothing while work
+stood open — that number trending to zero is the
+sweep's success measure. The fraction is computed at
+report time from the todo files' full checkpoint
+history plus the run records: the sweep's state
+carries only the latest checkpoint per lane, no
+history, so it is not a sweep-served field.
 
 An idle venue is a defect. A live venue carrying no
 work while staffable work waits — open program work
 unplaced, or threads awaiting runs queued or stacked
 on other venues — is a defect, not a state. The sweep
 actuates placement in the same pass it measures the
-idleness: it commissions the owning coordinator or
-lane to place the waiting work on the idle venue,
-expects a run record on that venue by the next pass,
-and reports the venue, the waiting work, and the
-non-placement to the parent thread when an idle venue
-survives a pass unplaced. A thread awaiting a run's
-completion does not clear the defect while other
-staffable work could ride the idle venue;
-serialization onto one venue while another idles is
-the named defect form.
+idleness: it commissions the owning coordinator or lane
+to place the waiting work on the idle venue, expects a
+run record on that venue by the next pass, and reports
+the venue, the waiting work, and the non-placement to
+the parent thread when an idle venue survives a pass
+unplaced. A thread awaiting a run's completion does not
+clear the defect while other staffable work could ride
+the idle venue; serialization onto one venue while
+another idles is the named defect form.
 
 The sweep's armed rows are the check. The limits are the hard-stop floor
 (Hard-stop floor): never push, never send anything
@@ -797,13 +821,11 @@ before the serial prefix completes: they wait for the
 go, and while waiting they gather the context their
 branch touches — the files, the contracts, the
 codebase — so edits begin the moment the go arrives,
-with no ramp-up. The form's purpose is cost: editors
-composing over shared worktrees collide as they go, in
-the open, rather than at a landing boundary, and the
-composed tree gates once — parallel work pays neither
-merge-conflict costs nor merge-driven re-testing. Its
-wall-clock is that ruling's critical path: serial prefix
-plus longest parallel branch plus fan-in.
+with no ramp-up. Editors composing over shared
+worktrees collide as they go, in the open, rather than
+at a landing boundary, and the composed tree gates
+once. Its wall-clock is that ruling's critical path:
+serial prefix plus longest parallel branch plus fan-in.
 
 One executor per plan: an adopted plan names its executing
 lane in its header, before its first edit — that edit is
@@ -823,6 +845,44 @@ per base. Parallel worktrees on diverging bases
 manufacture composition collisions at landing; a
 formation that outgrows its group's bound splits by
 file-set, not by row.
+
+**Branch and worktree populations.** The bound is a
+continuous condition, not only a formation-time decision:
+a repo's branch and worktree population stays small, so
+every branch standing can be named with its intent, its
+base, and its landing path, and work of one intent —
+features, probes, and edits of similar intent — shares
+one worktree and one branch. A population past that
+accountability is the harm the bound exists to end: with
+hundreds standing, no one can say which to merge, which
+to keep, or how to reconcile, and stale work rides the
+uncertainty to main, merged not on its merits but because
+an exception let it be kept past its expiry. The
+trimmer's cap is the enforcement of the bound, and its
+drops are by design, not a malfunction: a dropped branch
+that seemed important is the discipline working, and the
+defect in such an event is the population that made the
+branch unaccountable, never the drop. Preservation is by
+landing — merge to main, or the archive grace form for a
+named restore — never by lingering: a branch that was
+never landed has no preservation claim, because importance
+is proven by landing and lingering is not evidence. No
+exception holds a branch past its expiry. Enforcement
+acts within the scope its charge was proved against — the
+guarded-discharge form: the trimmer executes its
+disposition and self-verifies it inside the population it
+was charged over, and a charge proved against one scope
+discharges nothing outside it.
+
+The passage presumes the workhorse machinery — the
+trimmer, its cap, and the self-verifying discharge — and
+states two forms. Machinery-present: the enforcement
+sentences bind as stated. Machinery-absent, in an external
+environment that carries none of it: the enforcement
+sentences bind vacuously, and the grouping principle
+stands as the discipline's statement without an
+enforcement claim behind it. The same text is correct in
+both worlds.
 
 Prerequisites are data, not prose. Every step carries a
 machine-readable block declaring the todos it mints and
@@ -906,16 +966,16 @@ its constituents — per-item gate queues are abolished.
 
 A full run is a proof instrument, not a landing gate:
 where one is owed it runs last, and even it may skip
-areas the delta does not touch. A proof whose subject is
+areas the delta does not touch; a proof whose subject is
 a tree-wide condition keeps its full run over its
-subject's own surfaces — the subject's surfaces always
-run. A full run runs only on the owner's explicit
-consent, and under exactly one conditional: the proof's
-subject is itself a tree-wide condition. Every other
-gate is change-aware scoped to the delta's affected
-modules, whatever the delta's size or the tree's status;
-a gate template whose default is a full run is a defect
-of the template, not of the lane that fired it.
+subject's own surfaces. A full run runs only on the
+owner's explicit consent, and under exactly one
+conditional: the proof's subject is itself a tree-wide
+condition. Every other gate is change-aware scoped to
+the delta's affected modules, whatever the delta's size
+or the tree's status; a gate template whose default is a
+full run is a defect of the template, not of the lane
+that fired it.
 
 Landings gate on compilation: a landing proceeds on the
 tree building; test and end-to-end runs execute in
@@ -960,16 +1020,13 @@ reads. In a goal file's standing execution form, the
 recurring-defect classes carry the same disciplines as
 standing dispositions with instance counts, and the
 supervision measure verifies what the shared records can
-see. A mechanical refusal that attaches to a plan's step
-blocks — a plan gate's formation check — has no planless
+see. A plan gate's formation check has no planless
 reach; its contract twin, the grouping act at staffing
 and the standing form itself, is the carrier in both
 planless forms, and the record names that asymmetry.
-Wall-clock counters read
-the home repo's landing records; another form's phase
-accounting stands in its own records — the register
-row's closure fields, the lane's state record — until a
-record family covers it.
+Wall-clock counters read the home repo's landing
+records; another form's phase accounting stands in its
+own records until a record family covers it.
 
 ## Venue use
 
@@ -1003,21 +1060,21 @@ venue's declared budget requires it — a pool sized to
 the host's core count alone is not sized. A consumer
 whose startup claim is a large fraction of a shared
 venue's budget is a defect in the consumer: the claim is
-measured by census of the holding process (thread names,
-wait state, creation pattern) and cured at the consumer —
-engine pool caps or the suite's own executor sizing —
-before any rise of the venue's declared budget is
-entertained. Process sharding multiplies a
-per-process claim rather than dividing it; machine
-sharding divides the container count, not the claim.
+measured by census of the holding process and cured at
+the consumer — engine pool caps or the suite's own
+executor sizing — before any rise of the venue's
+declared budget is entertained. Process sharding
+multiplies a per-process claim rather than dividing
+it; machine sharding divides the container count, not
+the claim.
 
 The declaration a venue checks before dispatch states
 the claim in countable terms: workers × (the library
 base at its stamped caps + the per-connection pools at
 their stamped thread counts) + a controller and
-subprocess allowance. Each term is measurable, and the
-stamped counts are the ones the job's environment and
-its own factories actually apply.
+subprocess allowance. The stamped counts are the ones
+the job's environment and its own factories actually
+apply.
 
 Admission is arithmetic, not discovery: before dispatch
 the venue sums the declared footprints of the work it
@@ -1048,6 +1105,160 @@ killed on frozen evidence, the evidence going to the
 owning lane; dispatch holds at saturation; idle capacity
 is surfaced to staffing. Diagnosis is the runner's,
 automatic — no venue's state waits on a manual check.
+
+A job is schedulable only in its declared form — the
+job-form contract. Before dispatch the job's manifest
+declares its footprint in the countable terms above
+(workers × (the library base at its stamped caps + the
+per-connection pools at their stamped thread counts) +
+a controller and subprocess allowance), its memory and
+pid claims, its wall-time, its payload partitioning
+verdict, and its progress contract. A job with no
+declaration, or a declaration the venue cannot check,
+is refused at preflight; where a default exists the
+venue injects it at admission and stamps the record
+with the basis. A subprocess or job form carrying no
+timeout is not a form. Legacy forms that predate the
+contract are frozen in a closed allow-list that only
+shrinks; a new job takes no entry on it. No-venue: the
+declaration is the local job's own header, checked by
+the same preflight against the local machine's budget.
+
+A properly formed job runs at most 45–60 minutes. A job
+whose declared wall-time exceeds that ceiling
+decomposes into checkpointed steps of at most the
+ceiling each, resumable from the last committed step,
+or carries a named long-duration justification in its
+header. The progress contract binds at every duration:
+a heartbeat, a monotonic progress counter committed
+with the effects it counts, a terminal record, and the
+declared outputs pulled at cadence during the run, with
+progress checkpoints landing at least every supervision
+interval. Liveness alone is not progress: a heartbeat
+that advances while the counter stands still is a
+wedged run, and a stale record over an advancing
+counter is a collector defect, never a kill.
+
+A venue refuses a re-fire whose identity matches a
+convicted failure. A run's identity is its fingerprint:
+a hash over the job's name, its payload hash, its
+normalized arguments, its input-manifest hash, and its
+interpreter and environment hash — venue, caller,
+timestamps, and run identifiers excluded, so a change
+of venue is a condition change, never a code change.
+Near-identity counts in two tiers: a payload differing
+only in formatting, comments, or whitespace is the same
+run; a changed payload failing with the same failure
+signature (error class, failing identifiers, and the
+setup-versus-assertion class) counts toward the same
+conviction at a higher threshold. Only executed failures
+convict: a fire that died before execution — in
+transport, dispatch, or admission — carries no verdict
+against the code and counts toward the venue or channel
+breaker instead. Conviction thresholds are configuration
+values with defaults: two consecutive executed failures
+with the same failure signature, three executed failures
+in total for one fingerprint, or aggregate venue
+wall-time on one fingerprint reaching three times its
+declared single-run duration. A re-proof inside one
+fire is part of that fire and never counts as a re-fire.
+
+A refusal is a circuit breaker, not a ban, and it
+carries no long realization window. It unlocks
+immediately on evidence of material change: the
+fingerprint changes; the job's header names an
+inter-fire change addressing the failure signature; or
+one half-open probe fires under changed conditions — a
+new lease generation or session, a different venue, a
+fresh venue classification of advancing or idle after
+saturation has cleared, or a reduced-scope probe form.
+Where no change evidence exists, the pure time fallback
+is one hour, one job-length bound. An explicit override
+with a reason and an expiry is journaled and counted,
+never silent and never renewed without a new reason. On
+conviction the diagnosis obligation attaches: the
+refusing record names the failure signature as the
+code's defect, and the owning lane's next act is
+diagnosis and cure, not a re-fire request.
+
+An unknown run state is a state with a deadline, never
+a parking place. Detection starts a clock stamped on
+the record: one supervision interval of stamp-and-spare
+with an active re-probe (process alive, counter moved,
+output grown), then a decision on the best evidence
+standing — write off and re-fire under changed
+conditions, or extend once with a new explicit
+deadline. An item may spend at most two such windows
+unknown in its life; past that it is written off to a
+dead-letter list for review off the critical path, and
+no lane waits on the review.
+
+A timeout reaps. At expiry the runner allows a short
+grace, then kills the whole process tree, and the
+reaper — not the job — issues the verdict, with the
+last progress counter attached. A timeout with no
+verdict inside one supervision interval is a defect of
+the runner. Per-job pid caps, stamped from the venue's
+envelope with a system reserve held outside every
+program budget, make one tenant physically unable to
+starve the venue: a runaway fails its own calls at its
+cap instead of consuming its co-tenants' budget.
+
+Placement is never by habit or by pin. The placer
+samples two eligible sessions and places on the less
+loaded, with a soft per-tree spread cap; scanning every
+session for the global least load is a refused form,
+because placers reading the same view herd onto the
+same session. A pin is an expiring exception recorded
+on the job's header with its reason, never a default
+and never a queue: a bind refusal, a saturated session,
+or a queue on the named session fails over in the same
+movement to the next live session that validates.
+
+Proof is proportional to the change. Selection is
+change-aware first — the tests and checks a change
+transitively touches — and an unknown or unmappable
+change widens to the full selection, never narrows on a
+guess. Results are cached by content hash over declared
+inputs, so unchanged work is never re-executed; a smoke
+subset runs first and the wider selection expands only
+on failure or low confidence; corpus and equivalence
+claims verify on a drawn sample sized to the claim,
+with the confidence and tolerance pair stated in the
+proof record, and any sample failure escalates to full
+verification. The full run is a scheduled backstop off
+the critical path, not a gate.
+
+A transfer moves in parts sized under its channel's
+measured single-file ceiling, each part independently
+retryable and resumable, with a manifest and per-part
+checksums verified at assembly. Each attempt's bound is
+drawn from the operation's remaining budget; retries
+run at one layer only, under a capped exponential
+backoff with jitter and an operation-level retry
+budget; and a circuit breaker per channel stops
+attempts into a wedged channel — no blind retry, and no
+whole-payload restart where a part retry serves.
+
+Operational decisions at a venue carry the two-word
+vocabulary. A HARD STOP names an act on the hard-stop
+floor, the specific authority it requires, and why no
+reversible variant exists. Everything else is a SOFT
+PAUSE: the work proceeds on its reversible variant or
+on other lanes, and the paused item carries a decision
+deadline with a pre-authorized default that executes on
+silence — approval as a veto window, not a gate. The
+recurring operational classes are pre-authorized in the
+supervision registry, each with its deadline and its
+default: re-firing under changed conditions, reassigning
+a lane, expanding a proof, ordering a landing, writing
+off an unknown run at its deadline, and using a
+journaled override. A decision once registered is
+re-opened only on named new evidence or at its review
+date; supervision checks execution against decisions,
+it does not re-litigate them. Sequencing and landing
+order are SOFT by default and escalate only on a named
+per-item dependency.
 
 ## Status vocabulary
 
@@ -1141,7 +1352,7 @@ refused before any class match is attempted, so no
 actuation path exists from an owner-class stop. Every
 actuation carries its proof — the lane's next conforming
 progress record naming the disposition's effect — and an
-unmet proof escalates; it never retries silently, and it
+unmet proof escalates; it never retries silently, and
 never converts the stop into an owner item.
 
 ## The record never verifies itself
@@ -1194,14 +1405,13 @@ fill a row.
 
 Residue — bindings and owners rows naming deleted or
 superseded seats — leaves by a recorded disposition,
-never a guess and never an open-ended escalation of rows
-whose seats are already known gone: each row is retired
-with a cause from the fixed vocabulary (`seat-deleted`,
-`superseded-by <handle>`, `lane-dissolved`), the cause
-carried verbatim in the served record thereafter, and
-the reconciler reports the row resolved, not drift. A
-row whose cause cannot be stated from the record stays
-`unresolvable` and is named once, with its evidence.
+never a guess: each row is retired with a cause from
+the fixed vocabulary (`seat-deleted`, `superseded-by
+<handle>`, `lane-dissolved`), the cause carried verbatim
+in the served record thereafter, and the reconciler
+reports the row resolved, not drift. A row whose cause
+cannot be stated from the record stays `unresolvable`
+and is named once, with its evidence.
 
 ## State is measured from records
 
@@ -1343,28 +1553,25 @@ the bindings layer, and enforcement is by the prose-length
 scanner. The same caps guard the frontend sources: in
 script files the file-head comment is the module kind,
 an interior block comment the function kind, and a run of
-line comments the comment-block kind. Prose documents intent, not execution, and serves
-six justifying categories: a non-obvious invariant, a
-refusal semantic, an ordering or atomicity constraint, a
-caller obligation, a safety or integrity rule, an
-inexpressible precondition. Never narration, measured
-figures, project vocabulary, or a restated rule. Changing
-code does not license growing its prose.
+line comments the comment-block kind. Prose documents
+intent, not execution, and serves six justifying
+categories: a non-obvious invariant, a refusal semantic,
+an ordering or atomicity constraint, a caller obligation,
+a safety or integrity rule, an inexpressible
+precondition. Never narration, measured figures, project
+vocabulary, or a restated rule. Changing code does not
+license growing its prose.
 
 Fixture discipline: default unit tests are offline,
 deterministic, and fast. There are no nondeterministic
 tests: a test that flakes is changed or dropped, never
 quarantined, never skipped into silence, and never
 retried into green. A test whose verdict depends on when
-it runs is nondeterministic in the same sense, full stop:
-a fixture or premise anchored on the current date or
-clock — true in some months, false in others — makes the
-gate say different things about the same code at
-different times, and "deterministic on any given day" is
-no defence of it. Time-anchored fixtures are the named
-class: a fixture's dates are derived from the test's own
-stated premises, never from the calendar the run happens
-to land on. Tests fake their live and timing
+it runs is nondeterministic in the same sense, full stop.
+Time-anchored fixtures are the named class: a fixture's
+dates are derived from the test's own stated premises,
+never from the calendar the run happens to land on.
+Tests fake their live and timing
 dependencies — no test waits on a real clock, a real
 network, or a real external state — and the determinism
 proof is repeated parallel runs, green every time.
@@ -1393,9 +1600,8 @@ bindings, held in the untracked binding layer; tracked
 code carries the handler mechanism and the persona's
 handlers only. Real workload data in a test or fixture
 is a defect of the same class as real workload data in
-code — the persona is the supply side that makes that
-enforceable, and a shape the persona cannot express is
-a gap in the persona, cured by extending it.
+code, and a shape the persona cannot express is a gap
+in the persona, cured by extending it.
 
 Tracked surfaces are register-required: where a tracked
 tree holds a set of entries a loader or gate acts on, a
@@ -1403,11 +1609,10 @@ tracked register names every member with its class, and
 a scanner checks the set against the register exactly,
 in both directions — an unregistered member fails, and a
 register entry with no member fails. What the machinery
-writes (run logs, run records, generated instance files)
-is never tracked, and its write surfaces carry ignore
-rules a scanner verifies by probe: an uncovered write
-surface is a finding in itself, because auto-commit and
-ordinary adds are how ignored-in-intent files become
+writes is never tracked, and its write surfaces carry
+ignore rules a scanner verifies by probe: an uncovered
+write surface is a finding in itself, because auto-commit
+and ordinary adds are how ignored-in-intent files become
 tracked in fact. Instance data lives in the deployment's
 untracked overlay, never in the register, which carries
 ids and classes in generic form only.
@@ -1416,14 +1621,13 @@ Scheduler job registration is declarative and
 commit-free: a job is a declaration its loader reads,
 never a tracked-tree commit, so creating a job changes
 no tracked file. The tracked jobs set is a closed
-enumeration of the generic system jobs — it holds the
-system's own jobs and does not grow by job creation.
-Instance jobs — a program's, a client's, a person's —
-are declared in the untracked overlay beside the tracked
-set, and the loader reads both. The register gate bounds
-the tracked set: a tracked job outside the enumeration
-fails, and amending the register never ratifies an
-instance entry into the tracked set.
+enumeration of the generic system jobs; it does not grow
+by job creation. Instance jobs are declared in the
+untracked overlay beside the tracked set, and the loader
+reads both. The register gate bounds the tracked set: a
+tracked job outside the enumeration fails, and amending
+the register never ratifies an instance entry into the
+tracked set.
 
 Test-tree mirroring: the test tree mirrors the source tree
 package for package, so a test file sits at the same
