@@ -30,9 +30,8 @@ minutes-per-item prices a 15–20-item lane at or under
 through the lane split, as the rule states. External:
 METR's task-completion time horizons put frontier
 agents' 50% horizon at roughly 50–110 human-expert
-minutes (Claude 3.7 Sonnet ~50; o3 ~110) — a one-hour
-agent wall-clock phase sits inside measured reliable
-scope. Covers: migration-class edit phases. Cannot
+minutes — a one-hour agent wall-clock phase sits
+inside measured reliable scope. Covers: migration-class edit phases. Cannot
 anchor: novel design, research.
 
 **Language-model-bound floor.** Basis: served output
@@ -99,11 +98,11 @@ is the register's honest state, not an omission.
   Models (metr.org/time-horizons; paper: Kwa et al.,
   "Measuring AI Ability to Complete Long Software
   Tasks", NeurIPS 2025): 50% time horizons ~50 min
-  (Claude 3.7 Sonnet) to ~110 min (o3), human-expert
-  task durations, 170-task suite.
+  to ~110 min, human-expert task durations, 170-task
+  suite.
 - SWE-bench Verified agent runtimes: myide benchmark
   (all 500 tasks, official harness): median
-  agent time 66 s per task. MiniMax-M2.5 eval (vendor):
+  agent time 66 s per task. A vendor model eval:
   mean end-to-end runtime 22.8 min per task at ~100
   tokens/s served output, ~3.5M tokens per task.
 - DeepSWE (Datacurve; AgentField harness comparison):

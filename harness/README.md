@@ -10,6 +10,10 @@ edit a file, run a shell command, present a file, offer
 tappable next actions). No generic file names one harness's
 tools or assumes one harness as the default agent.
 
+A harness's runtime bindings are registrations in the
+registry its platform keeps, resolved fail-closed by exact
+id — never literals carried in tracked code.
+
 ## Contents
 
 - `connector-setup.md` — consuming the harness connector:
