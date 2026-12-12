@@ -1194,27 +1194,28 @@ dead-letter list for review off the critical path, and
 no lane waits on the review.
 
 A run whose evidence has not advanced past its
-venue's clock is written off, not waited on. The clock
-is priced by venue character: one cadence (15 minutes)
-on an ephemeral session venue, whose frozen channel is
-terminal in practice; two cadences (30 minutes) on a
-persistent local machine, whose sleep, wake, and
-tunnel faces clear inside a cadence without the job
-being churned — and a write-off there makes no claim
-about the host, whose state is read fresh when it
-returns. On write-off the record terminalizes as
-written-off — no verdict is read from it in either
-direction — its live-attempt slot frees, and the job
-re-fires fresh on a venue that validates live at that
-moment, an idle one preferred. The same clock binds
-waits: a collection, product, or verification wait
-bound to a venue that is not answering writes off on
-that venue's clock, and the job re-runs fresh rather
-than the wait holding its campaign. Progress is
-evidence advance, never age: a run whose evidence
-advances inside its clock is never written off, however
-long it runs. A write-off disposes of the wait, never
-the work — the work re-fires; nothing is abandoned by
+venue's interval is written off, not waited on. The
+interval is priced by venue character: one supervision
+interval on an ephemeral session venue, whose frozen
+channel is terminal in practice; two supervision
+intervals on a persistent local machine, whose sleep,
+wake, and tunnel faces clear inside one interval
+without the job being churned — and a write-off there
+makes no claim about the host, whose state is read
+fresh when it returns. On write-off the record
+terminalizes as written-off — no verdict is read from
+it in either direction — its live-attempt slot frees,
+and the job re-fires fresh on a venue that validates
+live at that moment, an idle one preferred. The same
+interval binds waits: a collection, product, or
+verification wait bound to a venue that is not
+answering writes off on the interval of the venue it
+waits on, and the job re-runs fresh rather than the
+wait holding its campaign. Progress is evidence
+advance, never age: a run whose evidence advances
+inside its interval is never written off, however long
+it runs. A write-off disposes of the wait, never the
+work — the work re-fires; nothing is abandoned by
 being written off.
 
 A timeout reaps. At expiry the runner allows a short
