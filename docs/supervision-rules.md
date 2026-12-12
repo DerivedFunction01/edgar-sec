@@ -1193,6 +1193,22 @@ unknown in its life; past that it is written off to a
 dead-letter list for review off the critical path, and
 no lane waits on the review.
 
+A run whose evidence has not advanced for one
+supervision interval is written off, not waited on.
+Its record terminalizes as written-off — no verdict is
+read from it in either direction — its live-attempt
+slot frees, and the job re-fires fresh on a venue that
+validates live at that moment, an idle one preferred.
+The same clock binds waits: a collection, product, or
+verification wait bound to a venue that is not
+answering writes off on the same interval, and the job
+re-runs fresh rather than the wait holding its
+campaign. Progress is evidence advance, never age: a
+run whose evidence advances inside the interval is
+never written off, however long it runs. A write-off
+disposes of the wait, never the work — the work
+re-fires; nothing is abandoned by being written off.
+
 A timeout reaps. At expiry the runner allows a short
 grace, then kills the whole process tree, and the
 reaper — not the job — issues the verdict, with the
