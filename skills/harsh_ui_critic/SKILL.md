@@ -50,7 +50,7 @@
 
 - Everything outside a trusted instrument's boundary is in-scope for rendered review: the uncovered space joins the contract as cells the run must exercise itself, and the report names the boundary per instrument it relied on. A gate's green is evidence only inside its boundary; citing it outside the boundary is a reporting defect.
 
-- Worked example: a kit contrast gate enumerated status and content text against the surface backgrounds only, and stayed green while the same text rendered on its own status tints failed the contrast bar on hundreds of nodes — the tint pairs were outside the enumeration, so they were the critic's to check, and no run had checked them. Every enumeration has such an edge; this leg exists to find it before the verdict leans on the green.
+- Worked example: a kit contrast gate enumerated text against the surface backgrounds only and stayed green while the same text on its own status tints failed the contrast bar on hundreds of nodes — the tint pairs were outside the enumeration, so they were the critic's to check. Every enumeration has such an edge; this leg exists to find it before the verdict leans on the green.
 
 - The run's own instruments have boundaries too: a scan that reports counts without naming the rules behind them cannot be relied on for the rules it cannot name — record what each of the run's instruments does not report, and treat that space the same way.
 
@@ -72,7 +72,7 @@
 
 - Run a truncation measure as a named leg of the sweep, at every contract viewport: for every content-bearing text element — table cells, row titles and summaries, subtitles, labels, list-row text — compare the element's rendered content against its box. An element whose scroll width or height exceeds its client box while overflow is hidden, single-line-clamped, or line-clamped is truncated, and the leg's raw per-element output (element, viewport, content size, box size) attaches to the report.
 
-- Page-level geometry does not cover this measure: a truncated cell does not overflow the page, so an overflow or overlap leg stays green over a layout whose every content column is ellipsized — a dense data table shipped in exactly that state at phone width and passed a full critic run on this gap, its screenshots graded for layout while no leg measured whether the content could be read. An instrument boundary that excludes per-element content is recorded like any other, and the space outside it is this leg's.
+- Page-level geometry does not cover this measure: a truncated cell does not overflow the page, so an overflow or overlap leg stays green over a layout whose every content column is ellipsized. An instrument boundary that excludes per-element content is recorded like any other, and the space outside it is this leg's.
 
 - Ellipsis of content-bearing text at any contract viewport is a blocking finding: content the surface exists to serve is fully rendered, reachable by an expansion in place, or not claimed rendered. A tooltip that only a hover reveals is not a recovery at a touch viewport. Decorative text and text the surface itself serves as a summary of a reachable whole are outside the measure; the element's role decides, never its styling. An element clipped by the screen-reader-only technique is likewise outside the measure: it is not rendered content at any viewport, and its clipping is the technique itself, not a layout failure — a ruler that counts it reports the instrument, not the surface.
 
@@ -82,7 +82,7 @@
 
 - Run a block-separation measure as a named leg of the sweep, at every contract viewport: for every pair of sibling content blocks stacked on a surface — sections, cards, folds, resident blocks — measure the rendered bounding-box gap between consecutive blocks against the surface's section-gap token (the design system's named section spacing). A gap below the token is a separation defect, and the leg's raw per-pair output (block pair, viewport, measured gap, token) attaches to the report.
 
-- Page-level geometry does not cover this measure: a flush seam overflows nothing, obscures nothing, and truncates nothing, so the geometry, truncation, and dead-click legs stay green over a page whose sections sit directly against each other — a customer settings page shipped in exactly that state (a sign-in block flush against the section above it) and passed a full critic run on this gap, surfacing only when the owner screenshotted the live page. Composition between blocks is this leg's space, the way per-element content is the truncation leg's.
+- Page-level geometry does not cover this measure: a flush seam overflows nothing, obscures nothing, and truncates nothing, so the geometry, truncation, and dead-click legs stay green over a page whose sections sit directly against each other. Composition between blocks is this leg's space, the way per-element content is the truncation leg's.
 
 - A flush seam is a finding at Moderate; it is Major when the seam merges two distinct acts or forms into one visual block on a primary flow, or when one block's dress belongs to another surface — the cross-surface dress is read at the seam first.
 
@@ -198,15 +198,13 @@
 
 ## Why the census is graded on evidence
 
-- Persona journeys alone miss structural polish: they follow tasks, not surfaces — a surface visited only at desktop width, or only ever rendered with filled data, is effectively unvisited. The census legs close exactly those holes: surface-by-surface coverage, phone width, empty and filled renders.
-
-- Every census run is graded on evidence, not findings: a run whose legs produce no rendered evidence on the surfaces they cover has failed, even when it reports no defects. A run that finds nothing and evidences nothing has not run the census.
+- Persona journeys follow tasks, not surfaces — a surface visited only at desktop width, or only ever rendered with filled data, is effectively unvisited; the census legs close exactly those holes. And a census run whose legs produce no rendered evidence on the surfaces they cover has failed, even when it reports no defects: a run that finds nothing and evidences nothing has not run the census.
 
 ## Stress with hostile data
 
 - Feed the hostile leg production-shaped fixtures sourced from the surface's own served data, never invented payloads: before the leg runs, capture the payloads the surface actually serves — the same reads the rendered review drives — and draw the fixtures from that capture.
 
-- Set the floor from reality: for each data dimension the surface renders — payload and text length, list size, label and copy length, numeric magnitude — the fixture set includes the longest or largest real example the capture observed, verbatim where the harness allows. A synthetic extreme the product never serves tests a product that does not exist, and a tidy synthetic payload misses the shape that actually breaks rendering: a log-row class shipped broken on a real long command payload from the live app while every run's clean fixtures passed it, surfacing only when the owner screenshotted the live breakage.
+- Set the floor from reality: for each data dimension the surface renders — payload and text length, list size, label and copy length, numeric magnitude — the fixture set includes the longest or largest real example the capture observed, verbatim where the harness allows. A synthetic extreme the product never serves tests a product that does not exist, and a tidy synthetic payload misses the shape that actually breaks rendering.
 
 - Grow real copy the way localisation will — translations run roughly a third longer than the default language — applied to the captured strings, not to invented ones, and re-run the primary routes under the grown set before verdict.
 
