@@ -1195,6 +1195,10 @@ no lane waits on the review.
 
 A run whose evidence has not advanced past its
 venue's interval is written off, not waited on. The
+predicate is evidence due and not advanced: the
+interval runs from the last point at which the run's
+channel was due to produce evidence, so a run inside
+its own production interval is never written off. The
 interval is priced by venue character: one supervision
 interval on an ephemeral session venue, whose frozen
 channel is terminal in practice; two supervision
