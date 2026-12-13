@@ -933,6 +933,23 @@ choice differs only in sequence, not scope or outcome, and
 is never escalated as an owner blocker; only scope,
 outcome, and the hard-stop classes go to the owner.
 
+A landing is complete only on the target ref, never at
+commit creation. The seat moving the target ref names the
+expected current value, and the move fails closed when
+the ref no longer holds it: another seat's landing is
+never overwritten, reset over, or orphaned by a parallel
+move from the same base. On a moved ref, the landing
+re-forms on the new tip (rebase or cherry-pick), re-gates
+the affected surface where the new tip touches it, and
+moves the ref again under the same expected-value rule.
+Before the landing is reported, the seat reads the target
+ref back and verifies the landed commit is its ancestor;
+where the ref is published, the same ancestry check runs
+against the published ref. A commit that is not an
+ancestor of the target ref is unlanded work, whatever its
+gate verdict, and is recovered onto the current tip in
+the same movement that discovers it.
+
 ## Gates
 
 A gate scopes to the change: a lane's gate runs the tests
