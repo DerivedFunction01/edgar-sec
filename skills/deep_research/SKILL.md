@@ -120,6 +120,7 @@
 - Use `scoped_open_research` directly for a corpus-only pass with no external field in scope; use this skill's Pole T when external oracle, gold, or precedent is in scope, or when the novelty gate is required.
 - Use `research_basis_before_landing` directly to grade the load-bearing defaults of a settled package; run this skill's Pole I first when the exemplar field is still open, then the basis gate on what the pick locks.
 - Use `wide_research` for an enumerated input list with a shared output schema; an enumerated list is not an intake for this skill.
+- Route a verdict over a past experiment series — write-off audits, series appraisal, a never-tried inventory — to `retrospective_analysis`. It is not a research pass, and this skill's register does not carry verdicts over past work.
 
 ## External services
 
