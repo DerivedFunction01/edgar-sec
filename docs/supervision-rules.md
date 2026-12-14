@@ -913,6 +913,20 @@ step counts are declared on the status references (steps
 open, steps independent), and a plan with no declaration
 draws no row rather than a guessed one.
 
+Experiment series are appraised, not narrated. A
+programme whose work proceeds as a series of trials —
+items priced against a population, modified, and
+written off — appraises the series under the
+retrospective procedure (the retrospective_analysis
+skill): write-offs earned against the programme's
+declared modification ladder, the series classified
+progressive or degenerating on untouched-material
+prices, exhaustion claimed only over a compiled
+never-tried inventory. A narrative review of a series
+is not an appraisal, and a write-off that stands
+without its ladder audit is an unearned write-off
+wherever it is recorded.
+
 ## Landing and records
 
 Landing moves the record: whoever lands work that
