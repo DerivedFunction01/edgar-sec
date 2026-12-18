@@ -36,8 +36,8 @@ carrying the same content is complete without them.
 
 - [The inline class](#the-inline-class) — the four
   classes that bind mid-task, unprompted.
-- [Staffing](#staffing) — lane staffing, replacement,
-  the staffing floor, parallelism of staffing.
+- [Staffing](#staffing) — lane staffing, the staffing
+  floor, parallelism of staffing, seat-form defects.
 - [Blocked states and claimed instructions](#blocked-states-and-claimed-instructions)
   — verifying a claimed owner instruction; void claims.
 - [Waits on external conditions](#waits-on-external-conditions)
@@ -206,11 +206,11 @@ its work stands unlanded and nothing is in flight is
 surfaced as idle-with-unlanded-work, with the minutes
 since its last activity evidence.
 
-A completed stage with no successor staffed is a staffing
+A completed stage with no next stage staffed is a staffing
 defect: a program terminal-done, or with its referenced
 plan derived done, while its project holds approved
 unstarted plans and it fields no workers, is surfaced
-until a successor is staffed or the program closes.
+until the next stage is staffed or the program closes.
 
 No lane is called idle from its record alone: before a
 stall or staffing row reads a lane idle, the measure
@@ -218,8 +218,8 @@ cross-checks ground truth — the run-record store and the
 work record's modified stamps on its referenced plans.
 Work moving while the record stands frozen is a
 missing-record defect of its own class, carrying the
-checkpoint gap: the age of the lane's newest checkpoint
-against the armed progress-checkpoint cadence (a mechanism
+evidence gap: the time since the lane's records last
+advanced, read against the stall bound (a mechanism
 default; its value is owned by the bindings layer).
 
 Expected staffing is declared as lane records: one record
@@ -232,10 +232,12 @@ actual exactly as venue lanes do. A declaration is not
 its own yardstick: the declared count is checked against
 the staffable count, and a declaration below it is a
 staffing defect in itself, priced by the shortfall.
-Ping: the declaration stays live only while the lane
-pings; the ping is the lane's own checkpoint writes on
-the supervision cadence, never a separate manual act, and
-a missed ping raises the lane's row at once. Renew: at
+Ping: the declaration stays live only while the lane's
+records advance — run records for process-carried lines,
+the work record's own movement for the rest — and a lane
+whose records stop advancing raises its row at once. A
+checkpoint stamp is not a ping: no declaration is kept
+live by one, and no row is raised or cleared by one. Renew: at
 the estimate's end the lane renews with a new estimate or
 terminates; the record shows estimate against actual and
 the renewal count. Terminate: only on an explicit,
@@ -431,26 +433,36 @@ interval (a mechanism default; its value is owned by the
 bindings layer) escalates to the parent thread and stays
 escalated until a measure shows the program staffed.
 
-Replacement at the stall bound: a lane that misses one
-progress-checkpoint interval is replaced, not
-re-steered. The program's coordinator names a successor
-in the same movement the miss is measured, on the
-same commission — the same work item, branch, and caller
-lineage — and the successor begins work in that movement,
-never at the next queue pass; the takeover is recorded in
-the program's plan record, and the stalled lane stands
-down on that commission under the one-executor rule when
-the successor claims it. Re-driving a stalled lane
-happens inside the interval, never as a further wait past
-the bound. A miss with no successor named and working is
-a defect row naming the coordinator's non-response,
-addressed to the parent thread. A verified owner-gated
-wait is not a miss, and it is not non-response.
+A stall is a seat-form defect, not a staffing event. A
+line held by a seat — a thread doing the work itself —
+stalls when its records stop advancing, and the stall
+convicts the form, not the seat: the cure is re-homing,
+the stalled line's work moved to a process — a scheduled
+job or a venue run — whose runs are its measure, with
+the seat returning to directing and verifying. No
+supervision instrument names, creates, or expects a
+successor seat: a replacement seat inherits the stall's
+cause, because the cause is the form. A checkpoint stamp
+is never work and never evidence of work: it is
+bookkeeping a seat writes about itself, and no row is
+raised, cleared, or priced by one. Process-carried lines
+are measured by their runs — run records, terminal
+states, collected outputs — and a process that stalls is
+a run defect under the venue and job rules, cured at the
+process. A stalled seat-held line not re-homed is a
+defect row naming the owning coordinator's non-response,
+addressed to the parent thread. Two standing mechanisms
+exist only to feed the retired seat cadence and are
+cured by their owners under this ruling: a work-record
+harness arming a progress schedule on a seat-held item
+at its doing transition, and a scheduler cadence check
+over coordinator-held lines. A verified owner-gated wait
+is not a stall, and it is not non-response.
 
 The evidence is priced: every row serves its measured
 sentence — active workers, child workers, per-session run
 counts where a venue exists, idle-session minutes while
-any queue waits, and the checkpoint gap — and every
+any queue waits, and the evidence gap — and every
 stall-class row carries its stall duration, measured from
 when supervision first saw the row, alongside the measured
 size of the work it interrupts: the jobs run in the
@@ -485,7 +497,7 @@ depends on the fleet.
 The mechanism is generic and registry-driven: one
 evaluator supervises every program the same way, and
 everything program-specific — the lanes' handles, the
-checkpoint cadence, the staffing band, the escalation
+supervision cadence, the staffing band, the escalation
 bound, the venue, the standing rule text — is a
 declaration in the supervision registry, never a
 constant in the evaluator. A program onboards by
@@ -493,9 +505,9 @@ declaring its row; its values bind its lanes only.
 Declarations arrive two ways: a program onboarding, and
 arming — a work item's transition to doing arms a
 registry row for it from the work record, and a terminal
-transition retires the row. An armed row no checkpoint
-has named after two cadence intervals is itself a row:
-work armed and silent. Worktree presence is filesystem
+transition retires the row. An armed row no record
+advance has named after two cadence intervals is itself
+a row: work armed and silent. Worktree presence is filesystem
 ground truth alongside the records: declarations name the
 program's worktree roots, a standing worktree is
 unfinished work whatever any earlier claim said, a
@@ -581,11 +593,13 @@ The six fields:
   decided are never blocked states.
 - **Work record** — where progress is measured: the record
   the cadence reads.
-- **Cadence** — conforming progress-checkpoints on the
-  armed cadence while doing; one missed interval is a
-  stall. The cadence is a mechanism default; its value is
-  owned by the bindings layer and substituted at
-  instantiation.
+- **Cadence** — the supervision interval at which a
+  line's records are read. A line whose records have not
+  advanced across the stall bound is stalled; a stall on
+  a seat-held line is a seat-form defect (Staffing),
+  never a successor seat. The cadence is a mechanism
+  default; its value is owned by the bindings layer and
+  substituted at instantiation.
 - **Continuation** — a step landing staffs the next in the
   same movement; a turn ends only with work in flight, a
   complete report, or a blocked report satisfying the
@@ -601,7 +615,7 @@ handwritten variant is a defect.
 Start gate: a job body or work-record item with any
 contract field empty is not created, armed, or staffed.
 The starting thread restates the Objective verbatim in its
-first progress checkpoint.
+first progress record.
 
 Goal and plan files are pointer-only. A goal file — and a
 plan file in its header and standing sections — carries
@@ -655,13 +669,14 @@ an acknowledgement clears nothing.
 
 The classes: idle, serial, stall/seam, orphan,
 unreported, terminal, unlanded. Idle is armed or doing work with no
-conforming checkpoint past the stall bound and no
+record advance past the stall bound and no
 verified blocked basis (Blocked states and claimed
-instructions); serial is a program with
+instructions); on a seat-held line its disposition is
+re-homing, never a successor seat (Staffing). Serial is a program with
 parallelizable work running fewer than two active
 workers while a live session sits idle (Staffing);
 stall/seam is a step complete at lane level whose
-successor is unstaffed, or a landed hand-back nobody
+next step is unstaffed, or a landed hand-back nobody
 consumed (Plan shape and fan-out).
 
 Orphan, two shapes. The derived shape: a run record
@@ -754,9 +769,12 @@ named step, its inputs, and the output that proves it
 started; never a status request. No direct-to-lane
 channel is invented: lanes are ephemeral and no
 registry route names them, so the direct-lane rung
-routes via the coordinator. Successor staffing: when
-a step's landing is verified in the record, the
-successor step is staffed in the same movement.
+routes via the coordinator. Continuation and
+re-homing: when a step's landing is verified in the
+record, the next step is staffed in the same movement;
+when a stalled line is seat-held, the actuation is its
+re-homing to a process (Staffing), never a successor
+seat.
 Verify the act: every actuation records an
 expectation — the specific ground-truth change that
 must appear by the next run (a new run record, a
@@ -1402,8 +1420,8 @@ ruled dispositions are the standing forms — an
 execution-risk flag re-routes its flagged output in the
 same movement and the lane continues; an agent-clearable
 wait clears within the original approved scope; a missed
-progress interval staffs its successor in the same
-movement. Actuation requires a positive exact match of
+progress interval on a seat-held line is re-homed to a
+process in the same movement. Actuation requires a positive exact match of
 the stated cause against a register form; an
 unrecognized cause surfaces and is never actuated on a
 guess. The hard-stop register bounds the mechanism
@@ -1492,8 +1510,8 @@ is a body line naming the owner's message thread and
 the time — a claim without one is unverified, never a
 state. Owner-waiting declarations come from the
 work-record goal store, where they stand as a sticky
-field. Armed work with no checkpoint is unsupervised
-work, measured from the checkpoint stamps, not from
+field. Armed work with no record advance is unsupervised
+work, measured from the records, not from
 any post naming the todo. The plan-frontier shortfall
 is measured from the declared fan-out against the
 actual in-flight set.
