@@ -3,7 +3,7 @@
 ## Purpose and when to use
 
 - Use when a commission arrives as a concept, a wish, or a partial brief, and the decisions it leaves open would otherwise be settled silently during planning or building. The deliverable is a settled decision set — terms defined, choices ruled, defaults declared — produced before the downstream act consumes it.
-- Two modes, one discipline. Spec interrogation settles the decisions a plan or a build turns on. Design intake settles the decisions a UI surface turns on and ends in an approved design reference. A commission needing both runs interrogation first; the design mode consumes its settled set.
+- Two modes, one discipline. Spec interrogation settles the decisions a plan or a build turns on. Design intake settles the decisions a UI surface turns on and ends in an approved design reference and the persona set that reference serves. A commission needing both runs interrogation first; the design mode consumes its settled set.
 - Route the neighbours: decomposing settled work into steps is `coding_plan`; building to an approved reference is the build skills' work; judging a built surface against its approved reference is `harsh_ui_critic`. This skill settles decisions — it does not plan steps, build, or judge built work.
 
 ## Governing rules
@@ -14,6 +14,7 @@
 - Every question carries a recommendation, stated with its reason. Silence or a bare assent then still lands a considered decision, and a disagreement is a choice against a stated position rather than a blank.
 - Defaults are declared, not smuggled. Every decision the pass does not ask about is settled by a stated default, listed in the deliverable as an assumption with its basis; an unstated assumption discovered downstream is a defect of the pass.
 - Settled means written. A settled term enters the project's glossary in the glossary's own form; a settled choice enters the record the downstream act consumes — the plan's rulings, the design reference. A decision that lives only in the conversation is unsettled.
+- Personas are part of the settled record. Every surface the design mode touches carries a persona set: one persona per distinct user class the record shows, each stating who they are, the job they bring, the flows they run, and what each flow needs from the surface — the information it must show, the controls it must offer, the states it must survive, and the constraints of that persona's situation. A set with one entry standing for everyone is not a set.
 - Design intake ends in a reference, not a description. Its output is an approved design reference — a direction chosen from concrete options, its tokens locked in the project's token form — that a parity check can compare a build against. Prose about a design is not a reference.
 
 ## Procedure
@@ -29,13 +30,15 @@ Design intake:
 
 1. Read the record. Input: the commission and the surface's project. Act: as interrogation step 1, extended to the project's token form and its prior approved surfaces. Output: the open design decisions, record-settled or genuinely open.
 2. Ask the irreducible choices. Input: the open list. Act: under the same bound, ask only the product choices no record settles — who uses the surface, the core job it does, the platform and viewport class — each with its recommendation. Output: the settled choices; everything else defaults and is declared.
-3. Show directions, not vocabulary. Input: the settled choices. Act: produce two or three concrete direction options — layout concepts in prose or wireframe form, each with its token sketch. Output: the options set, from which the owner picks a direction.
-4. Lock the reference. Input: the chosen direction. Act: write the approved design reference and lock its tokens in the project's token form — the UI token template, or the UI kit's token file where the project carries the kit. Output: the approved reference the build and the parity check consume.
+3. Settle the personas. Input: the settled choices and the user classes the record shows. Act: author the persona set in the governing rule's form, one persona per distinct class, the staff and admin sides included where they exist. Output: the persona set, written with the project's design record, that the directions must serve and the downstream journey and parity checks will name.
+4. Show directions, not vocabulary. Input: the settled choices and the persona set. Act: produce two or three concrete direction options — layout concepts in prose or wireframe form, each with its token sketch and the flows it serves best. Output: the options set, from which the owner picks a direction.
+5. Lock the reference. Input: the chosen direction. Act: write the approved design reference and lock its tokens in the project's token form — the UI token template, or the UI kit's token file where the project carries the kit. Output: the approved reference the build and the parity check consume.
 
 ## Verification
 
 - Check the deliverable against the record it feeds: every question asked is one the record could not answer, spot-checked against its citations; every settled item stands written in its home — glossary, rulings, reference — not only in the transcript; the assumption list names every default the pass consumed.
 - Design intake verifies mechanically where the form allows: the locked tokens pass the project's contrast checks before the reference is called approved, and a reference a parity check cannot consume — no concrete direction, no locked tokens — is not approved, whatever its prose says.
+- The persona set is checked against the record: every distinct user class the record shows has a persona, every flow a persona names is a flow the surface actually offers, and the set stands written where the downstream checks name it — a set the critic's contract cannot name does not discharge this leg.
 - A pass that asked a question the record answered, exceeded the bound, or left a settled decision unwritten fails verification and is redone in the defective part.
 
 ## Anti-patterns
@@ -47,3 +50,5 @@ Design intake:
 - Chat-settled decisions: rulings that live only in the conversation.
 - Vocabulary-first design: asking the owner to name styles instead of showing directions.
 - Prose as a design reference: a description standing where a comparable reference is required.
+- Personas improvised downstream: the set authored by whoever builds or judges the surface, instead of settled in discovery.
+- The universal user: one persona standing for every class the surface serves.
