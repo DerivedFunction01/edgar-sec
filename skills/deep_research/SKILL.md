@@ -12,7 +12,7 @@
 - Run every pass as an exploration run, distinct from any implementation run: different instruction set, different success criteria, integration and selection only by the commissioning coordinator or owner, never by the generating lane.
 - Suspend the implementation-mode scope rules by name for the run: stay-in-scope, flag-not-pursue, final-statement form, and no-offers do not bind a divergence pass. Scope in this mode is territory plus budget plus stop condition, never the brief — departing from the brief is the deliverable, not a defect.
 - Give the pass a protected budget whose only deliverable is its register. Never append a divergence pass to the end of an implementation run; the implementation work consumes it.
-- Treat this separation as an extrapolation: the supporting evidence (March; Ordóñez et al.; O'Reilly & Tushman; Moreau & Engeset; Morrison & Milliken; Edmondson — full citations in the skill's sources note) is from human cognitive and organisational research, and no study measuring the effect in agent fleets is claimed.
+- Treat this separation as an extrapolation: the supporting evidence (March; Ordóñez et al.; O'Reilly & Tushman; Moreau & Engeset; Morrison & Milliken; Edmondson) is from human cognitive and organisational research, and no study measuring the effect in agent fleets is claimed.
 
 ## Bound the pass before starting
 
@@ -25,9 +25,9 @@
 ## Carry provenance on every item
 
 - Stamp every item with its source, its URL or specimen id, the date retrieved, its source tier, and its role: evidence, precedent, or inspiration. An item without provenance does not enter the register. In a corpus-internal pass the corpus itself is tier primary (source data) and its items carry the role evidence; the tier scheme's remaining levels apply to anything brought in from outside the corpus.
-- Use the tiers in descending weight: primary (official docs, filings, the served product itself, source data), reference implementations (widely used products in the same class), peer-reviewed or standards material, expert commentary, aggregators and search snippets (leads only, never cited as support).
-- Set a source's tier by lateral reading, never by its own self-description: investigate the source from independent sources, find better coverage of the same claim where one exists, and trace claims to their original context (Caulfield's SIFT; Wineburg & McGrew).
-- Split an exemplar source the same way: its observable mechanism — what the served product or published flow actually does — is primary, because the served product itself is primary; its self-reported outcomes (conversion, satisfaction, savings) are expert commentary at best and never enter the register as support. The date in a provenance stamp is the date the pass retrieved the item, never a search index's crawl date.
+- Tier the sources under `source_verification` (Governing rules): the tier ladder, tier-setting by lateral reading, and the split of observable content from self-description stand there.
+- Apply that split to exemplars: the observable mechanism is what the served product or published flow actually does; its self-reported outcomes (conversion, satisfaction, savings) never enter the register as support.
+- The date in a provenance stamp is the date the pass retrieved the item, never a search index's crawl date.
 - Never upgrade inspiration to evidence in the same pass. A Pole I pattern that later needs a factual claim re-enters as a Pole T pass or a `research_basis_before_landing` question.
 
 ## Gather at Pole T — test
@@ -109,7 +109,7 @@
 
 ## Run the pass in lanes
 
-- Fan the census, generation, and pricing or curation out over independent slices with `wide_research` as the fan-out engine and one shared register shape across lanes; use a signed-out web research agent for external-field gathering. Both are engines under this skill, not alternatives to it. A lane is one independent slice of the work: a corpus partition, a priced family, or — in a search field — one search batch run on one approach; the saturation condition counts lanes in that sense.
+- Fan the census, generation, and pricing or curation out over independent slices with one shared register shape across lanes; use a signed-out web research agent for external-field gathering — an engine under this skill, not an alternative to it. A lane is one independent slice of the work: a corpus partition, a priced family, or — in a search field — one search batch run on one approach; the saturation condition counts lanes in that sense.
 - Keep generation lanes independent under the rules above; lanes may share the census, the store, and each other's priced or curated results, and never share a generation set before pooling.
 - Run compute-bound census or clustering work under the caller's stated venue discipline, and author and grade locally where the venue adds nothing.
 - Post progress checkpoints at the caller's cadence, each carrying the coverage so far, the items derived, and the residual or saturation count, so a stalled pass is visible from its numbers.
@@ -119,9 +119,9 @@
 
 - Use `scoped_open_research` directly for a corpus-only pass with no external field in scope; use this skill's Pole T when external oracle, gold, or precedent is in scope, or when the novelty gate is required.
 - Use `research_basis_before_landing` directly to grade the load-bearing defaults of a settled package; run this skill's Pole I first when the exemplar field is still open, then the basis gate on what the pick locks.
-- Use `wide_research` for an enumerated input list with a shared output schema; an enumerated list is not an intake for this skill.
 - Route a verdict over a past experiment series — write-off audits, series appraisal, a never-tried inventory — to `retrospective_analysis`. It is not a research pass, and this skill's register does not carry verdicts over past work.
+- An enumerated input list with a shared output schema is not an intake for this skill: fan it out under the caller's lane discipline, with one shared register shape across lanes, rather than running it as a research pass.
 
 ## External services
 
-- External services (such as GitHub) are reached through your harness's connectors and integrations, in whatever form that harness exposes them.
+- Connector access follows `coding_implementation` (External services).
