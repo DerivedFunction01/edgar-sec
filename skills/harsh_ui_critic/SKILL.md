@@ -14,6 +14,8 @@
 
 - Name the approved design explicitly per surface — mock, frame, or prior approved build — or record "no approved design": the parity module is then skipped and the verdict for that surface is capped at `partial`.
 
+- Enumerate the shell inventory in the contract: every mode, view, and shell the build offers, each named with the persona and job it serves. A mode no persona's flow enters is a finding recorded before grading begins, and it caps the run at `partial` until the owner rules the mode in or out; a mode the contract does not enumerate is an unrun cell by the contract's own rule.
+
 - Refuse a verdict without a contract: an unscoped pass is an opinion, and an opinion cannot block or clear a release.
 
 ## Run in the standing shape
@@ -53,6 +55,8 @@
 - Worked example: a kit contrast gate enumerated text against the surface backgrounds only and stayed green while the same text on its own status tints failed the contrast bar on hundreds of nodes — the tint pairs were outside the enumeration, so they were the critic's to check. Every enumeration has such an edge; this leg exists to find it before the verdict leans on the green.
 
 - The run's own instruments have boundaries too: a scan that reports counts without naming the rules behind them cannot be relied on for the rules it cannot name — record what each of the run's instruments does not report, and treat that space the same way.
+
+- The boundary record covers the critic's own legs: the report names, per surface, which of the pattern-legitimacy families the run exercised — navigation architecture, component roles, chrome membership, shell singularity, content discipline, empty-state honesty, provenance, naming, token discipline, data realism — and an unexercised family is recorded as uncovered space like any other instrument edge, so a `passed` verdict cannot stand complete over a leg set that never contained the pattern cells.
 
 ## Run the mechanical sweep first
 
@@ -116,6 +120,8 @@
 
 - Check the per-state quality bars: loading prevents duplicate actions; empty states say which kind of empty it is; errors preserve the user's recoverable input and say whether a retry is safe; disabled controls say why they are disabled.
 
+- Force every list and table surface through the empty-state cause matrix: each reachable cause — first use, no results, cleared, no permission, failed load — is rendered and checked for cause-specific text within the two-sentence bound and at most one primary action, stated as a verb plus a noun. A failed load rendered as an empty result is a status-accuracy failure, and a blank container with no state rendered at all is a finding of the same class.
+
 - Judge composition, spacing rhythm, overlap and overflow, typography, and image quality on the rendered pixels, in both themes wherever the product has two — dark mode is its own pass with its own contrast pairs, never a toggle screenshot.
 
 - Measure, never estimate, the numeric bars: text contrast at least 4.5:1 (3:1 for large text and for non-text UI contrast), primary-action targets at least 24×24 CSS px with mobile primary actions expected at 44×44, and no horizontal overflow or obscured content at any named viewport. The target census counts every anchor and button, class-carrying or bare — a bare element is still a target, and an uncounted population is an enumeration gap.
@@ -126,7 +132,7 @@
 
 - Walk the five fidelity surfaces in order: typography, spacing and layout rhythm, colour and tokens, image quality, copy and content.
 
-- Close the comparison with an explicit original-vs-current checklist per surface — improved, missing, or not implemented with a recorded reason — so no gap between the approved design and the build passes silently.
+- Close the comparison with an explicit original-vs-current checklist per surface — improved, missing, or not implemented with a recorded reason — plus a fourth cell: unapproved additions. Elements, prose, badges, and shells present in the build and absent from the approved design are enumerated and priced by the legs that govern their class, so no gap between the approved design and the build passes silently in either direction.
 
 - Remember the split: regression tooling answers "did it change?", this module answers "does it match what was approved?" — a build that was never right passes every regression gate forever, and baselines are never auto-approved or auto-updated.
 
@@ -178,9 +184,25 @@
 
 - Census leg — served currency verdicts: a registry surface's rows carry their served currency verdict (the backend's per-row freshness record: binding state, verdict, reconcile age, last evidence); a row indistinguishable between a live binding and a dead one — same rendering for a handler bound to a live seat and one bound to a superseded or deleted chat — is a finding, as is any currency the row composes client-side instead of rendering from the served record.
 
+- Census leg — provenance: the served-currency rule generalized to every rendered identity string. The product title, surface titles, and brand marks are compared against the served payload and the brand record; pill and label text is scanned for version, build, and generation patterns; one surface's rendered records are cross-checked against the serving data. A rendered record with no served counterpart, and internal metadata rendered to the viewer, are findings. Provenance verdicts rest on the payload comparison, not the render: this leg's evidence is the payload diff, a named exception to the evidence hierarchy for derivation defects, which are invisible in the render by construction — a hardcoded string and a served string render identically.
+
 - Census leg — form structure: a multi-section form reads as grouped sections — dividers or visible grouping, one section vocabulary, and a per-section state summary (set, not set, needs attention) visible without opening the section; a stack of undifferentiated bars with no grouping and no state is a finding even when every field inside it works.
 
 - Census leg — editor form: an editor opens in the sheet/drawer pattern, never as an inline expansion that lengthens the page beneath it; and the same job takes the same form on every surface that offers it — one surface sheeting an editor while a sibling surface inlines its own copy of the same editor is a finding pair, judged against the pattern, not against whichever surface was built first. Geometry legs cannot see this class — an inline editor that grows the page is geometrically valid — so the leg compares forms, and a divergence is a blocking finding under the no-growth-by-expansion rule.
+
+- Census leg — navigation architecture: measure the primary navigation's form against the published bars for that form — 3 to 5 items in a bottom or top bar, 3 to 7 in a rail, a list in a sidebar — with a label on every item, exactly one item marked active, and exactly one primary-navigation region per width. Every item is exercised: a navigation item is a destination, never an action. The nav container is measured for horizontal scroll at every contract width: navigation does not scroll — where items exceed the form's bar, the sanctioned forms collapse through the platform's pane or drawer modes, and a scrolling strip is the defect, not the cure.
+
+- Census leg — component roles: every chip and tag on a graded face is classified by exercising it — filter-in-place, input token, suggestion, or metadata — and every pill is classified against the closed badge set: status, count, presence, or new/promo, within the length bars (a status badge at two words, a count badge at four characters) and non-interactive. A chip or tab serving as primary navigation, and a badge that takes an interaction, are findings of the blocking class; a tag carrying status or a badge carrying a sentence is role misuse inside content.
+
+- Census leg — chrome membership: inventory every persistent-chrome element and classify it against the fixed global set — identity, primary navigation, search, one create act, and the utility set (help, notifications, settings, profile, workspace switcher). At most one settings affordance stands visible, and no settings control renders before a settings surface opens; utilities are exercised and must open panels, never navigate. The chrome is compared across two sections of the product: identical modulo the active indicator and the title — per-section chrome divergence is a finding, as is any chrome element the set cannot classify.
+
+- Census leg — mode switch: where the contract's shell inventory names more than one mode, exercise the switch: the header and navigation landmarks stay mounted across it, and the incoming mode renders the same chrome tree. A mode that renders a different chrome tree is a parallel shell, whatever it calls itself.
+
+- Census leg — content discipline: inventory every text block over two sentences on a working surface and classify it — task-necessary status or error text, or user data; anything else is explanatory prose standing on a working face. First-run copy is verified absent after dismissal and after reload: teaching that stays on the face after its first run has become furniture. Settings descriptions are checked at one sentence each and for non-repetition of the control's own label.
+
+- Census leg — naming: list and detail headings are compared against the served object type and object names; titles are flagged for greetings, brand-name stuffing, and possessives; case is checked against the carried system's mandate; section headings are sampled against the project's glossary and persona vocabulary. A constant title standing over different objects is priced under the provenance leg's payload comparison, not here.
+
+- Census leg — token discipline: three measures. Icon positions are scanned for emoji and pictographs standing as icons. Computed fills, including gradient stops, are extracted and matched against the declared theme tokens, with status hues barred from non-status elements. Spacing samples are matched against the declared spacing scale, and one repeated component is box-measured across two surfaces for metric identity.
 
 - Coverage rule for the census: every admin and settings surface is exercised at phone width as well as desktop; a surface visited only at desktop width is unexercised for this census and is reported that way. Horizontal overflow at phone width is measured by the mechanical sweep's geometry leg — cite its output here rather than re-measuring it.
 
@@ -298,11 +320,11 @@
 
 - Block the release on any unresolved Blocker or Major, and on Moderates that sit in a primary flow or on a primary task; three or more Moderates on one route also block that route.
 
-- Apply the hard binary blocks with no discretion and no averaging: any critical or serious automated accessibility violation at WCAG 2.2 AA; any measured contrast or target-size failure against the bars above; any horizontal overflow or obscured content at a named viewport; any content-bearing text truncated at a contract viewport under the truncation measure; any stacked-block seam below the section-gap token at a contract viewport under the block-separation measure; any covered control whose opening grows the document by more than 2px with no overlay present at a contract viewport under the page-growth measure; any contract state left unexercised (the verdict is capped at `partial`); any in-scope route with no inspected screenshot (that route is `blocked`); an approved design exists but the parity module did not run (`blocked`).
+- Apply the hard binary blocks with no discretion and no averaging: any critical or serious automated accessibility violation at WCAG 2.2 AA; any measured contrast or target-size failure against the bars above; any horizontal overflow or obscured content at a named viewport; any content-bearing text truncated at a contract viewport under the truncation measure; any stacked-block seam below the section-gap token at a contract viewport under the block-separation measure; any covered control whose opening grows the document by more than 2px with no overlay present at a contract viewport under the page-growth measure; any contract state left unexercised (the verdict is capped at `partial`); any in-scope route with no inspected screenshot (that route is `blocked`); an approved design exists but the parity module did not run (`blocked`); a primary navigation that scrolls horizontally, or a chip or tab row serving as primary navigation, at any contract viewport; an interactive badge; settings controls standing in persistent chrome; parallel shells rendering divergent chrome trees; a failed load rendered as an empty result, or a blank container rendering no state; internal metadata — a version, build, or generation string — rendered to the viewer; a rendered record with no served counterpart under the provenance leg; an emoji or pictograph standing as an icon; a computed fill outside the declared theme tokens.
 
 - Compute the verdict from the run's matrix record, never narrate it: the record lists every contract cell — route × viewport × state × appearance, plus each census leg, journey, and hostile leg — marked exercised with inspected evidence, exercised without inspection, or unrun, and it is attached to the report as a run artefact.
 
-- Derive the cap mechanically, in this order: any unrun cell that leaves an in-scope route without an inspected screenshot makes that route `blocked`, and one blocked route makes the run `blocked`; a verdict claimed for a build no covering run examined leaves that surface `blocked` (unexamined); any other unrun cell or unexercised contract state caps the run at `partial`; `passed` requires a matrix with zero unrun cells. The issued verdict is the more severe of the findings verdict and the matrix cap.
+- Derive the cap mechanically, in this order: any unrun cell that leaves an in-scope route without an inspected screenshot makes that route `blocked`, and one blocked route makes the run `blocked`; a verdict claimed for a build no covering run examined leaves that surface `blocked` (unexamined); any other unrun cell or unexercised contract state caps the run at `partial`; a mode standing in the shell inventory that no persona's flow enters caps the run at `partial` until the owner rules it in or out; `passed` requires a matrix with zero unrun cells. The issued verdict is the more severe of the findings verdict and the matrix cap.
 
 - Read the same derivation on a deck's axes: the matrix record lists slide × theme × viewing form plus the deck-level cells, and an unrun cell that leaves an in-scope slide without an inspected render makes that slide `blocked`, and one blocked slide makes the run `blocked`; any other unrun declared cell — a viewing form, a deck-level leg — caps the run at `partial`. An element recorded unjudged under the reference-renderer contract counts as an unrun cell for the leg that would have judged it. Cells the deck profile retires are not unrun cells: a contract naming the profile never contained them.
 
