@@ -208,7 +208,7 @@
 
 - Anchor leg — external anchors: reference-first is the standing rule — a surface's design is anchored on the mass-market app whose pattern governs that surface class, unless the record shows a deliberate, ruled departure. Before judging any surface, name its anchor; the run report carries an anchor map (surface → anchor) for every surface exercised, including surfaces with no anchor finding.
 
-- Anchor leg — anchor provenance: take anchors from, in order, (1) the project's own record — a ruling or study that names the reference; then (2) the obvious platform governor for the class — the dominant calendar apps for calendars, the dominant payment dashboards for money forms, the operating-system settings idiom for settings, the spreadsheet app's workbook conventions for spreadsheets and exports, and the dominant accounting or payment dashboards for finance dashboards. A pattern proven in the owner's other shipped products and recorded for this project is also an anchor source: for a class with a named external governor it ranks below that governor, and above an unanchored invention. Familiarity or taste is not a source.
+- Anchor leg — anchor provenance: take anchors from, in order, (0) the instance's client-preference record, where one stands — the client's recorded preference outranks every anchor for the surfaces it covers; then (1) the project's own record — a ruling or study that names the reference; then (2) the obvious platform governor for the class — the dominant calendar apps for calendars, the dominant payment dashboards for money forms, the operating-system settings idiom for settings, the spreadsheet app's workbook conventions for spreadsheets and exports, and the dominant accounting or payment dashboards for finance dashboards. A pattern proven in the owner's other shipped products and recorded for this project is also an anchor source: for a class with a named external governor it ranks below that governor, and above an unanchored invention. Familiarity or taste is not a source.
 
 - Anchor leg — UNANCHORED: a surface for which no anchor can be named is filed as UNANCHORED — an invented-shape risk. The finding proposes an anchor for the owner's ruling; the critic never silently adopts its own nomination.
 
@@ -347,6 +347,12 @@
 - Read the project's instance file before the contract step whenever one exists for the project under criticism: it declares the project's flows and personas, its approved-design locations, its exemplar set, and its own defect taxonomy with the classes that project has actually shipped.
 
 - Let the instance add hard blocks and named checks; never let it relax the generic bars, the evidence rules, or the verdict vocabulary.
+
+- Read the instance's client-preference record where one stands: where the project has a client — a named decision-maker whose picks govern the product — the instance declares the record of that client's preferred UI and UX: their recorded picks, their approved mockups, and their correction rounds. For every surface that record covers, it is the bar: parity and the pattern-legitimacy legs judge the build against the client's preferred form, not the generic professional pattern.
+
+- Apply the precedence where the two conflict: the client's recorded preference governs, and the finding names the conflict — the client's preference against the professional default it displaces — rather than filing the client's chosen form as a defect. The professional-pattern legs are the default bar only where the client has not spoken.
+
+- Carry the absence honestly where the client has not spoken: the contract and the report name, per surface, whether the bar was the client's record or the professional default, and outstanding client decisions are recorded as uncovered preference, never filled silently from the generic bars — a surface graded on the default is reported as graded on the default.
 
 - Keep project facts out of this core: a defect class enters the generic skill only when it is stated without any project's names, surfaces, or history.
 
