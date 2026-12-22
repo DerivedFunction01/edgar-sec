@@ -16,6 +16,14 @@
 
 - Challenge's machinery stands in `challenge.md`: the claim attacks, and the component-intent census that is its centre of mass. Review's machinery stands in `review.md`. This file is the shared core and the index: what binds both modes stands here, and nothing mode-specific does.
 
+## Run a persona blind, when the commission says so
+
+- A commission may name the blind persona form: persona tasks are authored by one party and run by a challenger who is barred from the design intent, the design of record, and every register's expected answers — the persona's settled contract is the challenger's whole brief, and what the drive encounters is the run's whole evidence. The form's machinery stands in `challenge.md`; the separation binds here because it staffs the run: a challenger who has read the expected answers is not blind, whatever the commission calls the run.
+
+## When the commissioned object does not exist
+
+- Both modes presume an object — a build to grade, a delivery's claims to attack. Where the commissioned object does not exist at all — no build, no checkpoint, no delivery stands for the item under commission — the run still issues its report, against the gap: the report names the missing object, and lists the items it should have carried as defects against that named gap. This is a distinct state from the unexercised leg inside a run over an existing object: unexercised says the run did not reach a part of something that stands; the absent object says there was nothing to reach, and a report that issues nothing because nothing stood has suppressed the finding the commission existed to produce.
+
 ## Write the contract before judging anything
 
 - Open every run by writing a falsifiable scope contract: the mode (Review, or Challenge with the claim set it attacks), the routes and flows in scope, the actor and job for each flow, the viewports, the states to exercise, the approved-design reference for each surface, and the pass condition.

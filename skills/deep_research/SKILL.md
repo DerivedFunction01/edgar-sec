@@ -37,6 +37,20 @@
 - Admit external sources only as oracle, gold, precedent, or contradicting evidence — never as the source a hypothesis is derived from.
 - Split a cluster only when its specimens differ on a feature the material itself carries, and merge clusters whose specimens share every feature the census measured.
 
+## Gather the user-review corpus, when the question is friction
+
+- When a Pole T question asks why users rate, abandon, or complain about a class of products, user reviews and complaint records are a corpus class of their own, gathered in this form rather than as general web text. The corpus is primary evidence about friction; the products' own descriptions of themselves remain self-description under the provenance split.
+
+- Group the corpus by user intent — the job the user was attempting when the friction struck — never by topic cluster or by product: the same intent recurs across products, and the grouping is what makes products comparable. Carry each item in the users' own terms: the complaint pattern stated as users state it, not translated into the vendor's or the researcher's vocabulary.
+
+- Stamp each item with its own schema: the intent group; the complaint in the users' terms; the evidencing products; the stated consequence (the work lost, the task abandoned, the workaround adopted); the solving update — the patch, release, or competitor's shipped change that cured it — cited where one exists, or its absence named as part of the item; and a source-strength mark of its own — strong, single-source, or thin — graded on the item's evidence (independent convergence, first-party record, sample size), which is a different axis from the source tier the provenance stamp carries: a first-party changelog is tier-high and may still be single-source for the pattern it names.
+
+- Run the comparative frame as a stated step: within each product class the corpus covers, set the low-rated case against the large-user-count or high-rated case, and state what the surviving product does differently on the evidenced frictions. Keep rating sources separate where they diverge — a store rating and a review-site rating for the same product are two measurements, and a split between them is itself an item.
+
+- Declare the dedicated axes at intake: beside the intent groups, a friction pass may run standing axes at the same depth — text (labels, error copy, naming), components (search, filter, list, detail, form behaviour), and controls placement — each gathered as its own section of the register, because friction in those layers is invisible to intent grouping alone: the same label defect strikes every intent that touches it.
+
+- Close the pass with a mapping: each surviving friction item is mapped to the candidate it proposes for the caller's own register — the surface, task, or claim it would convict — stated as candidates for the commissioning coordinator to adopt, never as register rows this pass writes into another record.
+
 ## Gather at Pole I — inspire
 
 - Search the external field divergently, by family: organise exemplars by the distinct approach they embody, not by source or by surface styling, and keep searching until the bound's saturation condition is in view.

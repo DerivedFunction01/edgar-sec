@@ -68,6 +68,18 @@ List the 3-5 files most critical for implementing this plan, one backticked repo
 - `path/to/file2`
 - `path/to/file3`
 
+## Annex — plans that claim a register
+
+- A plan of this class has an external register as its object, not only a codebase: its steps claim rows of a named register — a gap register, a defect register, a findings list — and the plan's completeness is a claim about that register, not about its own step list. The class is declared in the plan's header (`Register:` naming the register and its standing count at authoring), and a plan of this class carries the machinery below in addition to the standard form.
+
+- The claim ledger is a required section (`## Claim ledger`): every row of the register is either claimed by exactly one step, or named as left standing with its reason. The ledger is stated per row or per contiguous row range where the claiming step is uniform, and its totals reconcile to the register's standing count on the face of the plan.
+
+- Validation for this class adds three checks, run before the plan is called finished: exactly-once — no register row is claimed by two steps, and no step claims a row another live plan's ledger already carries; left-standing — every unclaimed row is named with its reason, so an unclaimed row is a decision, never an oversight; and reconciliation — claimed plus left-standing equals the register's standing count, with any discrepancy stated as a defect of the ledger, not absorbed by adjusting a total.
+
+- Supersession is accounted against the prior plan's ledger, row by row: where this plan replaces an earlier plan over the same register, the ledger states, per row the earlier plan claimed, whether this plan carries the claim, drops it (the row returns to standing, named), or re-claims it under a different step — and rows the earlier plan left standing that this plan claims are named as newly claimed. A superseding plan whose accounting skips a row of its predecessor's ledger is unfinished.
+
+- Adoption for this class is gated on a pre-adoption challenge: the plan stands unadopted until a challenge over it — run in the challenge form the deployment carries, against the register itself — has been answered item by item, and the challenge's convictions are folded into the ledger before adoption. The ledger checks above run mechanically first, so the challenge spends itself on the plan's judgements, not on collisions a count would have caught.
+
 ## Save the plan to `.plans/`
 
 - Write every plan to a `.plans/` folder at the root of the target repo or project being planned. If the task is not tied to a repo, use a `.plans/` folder at the workspace root. Create the folder if it does not exist.

@@ -38,6 +38,18 @@ Challenge attacks claims and censuses components against their references, under
 
 - Interrogate first-glance presence the same way: why a present element announces itself on arrival, or does not, is read off the rendered face — position, dress, and naming at the width the persona works at. A capability that does not announce itself is presumed hidden, and the presumption is defeated only by the face's own evidence.
 
+## Run the blind persona annex
+
+- Under a blind commission, the persona contracts are executed as drives, not read as documents. Task authoring and task running are separated: the coordinator authors the tasks from the settled persona set — the contract's starting state, loop, completion condition, and cost bound — and the challenger runs them. The challenger is barred from the design intent, the design of record, the exemplar and seed sets' expected answers, and every register that states what the build was supposed to do; the contract is the whole brief.
+
+- The drive-not-reading rule is the annex's evidence rule: a persona-leg finding counts only from what the drive encountered — the face as rendered, the acts as performed, the state as it stood when the thread was followed. Anything the challenger knows from source, from the claimant's record, or from the design's own account of itself files as source-grade evidence at the core's lowest level: it may aim a drive, and it never stands as a drive finding.
+
+- A task the challenger cannot complete is recorded as a finding at the point the thread was lost — the last state reached, the act that could not be performed or found, and the cost spent to that point — never as an incomplete run to be finished later. Losing the thread is the persona evidence the form exists to produce: the persona, holding only the contract, could not get there from here.
+
+## Verify the evidence nodes behind a claim
+
+- Where a claim rests on evidence the claimant cites — a capture, a record, a prior run's artefact — attack the node, not only the claim: the cited evidence must stand in the claimant's own published set, node by node, as the object the claim says it is. A node that does not stand in that set, and a node that stands as another object's bytes — an earlier delivery's capture carried behind a later delivery's closure claim — falls the claim on that ground, whatever the claim's other merits. The verdict carries the gap on its face: the claim, the node cited, and the state the node was found in.
+
 ## Attack claims with grounded attacks
 
 - Attack each claim with the strongest attack that can be grounded. An attack names its ground: a seed — a specimen or exemplar that handles the same constraint — a published bar, or a rendered counterexample from the build itself. An attack with no ground is opinion: it is recorded as no attack, and it moves nothing. Attacks on flow and navigation claims are grounded in seeds and personas before any other source.
