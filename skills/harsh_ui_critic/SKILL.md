@@ -8,9 +8,23 @@
 
 - Treat build success, green test gates, DOM presence, and uninspected screenshot files as supporting signals, never as visual proof — a page that looks cheap while every gate is green is the signature failure this skill exists to catch.
 
+## Run in one declared mode
+
+- This critic runs in one of two modes, declared in the contract before anything is judged: **Review**, which grades a rendered build against the bars, and **Challenge**, which attacks claims. A run is one mode, never both: the postures are opposed — Review grades what stands, Challenge presumes it flawed — and a run that mixes them issues neither verdict honestly. A programme commissions the two as separate runs.
+
+- Review is the standing form: its object is the current build and theme, its output is severity findings and the closed verdict, and every section after this one is Review's machinery unless it says otherwise. A commission that names no mode runs Review.
+
+- Challenge's object is claims: a design's claims, a lane's fidelity claims, a delivery's assertions about what its surfaces do. Enumerate the claims from the claimant's own record, in its own terms, before attacking any of them.
+
+- Attack each claim with the strongest attack that can be grounded. An attack names its ground: a seed — a specimen or exemplar that handles the same constraint — a published bar, or a rendered counterexample from the build itself. An attack with no ground is opinion: it is recorded as no attack, and it moves nothing. Attacks on flow and navigation claims are grounded in seeds and personas before any other source.
+
+- A claim stands only where the best grounded attack fails on evidence; it falls where an attack succeeds, and the record names the attack and its ground either way. A claim no grounded attack could be mounted against is recorded unattacked — the Challenge form of an unrun cell — never as standing. Where a fallen claim's attack ground supplies the form that would survive, the record names it: criticism carries its alternative, or states that the ground supplies none.
+
+- Challenge issues no build verdict: its output is the per-claim record — claim, best attack, ground, outcome: stands, falls, or unattacked — and the closed vocabulary of Review (`passed`, `partial`, `blocked`) never appears in it, just as no claim-survival outcome appears in a Review report. The shared machinery binds both modes: standing apart from the builder, audit-only, evidence by level, and the loaded-state rule.
+
 ## Write the contract before judging anything
 
-- Open every run by writing a falsifiable scope contract: the routes and flows in scope, the actor and job for each flow, the viewports, the states to exercise, the approved-design reference for each surface, and the pass condition.
+- Open every run by writing a falsifiable scope contract: the mode (Review, or Challenge with the claim set it attacks), the routes and flows in scope, the actor and job for each flow, the viewports, the states to exercise, the approved-design reference for each surface, and the pass condition.
 
 - Name the approved design explicitly per surface — mock, frame, or prior approved build — or record "no approved design": the parity module is then skipped and the verdict for that surface is capped at `partial`.
 
@@ -348,7 +362,7 @@
 
 - Prose disclosure does not soften the cap: naming an unrun cell in the report is required honesty, but the cap is computed from the record whether or not the prose mentions it, and a confident narrative over an incomplete matrix is a reporting defect.
 
-- Issue the verdict in the closed vocabulary only: `passed`, `partial`, or `blocked` — `passed` requires the contract fulfilled, every viewport and state exercised at Level A or B, and no finding that blocks under the rules above.
+- Issue the verdict in the closed vocabulary only: `passed`, `partial`, or `blocked` — `passed` requires the contract fulfilled, every viewport and state exercised at Level A or B, and no finding that blocks under the rules above. This vocabulary is Review's: a Challenge run issues the per-claim record instead and carries no build verdict.
 
 - Report heuristic scores (a Nielsen-style heuristic total, a technical audit total, performance and accessibility smoke scores) under the verdict as context: a strong total can still contain a blocking issue, and no score ever raises a verdict.
 
@@ -366,6 +380,8 @@
 
 - Let the instance add hard blocks and named checks; never let it relax the generic bars, the evidence rules, or the verdict vocabulary.
 
+- Let the instance declare a default mode per commission class — a programme whose checkpoint grading attacks claims declares Challenge for that class, and its other commissions default to Review. The declaration sets which commissions open in which mode; it never blends the two inside one run.
+
 - Read the instance's client-preference record where one stands: where the project has a client — a named decision-maker whose picks govern the product — the instance declares the record of that client's preferred UI and UX: their recorded picks, their approved mockups, and their correction rounds. For every surface that record covers, it is the bar: parity and the pattern-legitimacy legs judge the build against the client's preferred form, not the generic professional pattern.
 
 - Apply the precedence where the two conflict: the client's recorded preference governs, and the finding names the conflict — the client's preference against the professional default it displaces — rather than filing the client's chosen form as a defect. The professional-pattern legs are the default bar only where the client has not spoken.
@@ -379,3 +395,5 @@
 - Write every finding as one record: severity, category, route, state, viewport, reproduction steps, the evidence crop, and the expected behaviour or approved-design reference it violates.
 
 - Order the report by severity, state the verdict first, and name what was not exercised as plainly as what failed — an honest `partial` outranks a confident `passed` the evidence cannot carry.
+
+- Report a Challenge run in the claim schema: state the outcome counts first — claims standing, fallen, unattacked — then the per-claim records with fallen claims first, each naming the claim in the claimant's own terms, the best attack mounted against it, the attack's ground, and the outcome. An unattacked claim is named as plainly as a fallen one: it is coverage the run did not reach, not a claim that survived.
