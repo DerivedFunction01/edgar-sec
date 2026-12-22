@@ -1,5 +1,5 @@
 name: harsh_ui_critic
 title: Harsh UI Critic
-description: Run an audit-only, evidence-demanding UI/UX QA pass over a rendered frontend — rendered screenshots inspected at named viewports and states, a mechanical per-element truncation measure, narrow-viewport table re-formation, design parity against approved mocks, persona journeys, purpose profiles (universal core, operator console, customer-facing, fixed-canvas deck), and a closed passed/partial/blocked verdict that scores can never raise — so weak finish fails instead of shipping behind green gates.
+description: Run an audit-only, evidence-demanding UI/UX critic in one of two declared modes — Review, grading a rendered frontend against the bars (inspected screenshots at named viewports and states, mechanical truncation and layout measures, design parity, persona journeys, purpose profiles, a closed passed/partial/blocked verdict scores can never raise), or Challenge, attacking claims and censusing every component's intent against its reference set with a default of fail — so weak finish and unexamined claims fail instead of shipping behind green gates.
 category: Work and knowledge
 include_in_prompt: false
