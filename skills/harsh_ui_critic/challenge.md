@@ -1,6 +1,6 @@
 # Harsh UI Critic — Challenge mode
 
-Challenge attacks claims and censuses components against their references. The shared core — standing apart, the contract, the run shape, evidence by level, the project layer — stands in `SKILL.md` and binds this mode. The default is fail: every claim, element, and flow enters failed, and stands only on the evidence this file names.
+Challenge attacks claims and censuses components against their references, under the shared core in `SKILL.md`. The default is fail: every claim, element, and flow enters failed, and stands only on the evidence this file names.
 
 ## Take the claims as the object
 
