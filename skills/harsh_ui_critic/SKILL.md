@@ -62,7 +62,7 @@
 
 - Read the project's instance file before the contract step whenever one exists for the project under criticism: it declares the project's flows and personas, its approved-design locations, its exemplar set, and its own defect taxonomy with the classes that project has actually shipped.
 
-- Read the persona set as the settled record it is: the instance's set stands in the form `bounded_discovery` settles — evidence, primary loop, and incumbent benchmark per persona. A journey, census, or Challenge leg that names a persona outside the set, and a set declared without its settled fields, are recorded as contract gaps, never silently absorbed by improvising the missing persona at the table.
+- Read the persona set as the settled record it is: the instance's set stands in the form `persona_discovery` settles — evidence, primary loop, and incumbent benchmark per persona. A journey, census, or Challenge leg that names a persona outside the set, and a set declared without its settled fields, are recorded as contract gaps, never silently absorbed by improvising the missing persona at the table.
 
 - Let the instance add hard blocks and named checks; never let it relax the generic bars, the evidence rules, or the verdict vocabulary.
 
