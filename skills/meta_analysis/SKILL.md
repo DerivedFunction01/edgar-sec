@@ -35,6 +35,8 @@
 - Audit the auditors as a standing leg, not an exception: pass-rate and severity drift over the grading system's own history — a system whose pass rate climbs while its findings thin is itself the finding, the all-passing critic being the limiting case; chance-corrected agreement where two graders cover the same work, since raw agreement flatters a pass-mostly panel; calibration items with known outcomes run through the graders unlabelled; and an external or fresh-context inspection sample of grades already issued.
 - A metric the programme is graded by becomes a target and degrades: where a self-claim rests on a metric the programme also optimises, the claim is tested against a measure the programme does not steer by, or recorded as untested on that leg.
 
+- Price the evidence class behind every passing claim: a claim about a rendered face that rests on the programme's own passing tests rests on instruments written to catch the defects already known — the unseen defect is exactly what they cannot certify. Where the environment offered capture, a passing claim about appearance or behaviour with no captured-and-inspected visual proof in its evidence is discounted to untested on that leg, and the census names the claims standing on test passage alone.
+
 ## Standing quality claims
 
 - Classify every standing quality claim before testing it: mechanical, measurement, or judgment. A claim discharged by the wrong class of evidence is a finding in itself — a judgment claim closed by a scanner, a measurement claim closed by assertion, a mechanical claim closed by sampling.

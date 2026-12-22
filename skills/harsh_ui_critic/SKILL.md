@@ -50,6 +50,8 @@
 
 - Count a screenshot as evidence only if you opened and inspected it in this run: a file that exists but was never looked at has no evidence value, and a fresh empty state cannot verify a populated one.
 
+- Capture the visual proof yourself wherever the environment offers capture: where a scripted or manual screenshot is available in the environment, an appearance or behaviour claim graded without captured-and-inspected proof is graded on nothing — a glance at the code is not the face, and a passing test suite certifies only the defects its tests were written to catch, never the ones nobody wrote for. The capture is the run's own act, by script or by hand; it is never escalated to the owner, and a defect the owner finds by looking, that an available capture would have shown, is charged to the run as a grading failure. Where the environment offers no capture, the run records the gap as an environment limit on its face — it does not quietly substitute code reading for the missing proof.
+
 - Grade served data from the loaded state: any leg whose subject is served data — provenance, served currency, register and data surfaces, data-representation checks of any kind — is exercised with data standing and a record opened, read as the operator reads it. A leg that never reached the loaded state is recorded unexercised, never passed: the empty state is evidence about the empty state only.
 
 - Capture only settled, fully revealed content: before a screenshot or a media census, scroll every scrollable container through its full range and wait for rendered media to load — a capture of an unscrolled container manufactures findings (unloaded media read as missing) and hides real ones inside the container's own fold.
