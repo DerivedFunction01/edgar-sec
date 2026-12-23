@@ -22,6 +22,8 @@ Challenge attacks claims and censuses components against their references, under
 
 ## Name the references for each intent
 
+- References come from the corpus first: the reference modules (`reference-buttons.md`, `reference-forms.md`, `reference-data.md`, `reference-surfaces.md`, `reference-composites.md`, `reference-distinctiveness.md`) carry the converged form, contested axes, dimensions, and defaults for the families they cover, and a par judgment cites the corpus entry it grades against. A family the census enumerates that the corpus does not cover is recorded as a reference gap — the run's depth level decides whether it is researched (Level 2 and above) or left standing as a gap (Level 1); it is never filled by improvising a reference set at the table.
+
 - For each element's intent, name the reference set: which shipped SaaS applications, software, games, or internal work carry that same component — the same glyph, icon, media form, or text form — for that same intent. The reference is matched on intent, never on surface resemblance: a component that looks like the build's but does a different job is no reference for it.
 
 - An intent for which no reference can be found is recorded as a reference gap, and the element stands unjudged on the par axis — recorded as a gap in the reference corpus, never passed over in silence and never graded against a neighbouring intent's references.
@@ -57,6 +59,10 @@ Challenge attacks claims and censuses components against their references, under
 - Attack each claim with the strongest attack that can be grounded. An attack names its ground: a seed — a specimen or exemplar that handles the same constraint — a published bar, or a rendered counterexample from the build itself. An attack with no ground is opinion: it is recorded as no attack, and it moves nothing. Attacks on flow and navigation claims are grounded in seeds and personas before any other source.
 
 - The component census is the attack machinery for surface claims: a claim about a surface is attacked through its elements' intents, reference sets, par judgments, alternatives, and visibility, and a claim whose elements were never censused is unattacked, whatever else was read.
+
+## Grade the unexamined default
+
+- A surface that stands on every family bar can still fall here: under the distinctiveness module (`reference-distinctiveness.md`), the run tests whether the surface's visible choices were made or merely shipped — token values equal to a named library's published defaults for their version, the recognised tells counted and stacked under the module's threshold, the identity layers checked for work actually done. Passing the converged forms is the floor of this attack, not its ceiling: the claim a converged surface implicitly makes — that its choices are its own — is a claim, and it is attacked like one.
 
 ## Record the outcome per claim
 

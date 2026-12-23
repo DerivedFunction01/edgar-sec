@@ -14,7 +14,7 @@
 
 - Review is the standing form: its object is the current build and theme, and its output is severity findings and the closed verdict. A commission that names no mode runs Review.
 
-- Challenge's machinery stands in `challenge.md`: the claim attacks, and the component-intent census that is its centre of mass. Review's machinery stands in `review.md`, and the polish census stands in the census modules — `census-structure.md`, `census-content.md`, `census-data.md`, `census-friction.md`, and the modules added as the family census assigns them — each carrying its family of legs under this core. This file is the shared core and the index: what binds both modes stands here, and nothing mode-specific does.
+- Challenge's machinery stands in `challenge.md`: the claim attacks, and the component-intent census that is its centre of mass. Review's machinery stands in `review.md`, and the polish census stands in the census modules — `census-structure.md`, `census-content.md`, `census-data.md`, `census-friction.md`, and the modules added as the family census assigns them — each carrying its family of legs under this core. The reference corpus stands in the reference modules — `reference-buttons.md`, `reference-forms.md`, `reference-data.md`, `reference-surfaces.md`, `reference-composites.md`, `reference-distinctiveness.md` — carrying the converged forms, contested axes, dimensions, and defaults that Challenge's reference step and the standing-face census judge against, so references are loaded, not improvised. This file is the shared core and the index: what binds both modes stands here, and nothing mode-specific does.
 
 ## Run a persona blind, when the commission says so
 
@@ -26,7 +26,7 @@
 
 ## Census the standing face
 
-- A programme's surfaces also stand under a standing-face census: a commission class whose object is the deployed face entire — every surface, at every width the contract names — run under Challenge's component-intent census machinery without a claim set. The census covers composition and grouping, each element's intent and its par against its references, and each component's form at each viewport; its deliverable is the census artefact itself, and its findings stand as defects against the face. Delta commissions never substitute for it: a face can pass every claim made about its changes while its standing composition, glyph intents, and viewport forms go uncensused, because no claim's attack reached them.
+- A programme's surfaces also stand under a standing-face census: a commission class whose object is the deployed face entire — every surface, at every width the contract names — run under Challenge's component-intent census machinery without a claim set. The census covers composition and grouping, each element's intent and its par against its references, and each component's form at each viewport, graded against the reference corpus's bars for the families present; its deliverable is the census artefact itself, and its findings stand as defects against the face. Delta commissions never substitute for it: a face can pass every claim made about its changes while its standing composition, glyph intents, and viewport forms go uncensused, because no claim's attack reached them.
 
 - The cadence is the commissioning programme's to declare in its instance file — at each checkpoint promotion, on a stated interval, or both — and the state is named, never assumed: a face whose standing census is older than its declared cadence, or that has never stood one, carries that on its face. A Review contract over such a face records the standing census as stale or absent, and the verdict treats the intent axis as unrun for the surfaces it grades.
 
@@ -36,7 +36,9 @@
 
 ## Write the contract before judging anything
 
-- Open every run by writing a falsifiable scope contract: the mode (Review, or Challenge with the claim set it attacks), the routes and flows in scope, the actor and job for each flow, the viewports, the states to exercise, the approved-design reference for each surface, and the pass condition.
+- Open every run by writing a falsifiable scope contract: the mode (Review, or Challenge with the claim set it attacks), the routes and flows in scope, the actor and job for each flow, the viewports, the states to exercise, the approved-design reference for each surface, the pass condition, and the depth level.
+
+- Declare the depth level in the contract; it bounds what external comparison the run may commission. **Level 1, corpus only** — census, intent, and par judged entirely against the reference corpus; an uncovered cell is recorded as a gap, not researched. This is the default for delta claims and checkpoint grading. **Level 2, corpus plus targeted research** — a family or axis the corpus lacks, or a contested axis the verdict turns on, is researched scoped to that cell, and the result folds into the corpus in the same act, so the next Level 1 run holds the cell free; the contract caps the cells a Level 2 run may open. This is the default where a run hits uncovered cells. **Level 3, full external comparison** — fresh external research across the surface's families regardless of corpus coverage; reserved for standing-face censuses at major checkpoints, the first run against a new programme, and the corpus's own re-verification, with its price declared in the contract before the run starts. A run that researches beyond its declared level, or silently shallows below it, is a contract breach either way.
 
 - Name the approved design explicitly per surface — mock, frame, or prior approved build — or record "no approved design": the parity module is then skipped and the verdict for that surface is capped at `partial`.
 

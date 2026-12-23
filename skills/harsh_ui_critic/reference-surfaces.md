@@ -1,0 +1,44 @@
+# Harsh UI Critic — reference: surfaces, shells, and allocation
+
+The reference corpus carries the converged forms a run judges against, so references are loaded, not improvised. This module carries the surface-level families: toolbars, dialogs and transient surfaces, progress, badges, sliders, navigation forms, the professional shell, and layout allocation. Each entry states the bar, the variants with their holders, dimensions and defaults where sources state them, and the evidence. Sources: the primitive-families, shipped-product, and layout-allocation research reports in the spec's research archive.
+
+## Toolbars and tool surfaces
+
+- Bar: one uniform cell form per strip — borderless at rest, the box arriving on hover or selection — one glyph size and one glyph set per strip, groups separated by space first and hairlines second, overflow trailing into one menu, a tooltip for every icon, and every toolbar item also reachable as a menu command. A strip of individually boxed cells, mixed glyph sizes, or mixed forms (icon cells, bare text, and text buttons sharing a strip) fails the form before any glyph is judged.
+- Uniformity rules, cross-family: slot semantics are identical everywhere — the leading slot means selection or check, the trailing slot means shortcut, submenu, or overflow; state text stands inside its control group or below its control, never loose on the background between controls; density is a surface-wide dial, not a per-widget choice.
+- Evidence and variants: the professional tools are stricter, not looser — Unity's strip runs a 16×16 artboard with ~14px effective glyphs and no standalone labels; AutoCAD's ribbon groups into labelled panels with large icon-over-label cells. The form converges across consumer and professional surfaces; the professional category's grouping discipline is the higher bar where the commission is a professional tool.
+
+## Dialogs, sheets, and popovers
+
+- Bar: a modal stands centred on a scrim over an inert background (280–560dp in the source system), with at most two actions at the trailing edge — the confirming action closest to the edge, the dismissive before it — and actions never disabled. Sheets rise from the bottom with a grabber on mobile and stand as side panels on desktop. A popover is anchored with an arrow, non-modal, and light-dismisses.
+- Variants: the close × is contested — absent in Material's basic dialogs, top-trailing in web practice, top-leading in full-screen headers; Apple's sheets invert the action order (Cancel leading, Done trailing). Each is graded as its holder's form.
+
+## Toasts, snackbars, and banners
+
+- Bar, split by intent: a banner is persistent, stands at the top below the app bar, one at a time, with at most two text actions and never dismissal by × alone. A toast or snackbar carries one sentence and at most one action — Undo is the canonical case — shows for about four seconds when it carries no action, pauses on hover and focus, and is never the sole record of critical information.
+- Variants: placement is contested — bottom-centre (Material and mobile practice) against the corner stack (desktop practice in the shadcn ecosystem).
+
+## Progress and loading
+
+- Bar: the indicator follows the wait — under ~200ms, none; from there to ~5s, a loading indicator; beyond, a progress indicator. A linear indicator stands on its container's edge, a circular one centred in its element; a determinate indicator fills 0–100% and must be accurate, switching from indeterminate when the work becomes measurable; one indicator per group. A skeleton mirrors the final layout's shape.
+- Variants: published thresholds differ between the systems and the usability literature (the 1s/10s framing against the table above); the ordering — nothing, spinner, progress — is unanimous, and the ordering is the bar.
+
+## Badges and status indicators
+
+- Bar: the small form is a dot (about 6dp) meaning new, without a count; the large form is a pill at least 16dp high carrying at most four characters with the cap shown as 999+ (99+ is the common web variant), anchored at the upper-trailing corner inside the host icon's bounding box, in the error/red default. A presence dot on an avatar sits at the bottom-trailing by contrast. Status is never carried by colour alone — a dot stands with text.
+
+## Sliders and steppers
+
+- Bar: the active track runs from the minimum to the thumb, the effect is immediate, and the value shows in a bubble while dragging or in a linked typeable field beside the control; a range carries two thumbs. The spinbutton contract (typed value, step keys) governs numeric entry.
+- Variants: the thumb's shape is contested — round in native and classic practice against the source system's newer vertical-pill form. Steppers split by intent: stacked ▲▼ trailing in native and enterprise forms, −/+ bookends in commerce quantity controls; the control disables at its limits.
+
+## Navigation forms and the professional shell
+
+- Bar: the container follows width, not product — on a phone, a bottom bar of three to five destinations with icon and label; on a tablet, a left rail; on desktop and web, a left sidebar carrying the same destinations in the same order. The destinations, order, and glyphs barely change across the factors; only the container moves.
+- The professional shell is a category form: left tool or object strip, centre canvas, right properties inspector, top header or ribbon, bottom status or panel. Figma, Photoshop, Blender, Unity, AutoCAD, and VS Code hold it; a professional tool graded against consumer-app shell patterns is graded against the wrong category, and the category's form is the bar for its surfaces.
+
+## Layout allocation
+
+- Bar: utility panes — explorers, trees, layer lists, inspectors, navigation — take a fixed or capped absolute width, and the primary surface is the only flexible region, taking all of the remainder. No mainstream product defaults a utility pane to an equal or majority share against its primary surface; an even split between a utility pane and the primary surface fails on this bar. Equal splits are the peer form: editor groups and peer views split evenly, and that is their bar instead.
+- Dimensions: expanded utility panes stand at 240–320px wherever vendors state them (WinUI's pane at 320, Carbon's shell panel fixed at 256 and not user-resizable, Material's nav region at 256), rails at 48–80; the share this makes — roughly a fifth of a typical window — is an emergent result of absolute caps, not a proportional rule. Apple's split view is the proportional holder (a third to the list, two thirds to detail, an even split permitted); Salesforce's console templates are the fixed-proportion counter-example (50% main, 25% per sidebar, non-adaptive).
+- Narrowing and defaults: at narrowing widths the panes yield in order — expanded, then icon rail, then overlay or sheet, then hidden — and the primary surface is protected last, in some products by an explicit minimum. First-open defaults are the holders' stated widths; several professional tools (Unity, Photoshop, Blender, AutoCAD, JetBrains) publish no pane widths, and those cells stand unpublished rather than filled.
