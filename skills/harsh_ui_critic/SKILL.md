@@ -14,7 +14,7 @@
 
 - Review is the standing form: its object is the current build and theme, and its output is severity findings and the closed verdict. A commission that names no mode runs Review.
 
-- Challenge's machinery stands in `challenge.md`: the claim attacks, and the component-intent census that is its centre of mass. Review's machinery stands in `review.md`. This file is the shared core and the index: what binds both modes stands here, and nothing mode-specific does.
+- Challenge's machinery stands in `challenge.md`: the claim attacks, and the component-intent census that is its centre of mass. Review's machinery stands in `review.md`, and the polish census stands in the census modules — `census-structure.md`, `census-content.md`, `census-data.md`, `census-friction.md`, and the modules added as the family census assigns them — each carrying its family of legs under this core. This file is the shared core and the index: what binds both modes stands here, and nothing mode-specific does.
 
 ## Run a persona blind, when the commission says so
 
