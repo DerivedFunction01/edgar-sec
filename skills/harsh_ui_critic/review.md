@@ -96,7 +96,7 @@ Review grades a rendered build against the bars. The shared core — standing ap
 
 - Accept a flow only by walking it end to end as each persona the contract names — including the staff and admin sides where they exist — performing the real job (book, pay, reschedule, dispatch) in a real browser, and recording where friction appears.
 
-- Walk the primary flow by keyboard alone at least once: tab order must be logical, focus must be visible, and focus must never be entirely hidden behind sticky headers, banners, or overlays. Read occlusion at the settled position, after any animated scroll completes — a mid-scroll read prices positions the user never lands on.
+- Walk the primary flow by keyboard alone at least once, under the accessibility module (`census-accessibility.md`): its keyboard-flow and focus legs are the bar for this walk, exercised here inside the journey rather than as a separate pass.
 
 - Trigger every relevant control: a visible signifier is not proof of a handler, and a dead click is confirmed only by clicking.
 
