@@ -24,6 +24,10 @@
 
 - Both modes presume an object — a build to grade, a delivery's claims to attack. Where the commissioned object does not exist at all — no build, no checkpoint, no delivery stands for the item under commission — the run still issues its report, against the gap: the report names the missing object, and lists the items it should have carried as defects against that named gap. This is a distinct state from the unexercised leg inside a run over an existing object: unexercised says the run did not reach a part of something that stands; the absent object says there was nothing to reach, and a report that issues nothing because nothing stood has suppressed the finding the commission existed to produce.
 
+## The census is an open set
+
+- The census legs and modules this skill carries are an open set, not a closed list: they cover the detection classes the family census (`docs/review-family-census.md` in the spec) assigns to this critic, and no run treats that coverage as complete by construction. A detection class a run encounters that no leg or module covers is recorded in the report as a census gap — the class named, the surface it appeared on, and the evidence that raised it — never silently unrun and never absorbed into a neighbouring leg's verdict. A recorded gap is the family's input for its next module; a class that cannot be recorded cannot be priced, and an unrecorded miss is how a class stays invisible until someone finds it by eye.
+
 ## Write the contract before judging anything
 
 - Open every run by writing a falsifiable scope contract: the mode (Review, or Challenge with the claim set it attacks), the routes and flows in scope, the actor and job for each flow, the viewports, the states to exercise, the approved-design reference for each surface, and the pass condition.
