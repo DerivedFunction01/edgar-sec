@@ -6,6 +6,8 @@ Challenge attacks claims and censuses components against their references, under
 
 - Challenge's object is claims: a design's claims, a lane's fidelity claims, a delivery's assertions about what its surfaces do. Enumerate the claims from the claimant's own record, in its own terms, before attacking any of them.
 
+- Under a standing-face commission there is no claim set: the census itself is the object. Every element on every in-scope surface is enumerated and judged on intent, references, par, alternatives, and visibility, at every width the contract names, and the census artefact is the run's deliverable; a surface the census did not reach is recorded as defaulted, on the same terms as an unattacked claim.
+
 ## Enumerate the components, decomposed
 
 - Inventory every component on the graded surfaces, and decompose each one: the component itself, and within it its glyphs, its icons, its media, and its text, each listed as a separate element with its own line in the census. A component graded whole, with its glyphs and text unlisted, is an uncensused component.
