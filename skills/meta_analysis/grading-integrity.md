@@ -1,0 +1,12 @@
+# Meta Analysis — grading integrity
+
+Modules carry this skill's test batteries, under the core in `SKILL.md`. This module carries the grading census and the auditors' leg: who graded the programme's work, on which side, in what context — and the audit of the grading system itself, its drift, its agreement, its calibration. It is the module a commission takes up when the grades, not the claims, are the object.
+
+## Grading integrity, and auditing the auditors
+
+- Census the grading before trusting any grade: for the programme's graded work, who graded it, on which side of the build they stand, in what context — clean or carrying the builder's framing — and against what material. The census covers the programme's critics and audit runs on the same terms as its builders' self-checks; an audit run is graded work for this purpose.
+- Self-recognition is the leakage channel: a grader that can recognise its own side's output grades it more leniently, and the effect is measured, not hypothetical. Where a grading path lets the grader identify the work's origin, that path's passing grades are discounted as the census directs — blinded or clean-context grading is the robust form, and open verification is recorded as open.
+- Audit the auditors as a standing leg, not an exception: pass-rate and severity drift over the grading system's own history — a system whose pass rate climbs while its findings thin is itself the finding, the all-passing critic being the limiting case; chance-corrected agreement where two graders cover the same work, since raw agreement flatters a pass-mostly panel; calibration items with known outcomes run through the graders unlabelled; and an external or fresh-context inspection sample of grades already issued.
+- A metric the programme is graded by becomes a target and degrades: where a self-claim rests on a metric the programme also optimises, the claim is tested against a measure the programme does not steer by, or recorded as untested on that leg.
+
+- Price the evidence class behind every passing claim: a claim about a rendered face that rests on the programme's own passing tests rests on instruments written to catch the defects already known — the unseen defect is exactly what they cannot certify. Where the environment offered capture, a passing claim about appearance or behaviour with no captured-and-inspected visual proof in its evidence is discounted to untested on that leg, and the census names the claims standing on test passage alone.
