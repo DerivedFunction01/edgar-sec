@@ -1,6 +1,6 @@
 # Harsh UI Critic — reference: surfaces, shells, and allocation
 
-The reference corpus carries the converged forms a run judges against, so references are loaded, not improvised. This module carries the surface-level families: toolbars, dialogs and transient surfaces, progress, badges, sliders, navigation forms, the professional shell, and layout allocation. Each entry states the bar, the variants with their holders, dimensions and defaults where sources state them, and the evidence. Sources: the primitive-families, shipped-product, and layout-allocation research reports in the spec's research archive.
+This module of the reference corpus carries the surface-level families: toolbars, dialogs and transient surfaces, progress, badges, sliders, navigation forms, the professional shell, and layout allocation. Entries follow the corpus form set out in `reference-data.md`. Sources: the primitive-families, shipped-product, and layout-allocation research reports in the spec's research archive.
 
 ## Toolbars and tool surfaces
 

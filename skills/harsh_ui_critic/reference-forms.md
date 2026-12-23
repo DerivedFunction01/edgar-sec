@@ -1,6 +1,6 @@
 # Harsh UI Critic — reference: form controls
 
-The reference corpus carries the converged forms a run judges against, so references are loaded, not improvised. This module carries the form controls: text inputs, selects and menus, selection controls, and tabs. Each entry states the bar, the variants with their holders, dimensions and defaults where sources state them, and the evidence. Source: the primitive-families convergence research report in the spec's research archive; forms are primary-grade, individual Material numbers secondary-grade where the report flags them.
+This module of the reference corpus carries the form controls: text inputs, selects and menus, selection controls, and tabs. Entries follow the corpus form set out in `reference-data.md`. Source: the primitive-families convergence research report in the spec's research archive; forms are primary-grade, individual Material numbers secondary-grade where the report flags them.
 
 ## Text inputs and fields
 
