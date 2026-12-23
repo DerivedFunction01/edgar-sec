@@ -70,6 +70,63 @@ class RemoteCatalogRoot:
         )
         return self._materialize(descriptors, verify_digests=verify_digests)
 
+    def resolve_key(
+        self,
+        relation: str,
+        key: str | tuple[str, ...],
+        values: list[str],
+        *,
+        verify_digests: bool = True,
+    ) -> dict[str, list[tuple[str, int, str]]]:
+        """Resolve key values to (part path, row group, primary key) locators.
+
+        Materializes only the overlapping index parts and the located source
+        parts. Composite keys take their pre-encoded text form.
+        """
+        import pyarrow.parquet as pq
+
+        from edgar_sec.infra.storage.dag.spec import index_relation_name, key_columns
+        from edgar_sec.infra.storage.dag.working.key_index import encode_key_value
+
+        if not values:
+            return {}
+        cols = key_columns(key)
+        if len(cols) == 1:
+            wanted = {encode_key_value((v,)) for v in values}
+        else:
+            wanted = set(values)
+        wanted.discard(None)
+        if not wanted:
+            return {}
+        encoded = sorted(w for w in wanted if w is not None)
+        catalog = self.open_catalog()
+        tip_id = self.tip_snapshot_id()
+        index_rel = index_relation_name(relation, key)
+        descriptors = catalog.prune_parts_for_range(
+            tip_id, index_rel, encoded[0], encoded[-1]
+        )
+        index_paths = self._materialize(descriptors, verify_digests=verify_digests)
+        found: dict[str, list[tuple[str, int, str]]] = {}
+        source_paths: set[str] = set()
+        for path in index_paths:
+            data = pq.read_table(path).to_pydict()
+            for i, kv in enumerate(data["key_value"]):
+                if kv in wanted:
+                    loc = (
+                        str(data["part_path"][i]),
+                        int(data["row_group"][i]),
+                        str(data["primary_key"][i]),
+                    )
+                    found.setdefault(kv, []).append(loc)
+                    source_paths.add(loc[0])
+        if source_paths:
+            active = catalog.get_active_parts(tip_id, {relation})
+            self._materialize(
+                [p for p in active if p.path in source_paths],
+                verify_digests=verify_digests,
+            )
+        return found
+
     def resolve_relation(
         self, relation: str, *, verify_digests: bool = True
     ) -> tuple[Path, ...]:

@@ -14,6 +14,9 @@ from edgar_sec.infra.storage.dag.manifest import (
     ParentRef,
     PartDescriptor,
 )
+from edgar_sec.foundation.runtime.settings.parquet import resolve_row_group_size
+from edgar_sec.infra.storage.dag.spec import index_relation_name
+from edgar_sec.infra.storage.dag.working.key_index import build_index_for_table
 from edgar_sec.infra.storage.dag.working.publication import (
     StaleParentError,
     publish_node,
@@ -110,6 +113,21 @@ def publish_acquisition_run(
             )
             part_descriptors[name] = (descriptor,)
             row_counts[name] = table.num_rows
+            for key in spec.index_keys:
+                index_rel = index_relation_name(name, key)
+                index_dir = staged_dir / index_rel
+                index_dir.mkdir(parents=True, exist_ok=True)
+                index_descriptor = build_index_for_table(
+                    table,
+                    spec,
+                    key,
+                    f"{name}/part-00000.parquet",
+                    index_dir / "part-00000.parquet",
+                    f"{index_rel}/part-00000.parquet",
+                    row_group_size=resolve_row_group_size(),
+                )
+                part_descriptors[index_rel] = (index_descriptor,)
+                row_counts[index_rel] = index_descriptor.row_count
 
         all_part_hashes = sorted(
             desc.sha256 for parts in part_descriptors.values() for desc in parts

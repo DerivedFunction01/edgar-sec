@@ -8,6 +8,7 @@ Layer 4 consumes published `filing_catalog` plans and imports downward only.
 
 ## Contracts
 
+- Snapshot publication builds DAG key indexes for the declared keys (`accession` on `accessions` and `entries`, `source_cik` on `accession_sources`) into the same manifest, and the snapshot reader's point lookups route through them when present.
 - Fixture capture reuses successful pages and records additional source membership; failed pages remain retryable. Replay validates the response digest and returns exact decompressed bytes. Inventory fixtures live at `{artifacts_root}/document_inventory/fixtures/<fixture_id>/`; their `manifest.json` uses the shared `foundation.runtime.fixtures` envelope, while `details` and the SQLite schema remain inventory-owned.
 - Plan and fixture discovery reads manifests only; the operator selects discovered artifacts instead of accepting arbitrary plan JSON paths.
 - Plan discovery and the stable sorted-key fingerprint contract live in `domain.plan`; this pipeline owns its Parquet reads and supplies the ordered locator-key stream.

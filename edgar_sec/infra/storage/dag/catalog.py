@@ -501,6 +501,14 @@ class DAGCatalog:
                 for row in cur.fetchall()
             ]
 
+    def get_index_parts(
+        self, tip_id: str, relation_name: str, key: str | tuple[str, ...]
+    ) -> list[PartDescriptor]:
+        """Active index parts for one relation's declared key, lineage-wide."""
+        from edgar_sec.infra.storage.dag.spec import index_relation_name
+
+        return self.get_active_parts(tip_id, {index_relation_name(relation_name, key)})
+
     def resolve_relation(
         self,
         snapshot_id: str,

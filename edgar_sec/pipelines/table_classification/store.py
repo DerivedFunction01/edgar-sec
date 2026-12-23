@@ -23,6 +23,9 @@ from edgar_sec.infra.storage.dag.manifest import (
     ordered_parts_fingerprint,
 )
 from edgar_sec.infra.storage.dag.paths import DAGPaths
+from edgar_sec.foundation.runtime.settings.parquet import resolve_row_group_size
+from edgar_sec.infra.storage.dag.spec import index_relation_name
+from edgar_sec.infra.storage.dag.working.key_index import build_index_for_table
 from edgar_sec.infra.storage.dag.working.publication import publish_node, read_pointer
 from edgar_sec.infra.storage.parquet import (
     read_parquet_key_bounds,
@@ -133,6 +136,17 @@ def publish_merged_run(
             key_min=key_min,
             key_max=key_max,
         )
+        for key in spec.index_keys:
+            index_rel = index_relation_name(spec.name, key)
+            descriptors[index_rel] = build_index_for_table(
+                tables[spec.name],
+                spec,
+                key,
+                f"{snapshot_id}/{spec.name}.parquet",
+                staged_dir / f"{index_rel}.parquet",
+                f"{snapshot_id}/{index_rel}.parquet",
+                row_group_size=resolve_row_group_size(),
+            )
     manifest = _manifest(paths, snapshot_id, tip, descriptors, inputs, published_at)
     publish_node(
         paths.snapshots_root,
@@ -317,7 +331,7 @@ def _manifest(
         )
         if parent is not None:
             depth = parent.lineage_depth + 1
-    relations = {spec.name: (descriptors[spec.name],) for spec in STORE_RELATION_SPECS}
+    relations = {name: (desc,) for name, desc in descriptors.items()}
     fingerprint = ordered_parts_fingerprint(
         [descriptors[spec.name].sha256 for spec in STORE_RELATION_SPECS]
     )

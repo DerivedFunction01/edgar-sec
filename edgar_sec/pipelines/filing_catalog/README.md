@@ -42,6 +42,12 @@ ways a network dependency creeps in.
 
 - **Zero network, proved structurally.** No module here imports
   `edgar_sec.infra.sec_http` or constructs a `SecHttpClient`.
+- **Accession key index.** `filing_targets` declares `accession` as an index
+  key; materialization builds the `filing_targets_key_index_accession`
+  relation into the same snapshot manifest (one index part per target part),
+  and its row and byte counts are recorded in the snapshot metadata under
+  `key_index`. Batch accession resolution goes through the DAG key index
+  (`RemoteCatalogRoot.resolve_key` remotely) instead of streaming parts.
 - **`materialize` refuses rather than repairs.** It rejects a transient source path,
   a source column list that does not match the submissions schema exactly, an
   existing snapshot directory, and source parts that share a CIK. A Phase 1 schema

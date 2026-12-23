@@ -19,6 +19,7 @@ from edgar_sec.domain.feeds.models import FilingEvent
 from edgar_sec.foundation.hashing import file_sha256, sha256_text
 from edgar_sec.foundation.serialization import canonical_json
 from edgar_sec.infra.storage.dag.working.anti_join import filter_candidate_delta
+from edgar_sec.infra.storage.dag.working.key_index import build_index_parts
 from edgar_sec.infra.storage.dag.catalog import DAGCatalog
 from edgar_sec.infra.storage.dag.manifest import (
     DAGNodeManifest,
@@ -194,7 +195,15 @@ def publish_events(
         key_min=key_min,
         key_max=key_max,
     )
-    manifest = _manifest(paths, snapshot_id, tip, descriptor, command, fetched_at)
+    index_relations = build_index_parts(
+        [(part_file, descriptor.path)],
+        FEED_EVENTS_SPEC,
+        staged_dir,
+        path_prefix=f"{snapshot_id}/",
+    )
+    manifest = _manifest(
+        paths, snapshot_id, tip, descriptor, command, fetched_at, index_relations
+    )
     publish_node(
         paths.snapshots_root,
         manifest,
@@ -277,6 +286,7 @@ def _manifest(
     descriptor: PartDescriptor,
     command: str,
     fetched_at: datetime,
+    index_relations: dict[str, tuple[PartDescriptor, ...]] | None = None,
 ) -> DAGNodeManifest:
     parents: tuple[ParentRef, ...] = ()
     anchor = snapshot_id
@@ -300,7 +310,10 @@ def _manifest(
         checkpoint_anchor_id=anchor,
         lineage_depth=depth,
         created_at=fetched_at.isoformat(),
-        relations={FEED_EVENTS_SPEC.name: (descriptor,)},
+        relations={
+            FEED_EVENTS_SPEC.name: (descriptor,),
+            **(index_relations or {}),
+        },
         logical_fingerprint=ordered_parts_fingerprint([descriptor.sha256]),
         schema_versions={FEED_EVENTS_SPEC.name: FEED_EVENTS_SCHEMA_VERSION},
         metadata={"command": command, "fetched_at": fetched_at.isoformat()},

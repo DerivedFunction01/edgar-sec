@@ -41,6 +41,15 @@ EXPECTED_RELATIONS = {
     "classifications",
     "evidence",
     "assembled_tables",
+    "filings_key_index_accession",
+    "profile_application_key_index_accession",
+    "document_targets_key_index_accession",
+    "work_items_key_index_accession",
+    "filing_records_key_index_accession",
+    "geometry_inventory_key_index_accession",
+    "classifications_key_index_accession",
+    "evidence_key_index_accession",
+    "assembled_tables_key_index_accession",
 }
 
 

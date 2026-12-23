@@ -82,6 +82,7 @@ def _carried_spec(name: str, schema: pa.Schema) -> RelationSpec:
         merge_strategy="append",
         sort_order=_PRIMARY_KEYS[name],
         entity_key=_ENTITY_KEYS[name],
+        index_keys=("accession",) if _ENTITY_KEYS[name] == "accession" else (),
     )
 
 
@@ -113,6 +114,7 @@ EVIDENCE_SPEC = RelationSpec(
     merge_strategy="append",
     sort_order=("accession", "source_document", "table_index", "ordinal"),
     entity_key="accession",
+    index_keys=("accession",),
 )
 
 ASSEMBLED_TABLES_SCHEMA = pa.schema(
@@ -135,6 +137,7 @@ ASSEMBLED_TABLES_SPEC = RelationSpec(
     merge_strategy="append",
     sort_order=("accession", "source_document", "table_index"),
     entity_key="accession",
+    index_keys=("accession",),
 )
 
 DERIVED_RELATION_SPECS = (EVIDENCE_SPEC, ASSEMBLED_TABLES_SPEC)

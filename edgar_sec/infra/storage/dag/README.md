@@ -23,6 +23,7 @@ and provides two-tier retention analysis.
 - **Branch targeting**: Durable publishers resolve a named branch (default `main`); explicit non-main branches must exist and be tip-matched before publishing.
 - **Lineage vs. CAS**: A node's manifest `parents` are distinct from the branch-tip guard.
 - **Part range pruning & lineage caching**: Queries filter candidate Parquet parts by range bounds; lineage resolution is cached in-memory.
+- **Declared key indexes**: A `RelationSpec` may declare `index_keys`; the shared builder in `working/key_index.py` emits a `<relation>_key_index_<key>` relation (one index part per source part, rows sorted by the encoded key, each row locating its source row by part path, row group, and primary key) and the resolver in the same module, `DAGCatalog.get_index_parts`, and `RemoteCatalogRoot.resolve_key` resolve key batches through it, reading only the located row groups. `query_point` routes through the index when the queried column is a declared index key and the snapshot carries one.
 - **Snapshot SQL console**: Limits the initial result page, pins the current `main` lineage for the session, and materializes a session-only paging table only when more rows are requested; saved SQL is revalidated on every execution.
 - **Saved queries**: SQL files live in the sibling `console/queries` directory outside the snapshot repository.
 - **Console exports**: Parquet exports are written outside the snapshot repository; SQL rejects external file readers and literal file sources.
@@ -50,5 +51,5 @@ and provides two-tier retention analysis.
 
 ## Deliberate gaps
 
-- **Secondary inverted index management**: Generating multi-shard seek indexes is deferred to domain adapters and Checkpoint compaction.
+- **Per-pipeline index adoption**: The builder and resolver are generic; a pipeline gains indexes by declaring `index_keys` on its specs and calling the builder from its publish writer. Pipelines that have not adopted carry no index relations, and readers fall back to part-range pruning.
 - **Standalone schema discovery**: The query console needs caller-supplied `RelationSpec`s; schema-less repository discovery cannot expose logical active relations.

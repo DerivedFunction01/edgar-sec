@@ -12,6 +12,7 @@ FILING_TARGETS_SPEC = RelationSpec(
     merge_strategy="append",
     sort_order=("source_cik", "filing_date", "accession", "primary_document"),
     entity_key="occurrence_id",
+    index_keys=("accession",),
 )
 
 COMPANY_PROFILES_SPEC = RelationSpec(

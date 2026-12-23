@@ -44,7 +44,9 @@ from edgar_sec.infra.storage.dag.manifest import (
     PartDescriptor,
     ordered_parts_fingerprint,
 )
+from edgar_sec.infra.storage.dag.working.key_index import build_index_parts
 from edgar_sec.infra.storage.dag.working.publication import publish_node
+from edgar_sec.pipelines.filing_catalog.specs import FILING_TARGETS_SPEC
 from edgar_sec.pipelines.filing_catalog.materialization import (
     build_delta_profile_query,
     build_delta_unnest_query,
@@ -423,6 +425,26 @@ def materialize(
             byte_size=profiles_path.stat().st_size,
         )
     ]
+    index_relations = build_index_parts(
+        [
+            (
+                targets_dir / part_file_name(i),
+                f"{catalog_id}/{TARGETS_DIR}/{part_file_name(i)}",
+            )
+            for i in range(len(part_metadata))
+        ],
+        FILING_TARGETS_SPEC,
+        staging_dir,
+        path_prefix=f"{catalog_id}/",
+    )
+    snapshot_metadata["key_index"] = {
+        rel: {
+            "row_count": sum(d.row_count for d in descriptors),
+            "byte_size": sum(d.byte_size for d in descriptors),
+            "part_count": len(descriptors),
+        }
+        for rel, descriptors in index_relations.items()
+    }
     parent_refs: list[ParentRef] = []
     if is_delta and base_node is not None:
         parent_sha = dag_catalog.get_manifest_sha256(parent_id) or ""
@@ -445,6 +467,7 @@ def materialize(
         relations={
             "filing_targets": tuple(target_descriptors),
             "company_profiles": tuple(profile_descriptors),
+            **index_relations,
         },
         logical_fingerprint=(
             ordered_parts_fingerprint(

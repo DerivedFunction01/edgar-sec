@@ -3,7 +3,7 @@
 import pyarrow as pa
 import pytest
 
-from edgar_sec.infra.storage.dag.spec import RelationSpec
+from edgar_sec.infra.storage.dag.spec import RelationSpec, index_relation_name
 
 TEST_SCHEMA = pa.schema(
     [
@@ -82,4 +82,42 @@ def test_invalid_relation_specs() -> None:
             primary_key=("id",),
             merge_strategy="scoped_mask",
             sort_order=("id",),
+        )
+
+
+def test_index_keys_validation() -> None:
+    spec = RelationSpec(
+        name="test_table",
+        schema=TEST_SCHEMA,
+        primary_key=("id",),
+        merge_strategy="upsert",
+        sort_order=("id",),
+        index_keys=("category", ("id", "category")),
+    )
+    assert spec.index_keys == ("category", ("id", "category"))
+    assert index_relation_name("test_table", "category") == (
+        "test_table_key_index_category"
+    )
+    assert index_relation_name("test_table", ("id", "category")) == (
+        "test_table_key_index_id_category"
+    )
+
+    with pytest.raises(ValueError, match="index key column"):
+        RelationSpec(
+            name="test_table",
+            schema=TEST_SCHEMA,
+            primary_key=("id",),
+            merge_strategy="upsert",
+            sort_order=("id",),
+            index_keys=("missing",),
+        )
+
+    with pytest.raises(ValueError, match="duplicate index key"):
+        RelationSpec(
+            name="test_table",
+            schema=TEST_SCHEMA,
+            primary_key=("id",),
+            merge_strategy="upsert",
+            sort_order=("id",),
+            index_keys=("category", "category"),
         )

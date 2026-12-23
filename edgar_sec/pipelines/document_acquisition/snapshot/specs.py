@@ -33,6 +33,7 @@ ACCESSION_CIKS_SPEC = RelationSpec(
     merge_strategy="upsert",
     sort_order=("accession",),
     entity_key="accession",
+    index_keys=("accession",),
 )
 
 SOURCE_ASSETS_SPEC = RelationSpec(
@@ -42,6 +43,7 @@ SOURCE_ASSETS_SPEC = RelationSpec(
     merge_strategy="upsert",
     sort_order=("accession", "source_asset_id"),
     entity_key="accession",
+    index_keys=("accession",),
 )
 
 ACQUISITION_SLOTS_SPEC = RelationSpec(
@@ -51,6 +53,7 @@ ACQUISITION_SLOTS_SPEC = RelationSpec(
     merge_strategy="append",
     sort_order=("accession", "sequence", "observation_id"),
     entity_key="accession",
+    index_keys=("accession",),
 )
 
 SLOT_TYPES_SPEC = RelationSpec(
@@ -60,6 +63,7 @@ SLOT_TYPES_SPEC = RelationSpec(
     merge_strategy="append",
     sort_order=("accession", "sequence", "type_evidence_id"),
     entity_key="accession",
+    index_keys=("accession",),
 )
 
 LOGICAL_DOCUMENTS_SPEC = RelationSpec(
@@ -69,6 +73,7 @@ LOGICAL_DOCUMENTS_SPEC = RelationSpec(
     merge_strategy="upsert",
     sort_order=("accession", "logical_document_id"),
     entity_key="accession",
+    index_keys=("accession",),
 )
 
 TARGET_RESULTS_SPEC = RelationSpec(
@@ -78,6 +83,7 @@ TARGET_RESULTS_SPEC = RelationSpec(
     merge_strategy="append",
     sort_order=("accession", "target_id", "run_id"),
     entity_key="accession",
+    index_keys=("accession",),
 )
 
 TARGET_SLOT_SELECTIONS_SPEC = RelationSpec(
@@ -87,6 +93,7 @@ TARGET_SLOT_SELECTIONS_SPEC = RelationSpec(
     merge_strategy="append",
     sort_order=("accession", "target_id", "resolution_id"),
     entity_key="accession",
+    index_keys=("accession",),
 )
 
 ACQUISITION_ATTEMPTS_SPEC = RelationSpec(
@@ -96,6 +103,7 @@ ACQUISITION_ATTEMPTS_SPEC = RelationSpec(
     merge_strategy="append",
     sort_order=("target_id", "attempt_number", "attempt_id"),
     entity_key="target_id",
+    index_keys=("target_id",),
 )
 
 SOURCE_PAYLOADS_SPEC = RelationSpec(
@@ -105,6 +113,7 @@ SOURCE_PAYLOADS_SPEC = RelationSpec(
     merge_strategy="upsert",
     sort_order=("source_asset_id", "payload_sha256"),
     entity_key="source_asset_id",
+    index_keys=("source_asset_id",),
 )
 
 OPERATION_RESULTS_SPEC = RelationSpec(
@@ -114,6 +123,7 @@ OPERATION_RESULTS_SPEC = RelationSpec(
     merge_strategy="append",
     sort_order=("target_id", "operation_id", "run_id"),
     entity_key="target_id",
+    index_keys=("target_id",),
 )
 
 OPERATION_ATTEMPTS_SPEC = RelationSpec(
@@ -123,6 +133,7 @@ OPERATION_ATTEMPTS_SPEC = RelationSpec(
     merge_strategy="append",
     sort_order=("operation_id", "attempt_number", "operation_attempt_id"),
     entity_key="operation_id",
+    index_keys=("operation_id",),
 )
 
 REPRESENTATIONS_SPEC = RelationSpec(
@@ -132,6 +143,7 @@ REPRESENTATIONS_SPEC = RelationSpec(
     merge_strategy="upsert",
     sort_order=("logical_document_id", "representation_id"),
     entity_key="logical_document_id",
+    index_keys=("logical_document_id",),
 )
 
 REPRESENTATION_INPUTS_SPEC = RelationSpec(
@@ -141,6 +153,7 @@ REPRESENTATION_INPUTS_SPEC = RelationSpec(
     merge_strategy="upsert",
     sort_order=("representation_id", "input_ordinal"),
     entity_key="representation_id",
+    index_keys=("representation_id",),
 )
 
 PAYLOAD_INDEX_SPEC = RelationSpec(
@@ -177,6 +190,7 @@ DOCUMENT_SECTIONS_SPEC = RelationSpec(
     merge_strategy="upsert",
     sort_order=("accession", "item_identifier", "start_line"),
     entity_key="accession",
+    index_keys=("accession",),
 )
 
 DOCUMENT_NOTES_SPEC = RelationSpec(
@@ -186,6 +200,7 @@ DOCUMENT_NOTES_SPEC = RelationSpec(
     merge_strategy="upsert",
     sort_order=("accession", "note_number", "start_line"),
     entity_key="accession",
+    index_keys=("accession",),
 )
 
 FEED_INVENTORY_SPEC = RelationSpec(
@@ -195,6 +210,7 @@ FEED_INVENTORY_SPEC = RelationSpec(
     merge_strategy="append",
     sort_order=("feed_date", "accession", "bundle_id"),
     entity_key="accession",
+    index_keys=("accession",),
 )
 
 ACQUISITION_RELATIONS: tuple[RelationSpec, ...] = (

@@ -15,6 +15,7 @@ from edgar_sec.foundation.runtime.resources import RuntimeResourceProfile
 
 from edgar_sec.infra.storage.duckdb import connect, sql_identifier, sql_path_list
 from edgar_sec.infra.storage.dag.catalog import DAGCatalog
+from edgar_sec.infra.storage.dag.spec import KEY_INDEX_SCHEMA, index_relation_name
 from edgar_sec.infra.storage.dag.operator.doctor import _resolve_part_path
 from edgar_sec.infra.storage.dag.manifest import DAGNodeManifest
 from edgar_sec.infra.storage.dag.working.traversal import walk_lineage
@@ -37,6 +38,12 @@ from edgar_sec.domain.document_inventory.schemas import (
 )
 
 _RELATIONS = {spec.name: spec.schema for spec in INVENTORY_RELATIONS}
+_INDEX_RELATIONS = {
+    index_relation_name(spec.name, key): KEY_INDEX_SCHEMA
+    for spec in INVENTORY_RELATIONS
+    for key in spec.index_keys
+}
+_INDEX_KEY_COLUMN = "key_value"
 _RELATION_PKS = {spec.name: spec.primary_key for spec in INVENTORY_RELATIONS}
 _RELATION_ENTITY_KEYS = {
     spec.name: (spec.entity_key or spec.primary_key[0]) for spec in INVENTORY_RELATIONS
@@ -55,7 +62,7 @@ def _artifact_path(
     relative = Path(value)
     if relative.is_absolute() or ".." in relative.parts or len(relative.parts) < 2:
         raise ValidationFailedError("snapshot artifact path escapes its root")
-    if relative.parts[0] in _RELATIONS:
+    if relative.parts[0] in _RELATIONS or relative.parts[0] in _INDEX_RELATIONS:
         source_root = (
             staged_root
             if staged_root is not None
@@ -175,7 +182,11 @@ def _part_files(
         )
         if parquet.metadata.num_rows < 1 or parquet.metadata.num_row_groups < 1:
             raise ValidationFailedError(f"snapshot part has no row groups: {path}")
-        key_column = _RELATION_ENTITY_KEYS[relation]
+        key_column = (
+            _INDEX_KEY_COLUMN
+            if relation in _INDEX_RELATIONS
+            else _RELATION_ENTITY_KEYS[relation]
+        )
         key_min, key_max = read_parquet_key_bounds(path, key_column)
         if (key_min, key_max) != (record.get("key_min"), record.get("key_max")):
             raise ValidationFailedError(f"snapshot part key range mismatch: {path}")
@@ -362,6 +373,16 @@ def validate_snapshot(
         )
         for name, schema in _RELATIONS.items()
     }
+    for name, schema in _INDEX_RELATIONS.items():
+        _part_files(
+            paths,
+            snapshot_id,
+            payload.get(name) or payload.get("relations", {}).get(name) or [],
+            name,
+            schema,
+            staged_root=staged_root,
+            local_files=local_files,
+        )
     local_root = staged_root or paths.snapshot_root(snapshot_id)
     observed = {p.resolve() for p in local_root.rglob("*.parquet")}
     if observed != local_files:

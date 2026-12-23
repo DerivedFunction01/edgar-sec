@@ -19,6 +19,7 @@ from edgar_sec.infra.storage.dag.manifest import (
     ParentRef,
     PartDescriptor,
 )
+from edgar_sec.infra.storage.dag.working.key_index import build_index_parts
 from edgar_sec.infra.storage.dag.working.publication import (
     PublicationLock,
     StaleParentError,
@@ -239,6 +240,30 @@ def publish_committed_chunks(
         # digest identical to its reconstruction.
         if not relation_records[INVENTORY_ENUMERATION_SPEC.name]:
             del relation_records[INVENTORY_ENUMERATION_SPEC.name]
+
+        for spec in INVENTORY_RELATIONS:
+            if not spec.index_keys or not relation_records.get(spec.name):
+                continue
+            built = build_index_parts(
+                [
+                    (staged_snapshot / record["path"], record["path"])
+                    for record in relation_records[spec.name]
+                ],
+                spec,
+                staged_snapshot,
+            )
+            for index_rel, descriptors in built.items():
+                relation_records[index_rel] = [
+                    {
+                        "path": d.path,
+                        "sha256": d.sha256,
+                        "row_count": d.row_count,
+                        "byte_size": d.byte_size,
+                        "key_min": d.key_min,
+                        "key_max": d.key_max,
+                    }
+                    for d in descriptors
+                ]
 
         parent_refs: list[ParentRef] = []
         catalog = DAGCatalog(inventory_paths.snapshots_root)

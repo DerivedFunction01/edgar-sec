@@ -19,6 +19,7 @@ without acquiring any payload.
 ## Contracts
 
 - **Pinned selection policy**: Catalog-direct selection is exactly `submitted_primary` or `exact_form_with_lazy_index`; acquisition cannot replace or upgrade it.
+- **Snapshot key indexes**: Snapshot publication builds DAG key indexes for the keys its specs declare (the entity key on most relations, `accession` foremost) into the same manifest; the payload relations carry none, since their content hash is already their bounds and lookup key.
 - **Ephemeral run intents are run-scoped**: A run may carry non-primary target intents; the runner then fetches each filing's index page through the transport, enumerates the intents against it inside the run's worker pool, and acquires the matches. Resolutions live only in the run's state store (`ephemeral_targets`) and die with the run; no plan, manifest, or inventory record is created for them, and the complete-submission bundle is never fetched to obtain them.
 - **Pinned retrieval mode**: acquisition executes the source and sequence selected by planning.
   It does not compare advertised sizes, group targets into a shared bundle fetch,

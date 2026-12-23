@@ -20,7 +20,7 @@ from edgar_sec.infra.storage.duckdb import (
 
 from ..manifest import PartDescriptor
 from .resolution import _empty_table_sql
-from ..spec import RelationSpec
+from ..spec import RelationSpec, index_relation_name, key_columns
 from .traversal import LineageChain
 
 
@@ -187,6 +187,24 @@ def query_point(
 ) -> pa.Table:
     """Execute high-speed point query with automatic range pruning."""
     col = key_column or spec.entity_key or spec.primary_key[0]
+    if col in [f.name for f in spec.schema]:
+        from .key_index import read_rows_at_locations, resolve_key_locations
+
+        for declared in spec.index_keys:
+            if key_columns(declared) == (col,):
+                locations = resolve_key_locations(
+                    lineage, snapshots_root, spec, declared, [key_value]
+                )
+                if locations:
+                    return read_rows_at_locations(
+                        lineage, snapshots_root, spec, declared, locations
+                    )
+                indexed = any(
+                    node.relations.get(index_relation_name(spec.name, declared))
+                    for node in lineage.nodes
+                )
+                if indexed:
+                    return spec.schema.empty_table()
     if col == "filing_cik" and "accession" in [f.name for f in spec.schema]:
         r_min, r_max = derive_accession_range(key_value)
     else:

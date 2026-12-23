@@ -31,6 +31,7 @@ FEED_EVENTS_SPEC = RelationSpec(
     merge_strategy="append",
     sort_order=("accession_normalized", "source"),
     entity_key="accession_normalized",
+    index_keys=("accession_normalized",),
 )
 
 FEED_RELATION_SPECS = (FEED_EVENTS_SPEC,)

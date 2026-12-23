@@ -18,6 +18,7 @@ INVENTORY_ACCESSIONS_SPEC = RelationSpec(
     merge_strategy="upsert",
     sort_order=("form", "filing_date", "accession"),
     entity_key="accession",
+    index_keys=("accession",),
 )
 
 INVENTORY_ENTRIES_SPEC = RelationSpec(
@@ -29,6 +30,7 @@ INVENTORY_ENTRIES_SPEC = RelationSpec(
     parent_join_key=("accession",),
     sort_order=("accession", "sequence"),
     entity_key="accession",
+    index_keys=("accession",),
 )
 
 INVENTORY_ACCESSION_SOURCES_SPEC = RelationSpec(
@@ -38,6 +40,7 @@ INVENTORY_ACCESSION_SOURCES_SPEC = RelationSpec(
     merge_strategy="upsert",
     sort_order=("source_cik", "accession"),
     entity_key="source_cik",
+    index_keys=("source_cik",),
 )
 
 INVENTORY_ENUMERATION_SPEC = RelationSpec(
