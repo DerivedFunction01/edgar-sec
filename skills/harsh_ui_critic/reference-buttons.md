@@ -17,6 +17,7 @@ The reference corpus carries the converged forms a run judges against, so refere
 
 - Bar: red carries the act, and the label repeats the destructive verb. Where destruction is the confirmed main act, the button is filled red; where it is incidental, red text, outlined, or ghost. A confirmation gate stands only where the act is irreversible; where Undo exists, it replaces the gate. Colour alone never carries the meaning.
 - Variants: Apple is the named outlier — red text rather than fill, and no destructive styling where the user deliberately chose the act. Carbon forbids icon-only danger buttons entire: the label must carry it.
+- The armed state: an in-place confirmation form stands beside the gate — the first press arms the button, the second fires. The arm is a state of the button, never a variant: a kit that maps arming silently onto its danger variant fails on that ground. The armed face changes its label to the confirm form repeating the destructive verb (colour alone never carries the arm, by the bar above). The arm lapses — on a timeout, on blur, or on any other act — and a button that stays armed is a defect. The arm replaces the gate rather than preceding it: an act that arms and then opens a confirmation dialog carries two gates and fails. Where Undo exists, it still replaces both forms.
 
 ## Navigation styled as a button
 
