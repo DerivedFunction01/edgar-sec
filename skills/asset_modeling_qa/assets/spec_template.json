@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.0.0",
+  "asset_id": "EXAMPLE-EQUIP-001",
+  "display_name": "Example Portable Mechanical Unit",
+  "asset_class": "major_equipment",
+  "fidelity_tier": "reference_backed",
+  "owner_determination_notes": "Tolerances follow the grounded form (max of tolerance_abs_m and tolerance_pct) unless cited to a technical manual; class floors in the gate are sanity floors declared as owner determinations.",
+  "coordinate_convention": {
+    "units": "meters",
+    "up_axis": "+Y",
+    "forward_axis": "-X",
+    "right_operator_side": "+Z",
+    "left_farside": "-Z"
+  },
+  "dimensions_m": {
+    "x": 4.2,
+    "y": 1.85,
+    "z": 2.1,
+    "tolerance_pct": 1.0,
+    "basis": "manual_table",
+    "tolerance_abs_m": 0.005
+  },
+  "grounding": {
+    "must_seat_at_ground": true,
+    "ground_y_m": 0.0,
+    "tolerance_m": 0.02
+  },
+  "reference_sources": [
+    {
+      "id": "REF-PRIMARY-01",
+      "tier": "primary",
+      "type": "technical_manual_parts_table",
+      "locator": "Manual ID and page/figure locator",
+      "status": "supported",
+      "privacy_excluded": false
+    },
+    {
+      "id": "REF-PHOTO-01",
+      "tier": "primary",
+      "type": "photograph",
+      "locator": "Side profile (+Z) photo ID or verified URL",
+      "covers_views": [
+        "right_+Z"
+      ],
+      "status": "supported",
+      "privacy_excluded": false
+    }
+  ],
+  "required_subassemblies": [
+    {
+      "group_id": "UNIT-CHASSIS",
+      "part_name": "Main structural frame",
+      "side": "centerline",
+      "station_x": "full_length",
+      "height_band_y": "lower",
+      "facing_normal": "symmetric",
+      "parent_mount": "UNIT-WHEELS",
+      "evidence_tier": "primary"
+    },
+    {
+      "group_id": "UNIT-COOLING-FAN",
+      "part_name": "Primary cooling fan and guard",
+      "side": "+Z",
+      "station_x": "aft",
+      "height_band_y": "mid",
+      "facing_normal": "+Z",
+      "parent_mount": "UNIT-CHASSIS",
+      "evidence_tier": "primary"
+    },
+    {
+      "group_id": "UNIT-FUEL-TANK",
+      "part_name": "Fuel tank with mounting strap",
+      "side": "-Z",
+      "station_x": "aft",
+      "height_band_y": "upper_shelf",
+      "facing_normal": "-Z",
+      "parent_mount": "UNIT-CHASSIS",
+      "evidence_tier": "primary"
+    }
+  ],
+  "unverified_or_proxy_notes": [
+    "Internal gear housing not visible in external photos; retained as proxy until teardown imagery is supplied."
+  ],
+  "required_verification_views": [
+    "ortho_front_-X",
+    "ortho_rear_+X",
+    "ortho_left_-Z",
+    "ortho_right_+Z",
+    "ortho_top_+Y",
+    "persp_3q_front_right",
+    "persp_3q_rear_left",
+    "closeup_key_subassemblies",
+    "clay_neutral",
+    "wireframe_overlay",
+    "reference_side_by_side_contact_sheet"
+  ],
+  "reuse_check": {
+    "existing_repo_candidates_checked": true,
+    "canonical_alias": null
+  }
+}
