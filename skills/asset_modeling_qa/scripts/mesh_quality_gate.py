@@ -310,7 +310,7 @@ def evaluate_obj(path, asset_class, lod, spec, ground_tol):
                 gverts.setdefault(gname, set()).update(idxs)
             gbox = {}
             for gname, idxs in gverts.items():
-                pts = [verts[i - 1] for i in idxs if 1 <= i <= len(verts)]
+                pts = [verts[i] for i in idxs]
                 if pts:
                     gbox[gname] = compute_bbox(pts)
 
