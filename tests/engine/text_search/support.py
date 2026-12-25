@@ -11,11 +11,15 @@ from edgar_sec.infra.storage.text_index import (
     CHUNKS_SCHEMA,
     CORPUS_STATS_SCHEMA,
     DOCUMENTS_SCHEMA,
+    POSITIONS_SCHEMA,
     POSTINGS_SCHEMA,
+    SENTENCE_ENDS_SCHEMA,
     TERM_STATS_SCHEMA,
     TextIndexStore,
     chunk_id_for,
     chunk_text,
+    sentence_ends,
+    token_positions,
     tokenize,
 )
 
@@ -26,8 +30,25 @@ def build_index(root: Path, documents: list[tuple]) -> TextIndexStore:
     doc_rows: list[dict] = []
     chunk_rows: list[dict] = []
     posting_rows: list[dict] = []
+    ends_rows: list[dict] = []
+    position_rows: list[dict] = []
     for accession, cik, form, filename, role, text in documents:
         sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        stream = token_positions(text)
+        ends_rows.append(
+            {
+                "payload_sha256": sha,
+                "ends": sentence_ends(text),
+                "token_count": len(stream),
+            }
+        )
+        per_term: dict[str, list[int]] = {}
+        for position, term in enumerate(stream):
+            per_term.setdefault(term, []).append(position)
+        for term, positions in per_term.items():
+            position_rows.append(
+                {"term": term, "payload_sha256": sha, "positions": positions}
+            )
         doc_rows.append(
             {
                 "payload_sha256": sha,
@@ -93,6 +114,20 @@ def build_index(root: Path, documents: list[tuple]) -> TextIndexStore:
             schema=POSTINGS_SCHEMA,
         ),
     )
+    store.write_relation(
+        "sentence_ends.parquet",
+        pa.table(
+            {n: [r[n] for r in ends_rows] for n in SENTENCE_ENDS_SCHEMA.names},
+            schema=SENTENCE_ENDS_SCHEMA,
+        ),
+    )
+    store.write_relation(
+        "positions.parquet",
+        pa.table(
+            {n: [r[n] for r in position_rows] for n in POSITIONS_SCHEMA.names},
+            schema=POSITIONS_SCHEMA,
+        ),
+    )
     terms = sorted(df)
     store.write_relation(
         "term_stats.parquet",
@@ -123,6 +158,8 @@ def build_index(root: Path, documents: list[tuple]) -> TextIndexStore:
                 ],
                 "new_payload_count": [len(doc_rows)],
                 "reused_payload_count": [0],
+                "sentence_ends_count": [len(ends_rows)],
+                "position_count": [len(position_rows)],
             },
             schema=CORPUS_STATS_SCHEMA,
         ),

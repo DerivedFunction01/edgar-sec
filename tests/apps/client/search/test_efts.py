@@ -625,3 +625,112 @@ def test_fixture_payloads_are_json_objects() -> None:
         payload = load_fixture(f"efts/{name}.json")
         assert isinstance(payload, dict)
         assert json.dumps(payload)
+
+
+def test_compile_leaf_query_token_and_phrase_round_trip() -> None:
+    from edgar_sec.apps.client.search.efts_leaves import compile_leaf_query
+    from edgar_sec.engine.text_search.models import LeafQuery, PhraseLeaf, TokenLeaf
+
+    query = compile_leaf_query(
+        LeafQuery(legs=(TokenLeaf("swap"), PhraseLeaf("interest rate"))),
+        forms=("10-K",),
+    )
+    assert query.text == 'swap "interest rate"'
+    assert query.query_text == query.text
+
+
+def test_compile_leaf_query_or_series_uses_sec_syntax() -> None:
+    from edgar_sec.apps.client.search.efts_leaves import compile_leaf_query
+    from edgar_sec.engine.text_search.models import LeafQuery, TokenLeaf
+
+    query = compile_leaf_query(
+        LeafQuery(
+            legs=(TokenLeaf("swap"),),
+            or_series=("credit default", "total return"),
+        )
+    )
+    assert query.text == ""
+    assert query.sec_syntax == 'swap ("credit default" OR "total return")'
+
+
+def test_compile_leaf_query_refuses_index_side_forms() -> None:
+    from edgar_sec.apps.client.search.efts import EftsLeafError
+    from edgar_sec.apps.client.search.efts_leaves import compile_leaf_query
+    from edgar_sec.engine.text_search.models import (
+        LeafQuery,
+        NearLeaf,
+        NearPhraseLeaf,
+    )
+
+    with pytest.raises(EftsLeafError, match="probe-verified"):
+        compile_leaf_query(LeafQuery(legs=(NearLeaf("swap", "notional", 6),)))
+    with pytest.raises(EftsLeafError, match="index-side only"):
+        compile_leaf_query(
+            LeafQuery(legs=(NearPhraseLeaf("interest rate swap", "notional", 6),))
+        )
+
+
+def test_sentence_approximation_is_labelled_and_wider() -> None:
+    from edgar_sec.apps.client.search.efts import _query_record
+    from edgar_sec.apps.client.search.efts_leaves import (
+        compile_sentence_approximation,
+    )
+    from edgar_sec.engine.text_search.models import PhraseLeaf, SentenceLeaf
+
+    approx = compile_sentence_approximation(
+        SentenceLeaf(legs=(PhraseLeaf("interest rate swap"), PhraseLeaf("notional")))
+    )
+    assert approx.approximation_class == "slack_wider"
+    assert approx.leaf_query.legs[0].width == 100  # type: ignore[union-attr]
+    assert approx.live_query.approximation == "slack_wider:doc_level_near"
+    assert _query_record(approx.live_query)["approximation"] == (
+        "slack_wider:doc_level_near"
+    )
+
+
+def test_sentence_approximation_refuses_sentence_negation() -> None:
+    from edgar_sec.apps.client.search.efts import EftsLeafError
+    from edgar_sec.apps.client.search.efts_leaves import (
+        compile_sentence_approximation,
+    )
+    from edgar_sec.engine.text_search.models import PhraseLeaf, SentenceLeaf
+
+    with pytest.raises(EftsLeafError, match="sent_neg"):
+        compile_sentence_approximation(
+            SentenceLeaf(legs=(PhraseLeaf("interest rate swap"),)),
+            has_sentence_neg=True,
+        )
+
+
+def test_hits_in_period_years_binds_offsets() -> None:
+    from edgar_sec.apps.client.search.efts import EftsHit
+    from edgar_sec.apps.client.search.efts_leaves import hits_in_period_years
+
+    def hit(period: str | None) -> EftsHit:
+        return EftsHit(
+            document_id="0001-26-000001:a.htm",
+            accession="0001-26-000001",
+            filename="a.htm",
+            score=None,
+            ciks=("1",),
+            display_names=(),
+            form="10-K",
+            root_forms=("10-K",),
+            file_date="2026-02-01",
+            period_ending=period,
+            file_type="",
+            file_description=None,
+            items=(),
+            sics=(),
+            biz_states=(),
+            biz_locations=(),
+            inc_states=(),
+            file_num=(),
+            film_num=(),
+            sequence=None,
+            xsl=None,
+        )
+
+    hits = (hit("2025-12-31"), hit("2024-12-31"), hit("2020-12-31"), hit(None))
+    kept = hits_in_period_years(hits, {2024, 2025, 2026})
+    assert [h.period_ending for h in kept] == ["2025-12-31", "2024-12-31"]

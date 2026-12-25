@@ -27,6 +27,7 @@ __all__ = [
     "EftsHit",
     "EftsHitIdentity",
     "EftsIntegrityError",
+    "EftsLeafError",
     "EftsPage",
     "EftsQuery",
     "EftsSearchResult",
@@ -54,6 +55,10 @@ class EftsIntegrityError(EftsError):
     """The response does not match the request it claims to answer."""
 
 
+class EftsLeafError(EftsError):
+    """A typed leaf form the live endpoint cannot carry, with its reason."""
+
+
 @dataclass(frozen=True, slots=True)
 class EftsQuery:
     """One EFTS query in the probe-verified surface only.
@@ -69,6 +74,7 @@ class EftsQuery:
     startdt: str | None = None
     enddt: str | None = None
     sec_syntax: str | None = None
+    approximation: str | None = None
 
     def __post_init__(self) -> None:
         if self.sec_syntax is not None and self.text:
@@ -572,6 +578,7 @@ def _query_record(query: EftsQuery) -> dict[str, Any]:
         "startdt": query.startdt,
         "enddt": query.enddt,
         "sec_syntax": query.sec_syntax,
+        "approximation": query.approximation,
     }
 
 

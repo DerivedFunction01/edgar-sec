@@ -31,12 +31,16 @@ from edgar_sec.infra.storage.text_index import (
     CHUNKS_SCHEMA,
     CORPUS_STATS_SCHEMA,
     DOCUMENTS_SCHEMA,
+    POSITIONS_SCHEMA,
     POSTINGS_SCHEMA,
+    SENTENCE_ENDS_SCHEMA,
     TERM_STATS_SCHEMA,
     SectionSpan,
     TextIndexStore,
     chunk_id_for,
     chunk_text,
+    sentence_ends,
+    token_positions,
     tokenize,
 )
 
@@ -348,7 +352,7 @@ def build_index(options: BuildOptions) -> BuildResult:
         accession_count = _scalar(
             con, "SELECT count(DISTINCT accession) FROM src_documents"
         )
-        if store.exists():
+        if store.exists() and store.has_sentence_ends() and store.has_positions():
             old_chunks = sql_path_list([str(store.chunks_path)])
             con.execute(
                 f"CREATE OR REPLACE TEMP TABLE new_payloads AS "
@@ -369,11 +373,23 @@ def build_index(options: BuildOptions) -> BuildResult:
             snapshot,
             staging / "new_chunks.parquet",
             staging / "new_postings.parquet",
+            staging / "new_sentence_ends.parquet",
+            staging / "new_positions.parquet",
         )
         chunk_count = _merge_relations(
             con,
             store,
             staging,
+        )
+        sentence_ends_count = _scalar(
+            con,
+            f"SELECT count(*) FROM read_parquet("
+            f"{sql_path_list([str(staging / 'sentence_ends.parquet')])})",
+        )
+        position_count = _scalar(
+            con,
+            f"SELECT count(*) FROM read_parquet("
+            f"{sql_path_list([str(staging / 'positions.parquet')])})",
         )
         posting_count = _scalar(
             con,
@@ -394,6 +410,8 @@ def build_index(options: BuildOptions) -> BuildResult:
             term_count=term_count,
             new_count=new_count,
             reused_count=reused_count,
+            sentence_ends_count=sentence_ends_count,
+            position_count=position_count,
         )
         write_parquet_table(stats, staging / "corpus_stats.parquet")
         for name in (
@@ -402,6 +420,8 @@ def build_index(options: BuildOptions) -> BuildResult:
             "term_stats.parquet",
             "documents.parquet",
             "corpus_stats.parquet",
+            "sentence_ends.parquet",
+            "positions.parquet",
         ):
             os.replace(staging / name, index_root / name)
         return BuildResult(
@@ -437,13 +457,20 @@ def _scalar(con, query: str) -> int:  # noqa: ANN001, ANN202
     return int(row[0]) if row else 0
 
 
-def _index_new_payloads(con, cache, snapshot, chunks_path, postings_path) -> None:  # noqa: ANN001, ANN202
-    """Chunk and tokenize only the payloads the anti-join marked new."""
+def _index_new_payloads(  # noqa: ANN001, ANN202
+    con, cache, snapshot, chunks_path, postings_path, ends_path, positions_path
+) -> None:
+    """Chunk and tokenize only the payloads the anti-join marked new.
+
+    Sentence ends and positions derive from the full text, pre-chunking.
+    """
     rows = con.execute(
         "SELECT payload_sha256 FROM new_payloads ORDER BY payload_sha256"
     ).fetchall()
     chunk_buffer: list[dict[str, object]] = []
     posting_buffer: list[dict[str, object]] = []
+    ends_buffer: list[dict[str, object]] = []
+    position_buffer: list[dict[str, object]] = []
     with (
         pq.ParquetWriter(
             str(chunks_path), CHUNKS_SCHEMA, compression=DEFAULT_COMPRESSION
@@ -451,6 +478,12 @@ def _index_new_payloads(con, cache, snapshot, chunks_path, postings_path) -> Non
         pq.ParquetWriter(
             str(postings_path), POSTINGS_SCHEMA, compression=DEFAULT_COMPRESSION
         ) as posting_writer,
+        pq.ParquetWriter(
+            str(ends_path), SENTENCE_ENDS_SCHEMA, compression=DEFAULT_COMPRESSION
+        ) as ends_writer,
+        pq.ParquetWriter(
+            str(positions_path), POSITIONS_SCHEMA, compression=DEFAULT_COMPRESSION
+        ) as positions_writer,
     ):
 
         def flush() -> None:
@@ -476,12 +509,53 @@ def _index_new_payloads(con, cache, snapshot, chunks_path, postings_path) -> Non
                     )
                 )
                 posting_buffer.clear()
+            if ends_buffer:
+                ends_writer.write_table(
+                    pa.table(
+                        {
+                            name: [r[name] for r in ends_buffer]
+                            for name in SENTENCE_ENDS_SCHEMA.names
+                        },
+                        schema=SENTENCE_ENDS_SCHEMA,
+                    )
+                )
+                ends_buffer.clear()
+            if position_buffer:
+                positions_writer.write_table(
+                    pa.table(
+                        {
+                            name: [r[name] for r in position_buffer]
+                            for name in POSITIONS_SCHEMA.names
+                        },
+                        schema=POSITIONS_SCHEMA,
+                    )
+                )
+                position_buffer.clear()
 
         processed = 0
         for (sha,) in rows:
             text, sections = _payload_text(con, cache, snapshot, str(sha))
             if text is None:
                 continue
+            stream = token_positions(text)
+            ends_buffer.append(
+                {
+                    "payload_sha256": str(sha),
+                    "ends": sentence_ends(text),
+                    "token_count": len(stream),
+                }
+            )
+            per_term: dict[str, list[int]] = {}
+            for position, term in enumerate(stream):
+                per_term.setdefault(term, []).append(position)
+            for term, positions in per_term.items():
+                position_buffer.append(
+                    {
+                        "term": term,
+                        "payload_sha256": str(sha),
+                        "positions": positions,
+                    }
+                )
             for ordinal, span in enumerate(chunk_text(text, sections)):
                 chunk_id = chunk_id_for(str(sha), ordinal)
                 counts = tokenize(span.text)
@@ -538,6 +612,44 @@ def _merge_relations(con, store: TextIndexStore, staging: Path) -> int:  # noqa:
     """Union reused relations with the new ones, DuckDB-side, into staging."""
     new_chunks = sql_path_list([str(staging / "new_chunks.parquet")])
     new_postings = sql_path_list([str(staging / "new_postings.parquet")])
+    new_ends = sql_path_list([str(staging / "new_sentence_ends.parquet")])
+    new_positions = sql_path_list([str(staging / "new_positions.parquet")])
+    if store.exists() and store.has_sentence_ends() and store.has_positions():
+        old_ends = sql_path_list([str(store.sentence_ends_path)])
+        old_positions = sql_path_list([str(store.positions_path)])
+        copy_query_to_parquet(
+            con,
+            f"SELECT * FROM read_parquet({old_ends}) "
+            f"WHERE payload_sha256 IN (SELECT payload_sha256 FROM src_payloads) "
+            f"AND payload_sha256 NOT IN "
+            f"(SELECT DISTINCT payload_sha256 FROM read_parquet({new_ends})) "
+            f"UNION ALL SELECT * FROM read_parquet({new_ends})",
+            staging / "sentence_ends.parquet",
+            schema=SENTENCE_ENDS_SCHEMA,
+        )
+        copy_query_to_parquet(
+            con,
+            f"SELECT * FROM read_parquet({old_positions}) "
+            f"WHERE payload_sha256 IN (SELECT payload_sha256 FROM src_payloads) "
+            f"AND payload_sha256 NOT IN "
+            f"(SELECT DISTINCT payload_sha256 FROM read_parquet({new_positions})) "
+            f"UNION ALL SELECT * FROM read_parquet({new_positions})",
+            staging / "positions.parquet",
+            schema=POSITIONS_SCHEMA,
+        )
+    else:
+        copy_query_to_parquet(
+            con,
+            f"SELECT * FROM read_parquet({new_ends})",
+            staging / "sentence_ends.parquet",
+            schema=SENTENCE_ENDS_SCHEMA,
+        )
+        copy_query_to_parquet(
+            con,
+            f"SELECT * FROM read_parquet({new_positions})",
+            staging / "positions.parquet",
+            schema=POSITIONS_SCHEMA,
+        )
     if store.exists():
         old_chunks = sql_path_list([str(store.chunks_path)])
         old_postings = sql_path_list([str(store.postings_path)])
@@ -614,6 +726,8 @@ def _corpus_stats(con, staging: Path, **values: object) -> pa.Table:  # noqa: AN
             "avg_chunk_length": [float(row[1]) if row else 0.0],
             "new_payload_count": [values["new_count"]],
             "reused_payload_count": [values["reused_count"]],
+            "sentence_ends_count": [values["sentence_ends_count"]],
+            "position_count": [values["position_count"]],
         },
         schema=CORPUS_STATS_SCHEMA,
     )

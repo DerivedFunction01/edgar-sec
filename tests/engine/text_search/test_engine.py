@@ -119,3 +119,135 @@ def test_missing_index_reports_absence(tmp_path) -> None:  # noqa: ANN001
 def test_unknown_mode_refused(tmp_path) -> None:  # noqa: ANN001
     with pytest.raises(ValueError):
         search_index(_root(tmp_path), "revenue", mode="semantic")
+
+
+_LEAF_DOCS = [
+    (
+        "0000000003-26-000001",
+        3,
+        "10-K",
+        "swap.txt",
+        "primary",
+        "The company entered an interest rate swap agreement. "
+        "The swap had a notional amount outstanding.\n",
+    ),
+    (
+        "0000000004-26-000001",
+        4,
+        "10-K",
+        "split.txt",
+        "primary",
+        "The company discussed interest rate risk at length. "
+        "A swap was mentioned much later in the filing.\n",
+    ),
+    (
+        "0000000005-26-000001",
+        5,
+        "10-K",
+        "none.txt",
+        "primary",
+        "The company has no derivative positions and uses no swaps.\n",
+    ),
+]
+
+
+def _leaf_root(tmp_path):  # noqa: ANN001, ANN202
+    root = tmp_path / "leaf-index"
+    build_index(root, _LEAF_DOCS)
+    return root
+
+
+def test_leaf_token_and_phrase_queries(tmp_path) -> None:  # noqa: ANN001
+    from edgar_sec.engine.text_search.engine import search_leaves
+    from edgar_sec.engine.text_search.models import LeafQuery, PhraseLeaf, TokenLeaf
+
+    result = search_leaves(_leaf_root(tmp_path), LeafQuery(legs=(TokenLeaf("swap"),)))
+    assert {hit.accession for hit in result.hits} == {
+        "0000000003-26-000001",
+        "0000000004-26-000001",
+    }
+    phrase = search_leaves(
+        _leaf_root(tmp_path),
+        LeafQuery(legs=(PhraseLeaf("interest rate swap"),)),
+    )
+    assert [hit.accession for hit in phrase.hits] == ["0000000003-26-000001"]
+
+
+def test_leaf_near_and_near_phrase_widths(tmp_path) -> None:  # noqa: ANN001
+    from edgar_sec.engine.text_search.engine import search_leaves
+    from edgar_sec.engine.text_search.models import (
+        LeafQuery,
+        NearLeaf,
+        NearPhraseLeaf,
+    )
+
+    near = search_leaves(
+        _leaf_root(tmp_path),
+        LeafQuery(legs=(NearLeaf("swap", "notional", 6),)),
+    )
+    assert [hit.accession for hit in near.hits] == ["0000000003-26-000001"]
+    near_phrase = search_leaves(
+        _leaf_root(tmp_path),
+        LeafQuery(legs=(NearPhraseLeaf("interest rate swap", "notional", 12),)),
+    )
+    assert [hit.accession for hit in near_phrase.hits] == ["0000000003-26-000001"]
+
+
+def test_sentence_leaf_requires_one_sentence(tmp_path) -> None:  # noqa: ANN001
+    from edgar_sec.engine.text_search.engine import search_leaves
+    from edgar_sec.engine.text_search.models import PhraseLeaf, SentenceLeaf
+
+    result = search_leaves(
+        _leaf_root(tmp_path),
+        SentenceLeaf(legs=(PhraseLeaf("interest rate"), PhraseLeaf("swap agreement"))),
+    )
+    assert [hit.accession for hit in result.hits] == ["0000000003-26-000001"]
+
+
+def test_sentence_form_index_backend_and_guards(tmp_path) -> None:  # noqa: ANN001
+    from edgar_sec.engine.text_search.engine import evaluate_sentence_form
+    from edgar_sec.engine.text_search.models import (
+        LeafQuery,
+        PhraseLeaf,
+        SentenceForm,
+        SentenceLeaf,
+        TokenLeaf,
+    )
+
+    form = SentenceForm(
+        pos=LeafQuery(legs=(TokenLeaf("swap"),)),
+        sentence=SentenceLeaf(legs=(PhraseLeaf("interest rate swap"),)),
+    )
+    result = evaluate_sentence_form(_leaf_root(tmp_path), form)
+    assert [hit.accession for hit in result.hits] == ["0000000003-26-000001"]
+
+    negated = SentenceForm(
+        pos=LeafQuery(legs=(TokenLeaf("swap"),)),
+        sentence=SentenceLeaf(legs=(PhraseLeaf("interest rate swap"),)),
+        neg=(LeafQuery(legs=(TokenLeaf("notional"),)),),
+    )
+    assert evaluate_sentence_form(_leaf_root(tmp_path), negated).hits == ()
+
+    refused = SentenceForm(
+        pos=LeafQuery(legs=(TokenLeaf("swap"),)),
+        sentence=SentenceLeaf(legs=(PhraseLeaf("interest rate swap"),)),
+        has_sentence_neg=True,
+    )
+    with pytest.raises(ValueError, match="sent_neg"):
+        evaluate_sentence_form(_leaf_root(tmp_path), refused)
+
+
+def test_leaf_evaluation_refuses_store_less_index(tmp_path) -> None:  # noqa: ANN001
+    from edgar_sec.engine.text_search.engine import (
+        LeafStoreRequiredError,
+        search_leaves,
+    )
+    from edgar_sec.engine.text_search.models import LeafQuery, TokenLeaf
+    from edgar_sec.infra.storage.text_index import TextIndexStore
+
+    root = _leaf_root(tmp_path)
+    (root / "positions.parquet").unlink()
+    store = TextIndexStore(root)
+    assert not store.has_positions()
+    with pytest.raises(LeafStoreRequiredError, match="positions relation"):
+        search_leaves(root, LeafQuery(legs=(TokenLeaf("swap"),)))

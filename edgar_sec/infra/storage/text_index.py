@@ -25,6 +25,8 @@ POSTINGS_FILE = "postings.parquet"
 TERM_STATS_FILE = "term_stats.parquet"
 DOCUMENTS_FILE = "documents.parquet"
 CORPUS_STATS_FILE = "corpus_stats.parquet"
+SENTENCE_ENDS_FILE = "sentence_ends.parquet"
+POSITIONS_FILE = "positions.parquet"
 
 INDEX_FILES = (
     CHUNKS_FILE,
@@ -32,6 +34,8 @@ INDEX_FILES = (
     TERM_STATS_FILE,
     DOCUMENTS_FILE,
     CORPUS_STATS_FILE,
+    SENTENCE_ENDS_FILE,
+    POSITIONS_FILE,
 )
 
 DOCUMENTS_SCHEMA = pa.schema(
@@ -78,6 +82,22 @@ TERM_STATS_SCHEMA = pa.schema(
     ]
 )
 
+SENTENCE_ENDS_SCHEMA = pa.schema(
+    [
+        ("payload_sha256", pa.string(), False),
+        ("ends", pa.list_(pa.int64()), False),
+        ("token_count", pa.int64(), False),
+    ]
+)
+
+POSITIONS_SCHEMA = pa.schema(
+    [
+        ("term", pa.string(), False),
+        ("payload_sha256", pa.string(), False),
+        ("positions", pa.list_(pa.int64()), False),
+    ]
+)
+
 CORPUS_STATS_SCHEMA = pa.schema(
     [
         ("source_snapshot_id", pa.string(), True),
@@ -92,6 +112,8 @@ CORPUS_STATS_SCHEMA = pa.schema(
         ("avg_chunk_length", pa.float64(), False),
         ("new_payload_count", pa.int64(), False),
         ("reused_payload_count", pa.int64(), False),
+        ("sentence_ends_count", pa.int64(), False),
+        ("position_count", pa.int64(), False),
     ]
 )
 
@@ -119,6 +141,42 @@ def tokenize_query(text: str) -> list[str]:
         if len(term) >= _MIN_TERM_LENGTH:
             seen.setdefault(term)
     return list(seen)
+
+
+def token_positions(text: str) -> list[str]:
+    """The payload's ordered token stream, under the index vocabulary."""
+    return [
+        match.group(0)
+        for match in _TOKEN_RE.finditer(text.lower())
+        if len(match.group(0)) >= _MIN_TERM_LENGTH
+    ]
+
+
+def sentence_ends(text: str) -> list[int]:
+    """Cumulative token counts at which sentences end, over the full text.
+
+    A terminator (``.``/``!``/``?``) must be followed by whitespace or text end.
+    """
+    tokens: list[tuple[int, int]] = [
+        (match.start(), match.end())
+        for match in _TOKEN_RE.finditer(text.lower())
+        if len(match.group(0)) >= _MIN_TERM_LENGTH
+    ]
+    ends: list[int] = []
+    token_idx = 0
+    for idx, char in enumerate(text):
+        if char not in ".!?":
+            continue
+        following = text[idx + 1] if idx + 1 < len(text) else ""
+        if following and not following.isspace():
+            continue
+        while token_idx < len(tokens) and tokens[token_idx][1] <= idx:
+            token_idx += 1
+        if token_idx > 0 and (not ends or ends[-1] != token_idx):
+            ends.append(token_idx)
+    if not ends or ends[-1] != len(tokens):
+        ends.append(len(tokens))
+    return ends
 
 
 @dataclass(frozen=True, slots=True)
@@ -224,6 +282,22 @@ class TextIndexStore:
     def corpus_stats_path(self) -> Path:
         return self.path_for(CORPUS_STATS_FILE)
 
+    @property
+    def sentence_ends_path(self) -> Path:
+        return self.path_for(SENTENCE_ENDS_FILE)
+
+    @property
+    def positions_path(self) -> Path:
+        return self.path_for(POSITIONS_FILE)
+
+    def has_sentence_ends(self) -> bool:
+        """True when the sentence-ends relation file is present."""
+        return self.sentence_ends_path.is_file()
+
+    def has_positions(self) -> bool:
+        """True when the positional postings relation file is present."""
+        return self.positions_path.is_file()
+
     def exists(self) -> bool:
         """True only when every relation file is present."""
         return all(self.path_for(name).is_file() for name in INDEX_FILES)
@@ -248,6 +322,10 @@ class TextIndexStore:
             "documents": self.documents_path,
             "corpus_stats": self.corpus_stats_path,
         }
+        if self.has_sentence_ends():
+            views["sentence_ends"] = self.sentence_ends_path
+        if self.has_positions():
+            views["positions"] = self.positions_path
         for name, path in views.items():
             view_name = sql_identifier(name)
             con.execute(
@@ -270,8 +348,12 @@ __all__ = [
     "DOCUMENTS_FILE",
     "DOCUMENTS_SCHEMA",
     "INDEX_FILES",
+    "POSITIONS_FILE",
+    "POSITIONS_SCHEMA",
     "POSTINGS_FILE",
     "POSTINGS_SCHEMA",
+    "SENTENCE_ENDS_FILE",
+    "SENTENCE_ENDS_SCHEMA",
     "TERM_STATS_FILE",
     "TERM_STATS_SCHEMA",
     "WINDOW_MAX_CHARS",
@@ -282,6 +364,8 @@ __all__ = [
     "chunk_id_for",
     "chunk_text",
     "default_index_root",
+    "sentence_ends",
+    "token_positions",
     "tokenize",
     "tokenize_query",
 ]
