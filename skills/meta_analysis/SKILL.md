@@ -29,12 +29,14 @@
 - Open by stating the intake back: the programme, the period, its standing self-claims as enumerated, its grading map — every grading path that produced the grades the claims rest on — and the registers that carry its open work.
 - Set the stop condition before reading: every enumerated claim tested or recorded untested with its reason, the grading census complete, the auditors' leg run. The deliverable carries the intake scope and the stop condition word for word.
 - Test each claim on its own battery: exhaustion, nothing-to-do, and diminishing-returns claims under the exhaustion module (`exhaustion.md`); quality claims under their class's evidence; any claim resting on grades, against the grading census first — a claim whose grades fail the census is convicted at the root, not re-litigated at the leaf.
+- When a standing self-claim asserts completeness, structural readiness, or absence of missing components, invoke `component_gap_detection` as a read-only detection pass over its four tests (conservation/lifespan/boundary-extreme stress, closed-loop and failure-recovery integrity, causal reachability and counterfactual branching, and external-rubric collision). Record any `OPEN` or `UNVERIFIED` Gap Ledger row as evidence against the completeness claim, and confirm that every external catch observed since the prior cycle has been converted into a permanent generic detector row in the requirements matrix template.
 - Run the grading census and the auditors' leg under the grading-integrity module (`grading-integrity.md`), over the same period.
 - Re-verify this pass's own instruments in the pass, and record this pass's own grading position — who ran it, on which side, in what context — on the register's face. A meta analysis that exempts itself from its own census fails its own criterion.
 - Deliver the claim register: the claims with their outcomes and evidence, the grading census, the auditors' findings, the supersession record, and for every convicted claim the owed act it names — the priced work the claim was hiding, the independent re-grade owed, the re-measurement owed. Commissioning those acts is the commissioning coordinator's work, not this skill's.
 
 ## Verification of the pass
 
+- A completeness claim that passes item-level review without a current `component_gap_detection` Gap Ledger and updated miss-to-rule rows fails coverage verification.
 - Derivation follows the governing rule above: a number carried from the programme's own account, unre-derived in this pass, fails it.
 - Coverage is judged on the stop condition's terms: each enumerated claim appears as standing, convicted, or untested with its reason, each grading path in the census is named, and each enumeration gap the governing rule requires stands recorded — a pass whose register shows no gap over surfaces it did not search fails here.
 - The pass convicts itself when its conclusions run as narrative instead of register entries, when an exhaustion claim stands without a priced remainder, or when its own grading position goes unrecorded.
@@ -48,3 +50,4 @@
 - Treating a scanner's clean as covering classes the scanner cannot see.
 - Grading the work and never the graders — or grading the graders and exempting this pass.
 - Recording a convicted claim without the owed act, so the claim's correction becomes a sentiment.
+- Treating a clean item-level audit or passing test suite as proof that no whole component, recovery path, or counterfactual branch is missing.
