@@ -10,6 +10,7 @@ from xml.sax.saxutils import escape
 
 from . import package as pkg
 from . import slide
+from . import specform
 from .exhibits import DeferredFeatureError, _render_exhibit
 from .slide import MEDIA_CONTENT_TYPES, Slide, _para, _run
 
@@ -274,7 +275,7 @@ def build_deck(spec, assets_dir, out_path, thumbnail=None):
 
 def load_spec(path):
     with open(path, encoding="utf-8") as fh:
-        return json.load(fh)
+        return specform.normalize(json.load(fh))
 
 
 def render_new_slide(spec_slide, theme, assets_dir, index, total, deck=None):

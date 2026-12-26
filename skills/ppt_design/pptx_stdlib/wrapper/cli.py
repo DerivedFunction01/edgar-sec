@@ -42,9 +42,10 @@ def _build(args):
 def _add_slide(args):
     from ..core import build as core_build
     from ..core import package as pkg
+    from ..core import specform
     spec = core_build.load_spec(args.spec)
     with open(args.slide, encoding="utf-8") as fh:
-        slide_spec = json.load(fh)
+        slide_spec = specform.normalize(json.load(fh), context="slides")
     parts = pkg.read_package(args.deck)
     nums = [int(m.group(1)) for n in parts
             for m in [re.fullmatch(r"ppt/slides/slide(\d+)\.xml", n)] if m]
