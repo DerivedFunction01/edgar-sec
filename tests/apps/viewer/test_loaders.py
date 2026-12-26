@@ -478,3 +478,13 @@ def test_document_snapshot_surfaces_payload_relations(
         "text_payloads",
     }
     assert all(item.run_id == "run-doc" for item in found)
+
+
+def test_a_non_database_file_with_a_database_suffix_yields_no_records(
+    artifacts_root: Path,
+) -> None:
+    """An unreadable database file is skipped, never exposed as sqlite_master."""
+    bogus = artifacts_root / "stores" / "bogus.db"
+    bogus.parent.mkdir(parents=True)
+    bogus.write_bytes(b"this is not a sqlite database")
+    assert load_sqlite_databases(artifacts_root) == []

@@ -15,7 +15,14 @@ from edgar_sec.foundation.runtime.settings.parquet import (
     resolve_parquet_read_batch_size,
 )
 from edgar_sec.foundation.serialization import canonical_hash, canonical_json
-from edgar_sec.infra.storage.duckdb import connect, sql_literal, sql_path_list
+from edgar_sec.infra.storage.duckdb import (
+    connect,
+    ensure_sqlite_scanner,
+    sql_literal,
+    sql_path_list,
+    sqlite_scanner_installed,
+)
+from edgar_sec.infra.storage.sqlite import open_readonly
 from edgar_sec.pipelines.document_acquisition.paths import AcquisitionPaths
 from edgar_sec.pipelines.document_acquisition.run_state.queries import (
     validate_run_state,
@@ -137,9 +144,7 @@ def load_validated_work_order(paths: AcquisitionPaths, run_id: str) -> tuple[Pat
         raise ValueError("work-order row count differs from the run manifest")
     validate_run_state(paths.run_state_path(run_id))
     state_database = paths.run_state_path(run_id)
-    with sqlite3.connect(
-        f"file:{state_database.resolve()}?mode=ro", uri=True
-    ) as connection:
+    with open_readonly(state_database) as connection:
         actual = connection.execute(
             "SELECT COUNT(*), COALESCE(SUM(executable), 0), "
             "COALESCE(SUM(1 - executable), 0) FROM target_state"
@@ -301,8 +306,8 @@ def compare_work_order_seeds(
     database_path: Path, parts: tuple[Path, ...]
 ) -> tuple[int, int, int]:
     with connect() as con:
-        if _sqlite_scanner_installed(con):
-            con.execute("LOAD sqlite_scanner")
+        if sqlite_scanner_installed(con):
+            ensure_sqlite_scanner(con)
             con.execute(
                 f"ATTACH {sql_literal(str(database_path.resolve()))} "
                 "AS run_state (TYPE SQLITE, READ_ONLY)"
@@ -332,9 +337,7 @@ def compare_work_order_seeds(
             )
             return 0, state_count, state_count
 
-    with sqlite3.connect(
-        f"file:{database_path.resolve()}?mode=ro", uri=True
-    ) as connection:
+    with open_readonly(database_path) as connection:
         connection.execute("PRAGMA temp_store=FILE")
         connection.execute(
             "CREATE TEMP TABLE expected_targets ("
@@ -398,9 +401,7 @@ def compare_operation_seeds(
         "handler_version",
         "output_kind",
     )
-    with sqlite3.connect(
-        f"file:{database_path.resolve()}?mode=ro", uri=True
-    ) as connection:
+    with open_readonly(database_path) as connection:
         connection.execute("PRAGMA temp_store=FILE")
         connection.execute(
             "CREATE TEMP TABLE expected_operations ("
@@ -462,14 +463,6 @@ def compare_operation_seeds(
             connection.execute("SELECT COUNT(*) FROM operation_state").fetchone()[0]
         )
         return expected_count, state_count, mismatch
-
-
-def _sqlite_scanner_installed(con) -> bool:
-    row = con.execute(
-        "SELECT installed FROM duckdb_extensions() "
-        "WHERE extension_name = 'sqlite_scanner'"
-    ).fetchone()
-    return row is not None and bool(row[0])
 
 
 def iter_work_order_rows(

@@ -7,6 +7,8 @@ access is encapsulated here so the environment-access policy scanner has one sea
 from __future__ import annotations
 
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 DEFAULT_DOTENV_PATH = ".env"
@@ -89,6 +91,20 @@ def get_env_float(
         return default
 
 
+@contextmanager
+def without_env_matching(lowered_names: frozenset[str]) -> Iterator[None]:
+    """Remove environment variables whose lowercase name is in the set, then restore them."""
+    saved = {
+        key: os.environ.pop(key)
+        for key in list(os.environ)
+        if key.lower() in lowered_names
+    }
+    try:
+        yield
+    finally:
+        os.environ.update(saved)
+
+
 def get_env_bool(
     name: str,
     default: bool = False,
@@ -102,4 +118,11 @@ def get_env_bool(
     return raw in {"1", "true", "yes", "on"}
 
 
-__all__ = ["get_env", "get_env_bool", "get_env_float", "get_env_int", "load_dotenv"]
+__all__ = [
+    "get_env",
+    "get_env_bool",
+    "get_env_float",
+    "get_env_int",
+    "load_dotenv",
+    "without_env_matching",
+]

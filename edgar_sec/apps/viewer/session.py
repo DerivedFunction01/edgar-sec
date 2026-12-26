@@ -18,12 +18,13 @@ DEFAULT_QUERY_TIMEOUT_S = 30.0
 CONSOLE_TIMEOUT_S = 15.0
 
 
-def open_connection() -> Any:
+def open_connection(*, sqlite: bool = False) -> Any:
     """Open an in-memory, resource-budgeted DuckDB connection.
 
     In-memory so the viewer takes no lock or write handle on any artifact.
+    ``sqlite`` opts the connection into the shared sqlite_scanner surface.
     """
-    return connect()
+    return connect(sqlite=sqlite)
 
 
 def execute_bounded(conn, sql: str, params: list, timeout_s: float):

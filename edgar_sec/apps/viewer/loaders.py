@@ -418,38 +418,26 @@ def load_transient_runs(root: Path) -> list[ArtifactSummary]:
 # --- sqlite ----------------------------------------------------------------
 
 
-def _sqlite_tables(path: Path) -> list[str]:
-    """List user tables in a SQLite database, best effort.
-
-    Uses the shared ``connect`` factory, so the connection carries its budget.
-    """
-    from edgar_sec.infra.storage.duckdb import connect
-
-    try:
-        resolved = str(path.resolve()).replace("'", "''")
-        conn = connect()
-        try:
-            rows = conn.execute(
-                f"SELECT name FROM sqlite_scan('{resolved}', 'sqlite_master') "
-                f"WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name;"
-            ).fetchall()
-        finally:
-            conn.close()
-        return [str(row[0]) for row in rows]
-    except Exception:  # noqa: BLE001 - listing is best effort by design
-        return []
-
-
 def load_sqlite_databases(root: Path) -> list[ArtifactSummary]:
     """Expose SQLite databases as one record per table.
 
     One database can hold unrelated shapes and a single DuckDB relation exposes one.
+    A file that is not a readable SQLite database contributes no records.
     """
+    import sqlite3
+
+    from edgar_sec.infra.storage.sqlite import user_tables
+
     found: list[ArtifactSummary] = []
     for path in walk_files(Path(root)):
         if path.suffix.lower() not in DATABASE_SUFFIXES:
             continue
-        for table in _sqlite_tables(path) or ["sqlite_master"]:
+        try:
+            tables = user_tables(path)
+        except (OSError, sqlite3.Error) as exc:
+            log.warning("skipping unreadable sqlite database %s: %s", path, exc)
+            continue
+        for table in tables:
             found.append(
                 _summary(
                     root,

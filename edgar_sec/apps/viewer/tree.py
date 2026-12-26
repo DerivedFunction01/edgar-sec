@@ -148,18 +148,20 @@ def _virtual_entry(summary: ArtifactSummary) -> TreeEntry:
 
 
 def _database_tables(path: Path, fmt: str) -> list[tuple[str, str]]:
-    """Return ``(schema, table)`` pairs through a budgeted in-memory connection."""
-    from edgar_sec.infra.storage.duckdb import connect
+    """Return ``(schema, table)`` pairs for one database file."""
+    import sqlite3
 
+    from edgar_sec.infra.storage.duckdb import connect
+    from edgar_sec.infra.storage.sqlite import user_tables
+
+    if fmt == "sqlite":
+        try:
+            return [("", table) for table in user_tables(path)]
+        except (OSError, sqlite3.Error) as exc:
+            raise DatasetError(f"cannot list tables in {path.name}: {exc}") from exc
     quoted_path = "'" + str(path.resolve()).replace("'", "''") + "'"
     conn = connect()
     try:
-        if fmt == "sqlite":
-            rows = conn.execute(
-                f"SELECT name FROM sqlite_scan({quoted_path}, 'sqlite_master') "
-                "WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
-            ).fetchall()
-            return [("", str(row[0])) for row in rows]
         conn.execute(f"ATTACH {quoted_path} AS viewer_database (READ_ONLY)")
         rows = conn.execute(
             "SELECT table_schema, table_name "

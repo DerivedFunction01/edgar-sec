@@ -24,6 +24,7 @@ from .parquet import (
     count_parquet_rows,
     rewrite_parquet_schema,
 )
+from edgar_sec.foundation.runtime.env import without_env_matching
 from edgar_sec.foundation.runtime.settings.parquet import resolve_row_group_size
 from edgar_sec.foundation.runtime.settings.runtime import resolve_read_batch_size
 
@@ -37,6 +38,14 @@ InvalidInputError = duckdb.InvalidInputException
 #: File databases are written at the 1.5 storage line while both supported
 #: DuckDB versions must read each other's files.
 STORAGE_COMPATIBILITY_VERSION = "v1.5.0"
+
+#: Proxy variables DuckDB's extension installer reads from the environment.
+_PROXY_ENV_KEYS = frozenset({"http_proxy", "https_proxy", "all_proxy"})
+
+
+class SqliteScannerUnavailable(DuckDBError):
+    """The sqlite_scanner extension is not installed in this environment."""
+
 
 _IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -96,6 +105,7 @@ def connect(
     memory_limit: str | None = None,
     temp_directory: str | os.PathLike[str] | None = None,
     preserve_insertion_order: bool = False,
+    sqlite: bool = False,
 ) -> duckdb.DuckDBPyConnection:
     """Create a DuckDB connection with strict resource bounds derived from the system."""
     if profile is None:
@@ -127,7 +137,50 @@ def connect(
     con.execute("SET memory_limit = ?", [str(actual_memory_limit)])
     con.execute("SET temp_directory = ?", [str(actual_temp_dir)])
     con.execute("SET preserve_insertion_order = ?", [bool(preserve_insertion_order)])
+    if sqlite:
+        try:
+            ensure_sqlite_scanner(con)
+        except Exception:
+            con.close()
+            raise
     return con
+
+
+def sqlite_scanner_installed(con: Connection) -> bool:
+    """Whether the sqlite_scanner extension is installed in this environment."""
+    row = con.execute(
+        "SELECT installed FROM duckdb_extensions() "
+        "WHERE extension_name = 'sqlite_scanner'"
+    ).fetchone()
+    return row is not None and bool(row[0])
+
+
+def ensure_sqlite_scanner(con: Connection) -> None:
+    """Load sqlite_scanner on ``con``, or raise SqliteScannerUnavailable."""
+    if not sqlite_scanner_installed(con):
+        raise SqliteScannerUnavailable(
+            "sqlite_scanner is not installed; run the environment provisioning"
+        )
+    con.execute("LOAD sqlite_scanner")
+
+
+def sqlite_scan_expression(path: str | os.PathLike[str], table: str) -> str:
+    """The one sqlite_scan relation expression, path and table escaped."""
+    return f"sqlite_scan({sql_literal(str(path))}, {sql_literal(str(table))})"
+
+
+def install_sqlite_scanner() -> None:
+    """Install sqlite_scanner into the local extension cache (provisioning).
+
+    The install runs with the proxy variables removed: DuckDB's proxy parser
+    rejects this environment's credentialed proxy URL.
+    """
+    with without_env_matching(_PROXY_ENV_KEYS):
+        con = duckdb.connect()
+        try:
+            con.execute("INSTALL sqlite_scanner")
+        finally:
+            con.close()
 
 
 def copy_query_to_parquet(
@@ -316,16 +369,21 @@ __all__ = [
     "InvalidInputError",
     "Relation",
     "STORAGE_COMPATIBILITY_VERSION",
+    "SqliteScannerUnavailable",
     "arrow_reader",
     "arrow_table",
     "connect",
     "copy_query_to_parquet",
+    "ensure_sqlite_scanner",
     "find_duplicate_keys",
     "find_null_keys",
+    "install_sqlite_scanner",
     "relation_reader",
     "relation_table",
     "sql_identifier",
     "sql_literal",
     "sql_path_list",
     "sql_quoted_identifier",
+    "sqlite_scan_expression",
+    "sqlite_scanner_installed",
 ]

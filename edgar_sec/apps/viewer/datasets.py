@@ -120,7 +120,9 @@ class DatasetRef:
         if self.fmt == "sqlite":
             if not self.table:
                 raise DatasetError("a SQLite dataset must name a table")
-            return f"sqlite_scan({_quote_path(self.first)}, {_quote_path(Path(self.table))})"
+            from edgar_sec.infra.storage.duckdb import sqlite_scan_expression
+
+            return sqlite_scan_expression(self.first, self.table)
         if self.fmt == "duckdb":
             if not self.table:
                 raise DatasetError("a DuckDB dataset must name a table")
@@ -139,11 +141,13 @@ class DatasetRef:
 
 
 def _open_ref(ref: DatasetRef):
-    conn = _open()
+    conn = None
     try:
+        conn = _open(sqlite=ref.fmt == "sqlite")
         ref.prepare_connection(conn)
     except Exception as exc:
-        conn.close()
+        if conn is not None:
+            conn.close()
         raise _error(ref, exc) from exc
     return conn
 

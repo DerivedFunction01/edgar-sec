@@ -8,16 +8,20 @@ import pytest
 
 from edgar_sec.infra.storage.duckdb import (
     STORAGE_COMPATIBILITY_VERSION,
+    SqliteScannerUnavailable,
     arrow_reader,
     arrow_table,
     connect,
     copy_query_to_parquet,
+    ensure_sqlite_scanner,
     find_duplicate_keys,
     find_null_keys,
     sql_identifier,
     sql_literal,
     sql_path_list,
     sql_quoted_identifier,
+    sqlite_scan_expression,
+    sqlite_scanner_installed,
 )
 from edgar_sec.infra.storage.parquet import (
     write_parquet_table,
@@ -268,3 +272,45 @@ def test_file_database_carries_the_storage_compatibility_version(
             "SELECT current_setting('storage_compatibility_version')"
         ).fetchone()[0]
     assert str(version) == STORAGE_COMPATIBILITY_VERSION
+
+
+def test_sqlite_scan_expression_escapes_path_and_table() -> None:
+    expression = sqlite_scan_expression("/tmp/a'b.db", "pay'loads")
+    assert expression == "sqlite_scan('/tmp/a''b.db', 'pay''loads')"
+
+
+def test_sqlite_scanner_installed_matches_the_extension_table() -> None:
+    with connect() as con:
+        row = con.execute(
+            "SELECT installed FROM duckdb_extensions() "
+            "WHERE extension_name = 'sqlite_scanner'"
+        ).fetchone()
+        expected = row is not None and bool(row[0])
+        assert sqlite_scanner_installed(con) == expected
+
+
+def test_ensure_sqlite_scanner_loads_or_raises_the_shared_error(
+    tmp_path: Path,
+) -> None:
+    """Installed: the scan runs. Absent: the one shared error, never a raw one."""
+    import sqlite3
+
+    database = tmp_path / "store.db"
+    seed = sqlite3.connect(str(database))
+    seed.execute("CREATE TABLE payloads (doc_id TEXT)")
+    seed.commit()
+    seed.close()
+    with connect() as con:
+        if sqlite_scanner_installed(con):
+            ensure_sqlite_scanner(con)
+            rows = con.execute(
+                "SELECT name FROM "
+                + sqlite_scan_expression(database, "sqlite_master")
+                + " WHERE type = 'table'"
+            ).fetchall()
+            assert [str(row[0]) for row in rows] == ["payloads"]
+        else:
+            with pytest.raises(SqliteScannerUnavailable):
+                ensure_sqlite_scanner(con)
+            with pytest.raises(SqliteScannerUnavailable):
+                connect(sqlite=True)
