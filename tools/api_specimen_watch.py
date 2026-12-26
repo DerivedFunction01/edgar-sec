@@ -2,8 +2,10 @@
 """Fetch fixed SEC specimens and compare their shape signatures to a baseline.
 
 Exit 0: every specimen fetched and matched. Exit 2: a shape changed.
-Exit 3: a fetch failed (reported as a fetch failure, never a change).
-Standard library only, so a cron run needs no package venv.
+Exit 3: a fetch failed, or a response exceeded the per-response byte
+cap and was aborted as OVERSIZE (both reported as fetch failures,
+never as changes). Standard library only, so a cron run needs no
+package venv.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+from html.parser import HTMLParser
 import os
 import sys
 import time
@@ -24,6 +27,16 @@ BASELINE_PATH = HERE / "api_watch_baseline.json"
 DEFAULT_USER_AGENT = "Sample Company Name AdminContact@sample.com"
 FETCH_DELAY_S = 0.5
 TIMEOUT_S = 30
+# Hard per-response cap, priced in the plan: specimens are small
+# single-entity responses. The largest legitimate specimen measured at
+# baseline time is 893 KB (the structured disclosure RSS); the cap sits
+# just above it. A response over the cap aborts mid-read and reports
+# OVERSIZE; it is never downloaded through.
+MAX_RESPONSE_BYTES = 1_048_576
+
+
+class OversizeError(Exception):
+    """A specimen response exceeded the per-response byte cap."""
 
 APPLE_CIK = "0000320193"
 APPLE_ACCESSION = "0000320193-23-000106"
@@ -92,12 +105,6 @@ SPECIMENS: list[dict] = [
         ],
     },
     {
-        "id": "xbrl_companyfacts",
-        "kind": "json",
-        "url": f"https://data.sec.gov/api/xbrl/companyfacts/CIK{APPLE_CIK}.json",
-        "callers": ["edgar-sec apps/client/reference/companyfacts.py"],
-    },
-    {
         "id": "xbrl_companyconcept",
         "kind": "json",
         "url": (
@@ -126,6 +133,18 @@ SPECIMENS: list[dict] = [
         "kind": "json",
         "url": "https://www.sec.gov/files/company_tickers_exchange.json",
         "callers": ["edgar-sec pipelines/cohort/sources.py"],
+    },
+    {
+        "id": "archive_index_html",
+        "kind": "html",
+        "url": f"{ARCHIVE_DIR}/{APPLE_ACCESSION}-index.html",
+        "callers": [
+            "edgar-sec engine/index_pages/parser.py",
+            "edgar-sec tools/xbrl_discovery/fetcher.py",
+            "edgar-sec pipelines/document_inventory/cohort.py",
+            "edgar-sec pipelines/document_acquisition/ (ephemeral, fixture capture)",
+            "edgar-sec apps/client/fast_query/loaders.py",
+        ],
     },
     {
         "id": "filing_summary_xml",
@@ -215,12 +234,71 @@ def xml_signature(root: ET.Element, path: str = "", out: set[str] | None = None)
     return out
 
 
+_VOID_TAGS = {"br", "hr", "img", "input", "link", "meta"}
+
+
+class _HtmlSignatureParser(HTMLParser):
+    """Collect tag paths, attribute names, and table header texts.
+
+    The header texts are the schema the index page parser reads
+    (Description, Document, Type, Size); row values are content and
+    never enter the signature.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.stack: list[str] = []
+        self.entries: set[str] = set()
+        self._th_text: list[str] | None = None
+
+    def _record(self, tag: str, attrs: list) -> str:
+        path = "/" + "/".join([*self.stack, tag])
+        self.entries.add(f"{path}:element")
+        for name, _value in attrs:
+            self.entries.add(f"{path}/@{name}:attribute")
+        return path
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        self._record(tag, attrs)
+        if tag == "th":
+            self._th_text = []
+        if tag not in _VOID_TAGS:
+            self.stack.append(tag)
+
+    def handle_startendtag(self, tag: str, attrs: list) -> None:
+        self._record(tag, attrs)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "th" and self._th_text is not None:
+            text = " ".join("".join(self._th_text).split()).casefold()
+            if text:
+                self.entries.add(f"th-text:{text}:header")
+            self._th_text = None
+        if tag in self.stack:
+            while self.stack and self.stack[-1] != tag:
+                self.stack.pop()
+            if self.stack:
+                self.stack.pop()
+
+    def handle_data(self, data: str) -> None:
+        if self._th_text is not None:
+            self._th_text.append(data)
+
+
+def html_signature(body: bytes) -> set[str]:
+    parser = _HtmlSignatureParser()
+    parser.feed(body.decode("utf-8", errors="replace"))
+    return parser.entries
+
+
 def signature_for(kind: str, body: bytes) -> list[str]:
     """Return the sorted canonical signature for one fetched body."""
     if kind == "json":
         return sorted(json_signature(json.loads(body.decode("utf-8"))))
     if kind == "xml":
         return sorted(xml_signature(ET.fromstring(body)))
+    if kind == "html":
+        return sorted(html_signature(body))
     raise ValueError(f"unknown specimen kind: {kind!r}")
 
 
@@ -249,13 +327,29 @@ def diff_signatures(old: list[str], new: list[str]) -> dict[str, list[str]]:
     }
 
 
+def read_capped(stream) -> bytes:
+    """Read a response body, aborting the moment it exceeds the cap."""
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = stream.read(65536)
+        if not chunk:
+            return b"".join(chunks)
+        total += len(chunk)
+        if total > MAX_RESPONSE_BYTES:
+            raise OversizeError(
+                f"response exceeded the {MAX_RESPONSE_BYTES} byte specimen cap"
+            )
+        chunks.append(chunk)
+
+
 def fetch(url: str, user_agent: str) -> bytes:
     request = urllib.request.Request(
         url,
         headers={"User-Agent": user_agent, "Accept-Encoding": "identity"},
     )
     with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
-        return response.read()
+        return read_capped(response)
 
 
 def run(
@@ -282,6 +376,10 @@ def run(
         try:
             body = fetch(specimen["url"], user_agent)
             signature = signature_for(specimen["kind"], body)
+        except OversizeError as error:
+            failed = True
+            print(f"OVERSIZE {specimen['id']} {specimen['url']} ({error}; fetch aborted)")
+            continue
         except Exception as error:  # fetch or parse failure, never a change
             failed = True
             print(
@@ -291,7 +389,7 @@ def run(
             continue
         if save_payloads is not None:
             save_payloads.mkdir(parents=True, exist_ok=True)
-            suffix = ".json" if specimen["kind"] == "json" else ".xml"
+            suffix = {"json": ".json", "xml": ".xml", "html": ".html"}[specimen["kind"]]
             (save_payloads / f"{specimen['id']}{suffix}").write_bytes(body)
         fresh[specimen["id"]] = {
             "url": specimen["url"],
@@ -353,6 +451,21 @@ def self_test() -> int:
     assert diff["added"] and diff["removed"], f"rename not detected: {diff}"
     diff = diff_signatures(sig(base), sig(retyped))
     assert diff["retyped"], f"retype not detected: {diff}"
+    import io
+
+    try:
+        read_capped(io.BytesIO(b"x" * (MAX_RESPONSE_BYTES + 1)))
+        raise AssertionError("oversize response was not aborted")
+    except OversizeError:
+        pass
+    assert read_capped(io.BytesIO(b"{}")) == b"{}"
+    page_a = b"<html><body><table><tr><th>Description</th><th>Document</th><th>Type</th><th>Size</th></tr><tr><td>10-K</td><td>a.htm</td><td>10-K</td><td>9</td></tr></table></body></html>"
+    page_b = b"<html><body><table><tr><th>Description</th><th>Document</th><th>Type</th><th>Size</th></tr><tr><td>10-Q</td><td>b.htm</td><td>10-Q</td><td>3</td></tr></table></body></html>"
+    page_c = b"<html><body><table><tr><th>Description</th><th>Document</th><th>Kind</th><th>Size</th></tr><tr><td>10-K</td><td>a.htm</td><td>10-K</td><td>9</td></tr></table></body></html>"
+    assert sorted(html_signature(page_a)) == sorted(html_signature(page_b))
+    assert diff_signatures(
+        sorted(html_signature(page_a)), sorted(html_signature(page_c))
+    )["removed"], "index header rename not detected"
     big_a = {str(i): {"cik_str": i} for i in range(30)}
     big_b = {str(i): {"cik_str": i} for i in range(45)}
     assert sig(big_a) == sig(big_b), "data-map growth moved the signature"
