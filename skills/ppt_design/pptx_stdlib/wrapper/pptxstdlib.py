@@ -2,7 +2,10 @@
 """User-facing entry point: thin wrapper, no building logic."""
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+_here = Path(__file__).resolve()
+_root = next(p for p in _here.parents if (p / "pptx_stdlib").is_dir())
+sys.path.insert(0, str(_root))
 from pptx_stdlib.wrapper.cli import main
 if __name__ == "__main__":
     sys.exit(main())

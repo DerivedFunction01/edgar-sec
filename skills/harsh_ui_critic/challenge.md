@@ -64,6 +64,12 @@ Challenge attacks claims and censuses components against their references, under
 
 - A surface that stands on every family bar can still fall here: under the distinctiveness module (`reference-distinctiveness.md`), the run tests whether the surface's visible choices were made or merely shipped — token values equal to a named library's published defaults for their version, the recognised tells counted and stacked under the module's threshold, the identity layers checked for work actually done. Passing the converged forms is the floor of this attack, not its ceiling: the claim a converged surface implicitly makes — that its choices are its own — is a claim, and it is attacked like one.
 
+## Apply the dominance test
+
+- A surface, element, or flow that stands on its claims can still fall here: if a realistic alternative form, grounded in the reference set, substantially beats it at its own job — fewer acts for the persona, a clearer state, a form the references converge on — the incumbent falls, and the record names the winning alternative and the axis it wins on. An attack that names no winning alternative is not a dominance attack and moves nothing.
+
+- The route-level form is the standing example: a route or surface that cannot justify standing apart from a consolidated neighbour — the same job reachable inside a shell the persona already stands in — falls to the consolidation attack, and a fragmented face of single-purpose routes carries the burden of justifying each one. Dominance is judged per surface against its own job, never as a taste for consolidation in the abstract.
+
 ## Record the outcome per claim
 
 - A claim stands only where the best grounded attack fails on evidence; it falls where an attack succeeds, and the record names the attack and its ground either way. A claim no grounded attack could be mounted against is recorded unattacked — the Challenge form of an unrun cell — never as standing. Where a fallen claim's attack ground supplies the form that would survive, the record names it: criticism carries its alternative, or states that the ground supplies none.

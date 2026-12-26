@@ -42,7 +42,8 @@ The reference corpus carries the converged forms a run judges against, so refere
 
 ## Chips and filter tags
 
-- Bar: small pills in a horizontal set, noun labels (the family's legitimate exception to verb-first), selected shown by fill or tint with a leading check, and a removable input chip carrying a trailing ×. Labels stay short — about 20 characters is the stated bound in the source system.
+- Bar: small pills in a horizontal set, noun labels (the family's legitimate exception to verb-first), selected shown by fill or tint with a leading check, and a removable input chip carrying a trailing ×. Labels are at most 20 characters — the bound the source system states as its rule, not a holder's approximation. A set carries at most 8 chips; past that count the options take a list, a select, or a grouped control, and a set that scrolls to fit is over the bar by construction.
+- Variants: the family splits by act, and the split is the bar's substance — a filter chip narrows the set in place, an input chip is a removable token of an entered or applied value, a tag is a static label that categorises and never acts, a badge is a status or count and never acts. Chips never navigate: destinations take the navigation components (bar, rail, list, tabs), and a single offered action takes a button, never a suggestion or assist chip.
 
 ## Steppers and quantity controls
 
