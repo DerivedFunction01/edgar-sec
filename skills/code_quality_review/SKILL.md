@@ -6,13 +6,19 @@
 
 - Stay audit-only: report findings and per-duty outcomes, never fix in the same run. The author fixes; the reviewer's record is the evidence the fix is judged against.
 
+- Read every line of human-written code in the change: scanning is reserved for data files and generated code, and any part read only in part is recorded in the report with its reason. Per-duty outcomes resting on unread code are impressions, not outcomes.
+
+- Approve the improving change: a change that improves overall code health without being perfect is approved, its imperfections filed as follow-ups rather than held for perfection. A reviewer who can hold a change indefinitely without naming the duty it fails has not reviewed it.
+
 - The object is a change — a diff, a pull request, a landed delta — judged duty by duty. A review that issues one global impression instead of per-duty outcomes has not reviewed; it has reacted.
 
 ## Delegate the mechanical classes to instruments
 
-- Name the instruments before judging: for each mechanical class, a named deterministic tool decides it, and the review consumes that tool's output as evidence — formatters decide style and formatting entire; linters decide their rule classes; static analysis decides its pattern classes, including the known injection and encoding patterns; dependency scanners decide known-vulnerable components; secrets scanners decide secrets; contract-diff instruments decide API compatibility. The review never re-derives a class a named instrument decides: hand-checking what a tool decides is wasted motion, and presenting a tool's class as the reviewer's own finding is a provenance defect.
+- Name the instruments before judging: for each mechanical class, a named deterministic tool decides it, and the review consumes that tool's output as evidence — formatters decide style and formatting entire; linters decide their rule classes; static analysis decides its pattern classes, including the known injection and encoding patterns and unguarded async mutations (async acts fired without handling, busy state, or error path); dependency scanners decide known-vulnerable components; secrets scanners decide secrets; contract-diff instruments decide API compatibility. The review never re-derives a class a named instrument decides: hand-checking what a tool decides is wasted motion, and presenting a tool's class as the reviewer's own finding is a provenance defect.
 
 - A class with no instrument standing in the deployment is not silently the reviewer's: it is recorded as an instrument gap in the report, and the family census (`docs/review-family-census.md` in the spec) is where the gap is priced. The review judges the residue the instruments leave, and says which classes it consumed, which it judged, and which stood unowned.
+
+- A check's validity has one home: an audit consumes the owning check's own form and never re-derives a second definition of the same violation beside it. Two definitions of one violation drift, and the drift is a finding against the audit set, not a nuance of the subject.
 
 ## Judge the residue, design first
 
@@ -34,9 +40,19 @@
 
 - Test design: the change's tests are judged for hermeticity (no live state, no network, no shared fixtures that leak), determinism (no time, order, or randomness dependence the test does not control), and size (the narrowest test that can carry the claim). A flaky or live-requiring test in the change is a finding against the change, not a nuisance to retry past.
 
+- The change's tests land in the same change as the code they test, emergencies excepted by name: a change whose tests are promised for a later change has its tests judged as absent, because the grading this section performs is impossible on a promise.
+
 ## Run the security checklist where the change touches security ground
 
 - Where a change touches authentication, authorisation, input handling, stored data, outbound requests, or trust boundaries, the security checklist module (`security-checklist.md`) runs as part of this review: the judgment rows the scanners cannot decide, each answered from evidence or recorded unanswered. The mechanical security classes stay with their instruments under the delegation rule.
+
+## Run the review as an audit, where it is commissioned as one
+
+- Where the commission is an audit of a tree rather than a review of a change, the audit's verdict is its findings list: a pass is a findings list of zero, stated as a count, and every count in the report recomputes from a re-run over the same tree. A count only the original run can produce is not a verdict.
+- Every audit run states on its face whether it is delta-relative or a full census, and a delta run's zero is never reported as a tree zero.
+- A finding with no route to a cure is itself reported, as an unrouted finding: the audit does not silently drop what it cannot route, and it is never patched to make a finding disappear. A subject stands cured when the check passes over it, or stands named as an owned exception with its pricing on the record; an exception mechanism is not a cure.
+- At adoption, the audit set is re-run over the cured tree and the before and after counts are reported side by side; adoption rests on that verification run, executed by a context other than the one that built the subject.
+- An artifact a gate relies on is read back and hash-matched against its source of record before the gate reads it; a gate reading an unverified copy grades the copy, not the record.
 
 ## Report per duty
 

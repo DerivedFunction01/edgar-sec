@@ -4,6 +4,7 @@
 
 - Use when a programme holds a register of graded findings — from a critic run, an audit, a review family pass, or a defect report — and the work is to correct them: this skill is the flow from finding to closed-verified correction. The review skills find and grade; this skill corrects and closes. Code review findings, accessibility findings, and defect reports all enter the same loop.
 - Do not use for the grading itself (the review family's skills carry it), for greenfield implementation with no register behind it (the coding skills carry that), or for a single trivial fix with no register — the loop's weight is priced for registers, not one-offs.
+- The loop's two working checklists stand in `checklists.md`: the closure checklist runs per row at verification, and the round-close checklist runs before any round closes or a promotion reads the register. The governing rules below state the law; the checklists are what the fixer, the verifier, and the chair answer on the record.
 
 ## Governing rules
 
