@@ -1,0 +1,386 @@
+#!/usr/bin/env python3
+"""Fetch fixed SEC specimens and compare their shape signatures to a baseline.
+
+Exit 0: every specimen fetched and matched. Exit 2: a shape changed.
+Exit 3: a fetch failed (reported as a fetch failure, never a change).
+Standard library only, so a cron run needs no package venv.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+BASELINE_PATH = HERE / "api_watch_baseline.json"
+DEFAULT_USER_AGENT = "Sample Company Name AdminContact@sample.com"
+FETCH_DELAY_S = 0.5
+TIMEOUT_S = 30
+
+APPLE_CIK = "0000320193"
+APPLE_ACCESSION = "0000320193-23-000106"
+APPLE_ACCESSION_NODASH = APPLE_ACCESSION.replace("-", "")
+ARCHIVE_DIR = (
+    f"https://www.sec.gov/Archives/edgar/data/320193/{APPLE_ACCESSION_NODASH}"
+)
+
+# One entry per watched row of docs/api-surface-inventory.md. The caller
+# strings are the exposure list a change report names.
+SPECIMENS: list[dict] = [
+    {
+        "id": "submissions",
+        "kind": "json",
+        "url": f"https://data.sec.gov/submissions/CIK{APPLE_CIK}.json",
+        "callers": [
+            "edgar-sec pipelines/metadata_sync/core/sec_client.py",
+            "edgar-sec apps/client/reference/resolver.py",
+            "edgar-sec apps/client/fast_query/submissions.py",
+            "derivative-user-lifecycle tools/gold_staging/stage_extract_base.py",
+            "acct-cik union/webpage.py",
+        ],
+    },
+    {
+        "id": "submissions_historical_shard",
+        "kind": "json",
+        "url": f"https://data.sec.gov/submissions/CIK{APPLE_CIK}-submissions-001.json",
+        "callers": [
+            "edgar-sec pipelines/metadata_sync/core/sec_client.py",
+            "edgar-sec engine/submissions/filings.py",
+            "derivative-user-lifecycle tools/gold_staging/stage_extract_base.py",
+            "acct-cik union/webpage.py",
+        ],
+    },
+    {
+        "id": "archive_index_json_directory",
+        "kind": "json",
+        "url": f"{ARCHIVE_DIR}/index.json",
+        "callers": [
+            "edgar-sec pipelines/document_inventory/worker.py",
+            "edgar-sec tools/table_extraction_corpus/fetch.py",
+            "edgar-sec tools/measurement/efts_census.py",
+            "derivative-user-lifecycle tools/gold_staging/stage_extract_base.py",
+        ],
+    },
+    {
+        "id": "archive_filing_index_json",
+        "kind": "json",
+        "url": f"{ARCHIVE_DIR}/{APPLE_ACCESSION}-index.json",
+        "callers": [
+            "derivative-user-lifecycle classifier/build_run.py fetch_archives",
+        ],
+    },
+    {
+        "id": "efts_search_index",
+        "kind": "json",
+        "url": (
+            "https://efts.sec.gov/LATEST/search-index"
+            "?q=%22derivative%22&forms=10-K&ciks=0000320193"
+            "&dateRange=custom&startdt=2023-01-01&enddt=2023-12-31&from=0"
+        ),
+        "callers": [
+            "edgar-sec apps/client/search/efts.py",
+            "edgar-sec tools/measurement/efts_census.py",
+            "derivative-user-lifecycle harvest/harvest_efts.py",
+        ],
+    },
+    {
+        "id": "xbrl_companyfacts",
+        "kind": "json",
+        "url": f"https://data.sec.gov/api/xbrl/companyfacts/CIK{APPLE_CIK}.json",
+        "callers": ["edgar-sec apps/client/reference/companyfacts.py"],
+    },
+    {
+        "id": "xbrl_companyconcept",
+        "kind": "json",
+        "url": (
+            "https://data.sec.gov/api/xbrl/companyconcept"
+            f"/CIK{APPLE_CIK}/us-gaap/Assets.json"
+        ),
+        "callers": ["edgar-sec apps/client/reference/concept.py"],
+    },
+    {
+        "id": "xbrl_frames",
+        "kind": "json",
+        "url": "https://data.sec.gov/api/xbrl/frames/us-gaap/Assets/USD/CY2023Q4I.json",
+        "callers": ["edgar-sec apps/client/reference/frames.py"],
+    },
+    {
+        "id": "company_tickers",
+        "kind": "json",
+        "url": "https://www.sec.gov/files/company_tickers.json",
+        "callers": [
+            "edgar-sec pipelines/cohort/sources.py",
+            "edgar-sec pipelines/metadata_sync/reference/",
+        ],
+    },
+    {
+        "id": "company_tickers_exchange",
+        "kind": "json",
+        "url": "https://www.sec.gov/files/company_tickers_exchange.json",
+        "callers": ["edgar-sec pipelines/cohort/sources.py"],
+    },
+    {
+        "id": "filing_summary_xml",
+        "kind": "xml",
+        "url": f"{ARCHIVE_DIR}/FilingSummary.xml",
+        "callers": ["edgar-sec engine/filing_summary/parser.py"],
+    },
+    {
+        "id": "browse_edgar_current_atom",
+        "kind": "xml",
+        "url": (
+            "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent"
+            "&type=10-K&CIK=0000320193&count=10&output=atom"
+        ),
+        "callers": ["edgar-sec engine/feeds/client.py"],
+    },
+    {
+        "id": "structured_feed_rss",
+        "kind": "xml",
+        "url": "https://www.sec.gov/Archives/edgar/usgaap.rss.xml",
+        "callers": [
+            "edgar-sec engine/feeds/client.py",
+            "edgar-sec pipelines/feeds/commands/backfill.py",
+            "edgar-sec apps/client/operator/operator_tools.py",
+        ],
+    },
+]
+
+
+def _type_name(value: object) -> str:
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "bool"
+    if isinstance(value, int):
+        return "int"
+    if isinstance(value, float):
+        return "float"
+    if isinstance(value, str):
+        return "str"
+    if isinstance(value, list):
+        return "array"
+    if isinstance(value, dict):
+        return "object"
+    return type(value).__name__
+
+
+def json_signature(value: object, path: str = "$", out: set[str] | None = None) -> set[str]:
+    """Collect ``path:type`` entries for a parsed JSON value.
+
+    Array elements merge by union, so element count and values never
+    move the signature; only key paths and value types do.
+    """
+    if out is None:
+        out = set()
+    out.add(f"{path}:{_type_name(value)}")
+    if isinstance(value, dict):
+        if len(value) > 20:
+            # A large dict is a data map, not a schema: its keys are
+            # content (ticker rows, XBRL tags), so they collapse to one
+            # wildcard path and content growth cannot move the signature.
+            for item in value.values():
+                json_signature(item, f"{path}.*", out)
+        else:
+            for key in sorted(value):
+                json_signature(value[key], f"{path}.{key}", out)
+    elif isinstance(value, list):
+        for item in value:
+            json_signature(item, f"{path}[]", out)
+    return out
+
+
+def _local_tag(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def xml_signature(root: ET.Element, path: str = "", out: set[str] | None = None) -> set[str]:
+    """Collect element paths and attribute names for a parsed XML tree."""
+    if out is None:
+        out = set()
+    here = f"{path}/{_local_tag(root.tag)}"
+    out.add(f"{here}:element")
+    for attr in sorted(root.attrib):
+        out.add(f"{here}/@{_local_tag(attr)}:attribute")
+    for child in root:
+        xml_signature(child, here, out)
+    return out
+
+
+def signature_for(kind: str, body: bytes) -> list[str]:
+    """Return the sorted canonical signature for one fetched body."""
+    if kind == "json":
+        return sorted(json_signature(json.loads(body.decode("utf-8"))))
+    if kind == "xml":
+        return sorted(xml_signature(ET.fromstring(body)))
+    raise ValueError(f"unknown specimen kind: {kind!r}")
+
+
+def signature_hash(signature: list[str]) -> str:
+    return hashlib.sha256("\n".join(signature).encode("utf-8")).hexdigest()
+
+
+def diff_signatures(old: list[str], new: list[str]) -> dict[str, list[str]]:
+    """Split a signature change into added, removed, and retyped paths."""
+    def by_path(entries: list[str]) -> dict[str, set[str]]:
+        result: dict[str, set[str]] = {}
+        for entry in entries:
+            path, _, kind = entry.rpartition(":")
+            result.setdefault(path, set()).add(kind)
+        return result
+
+    old_map, new_map = by_path(old), by_path(new)
+    return {
+        "added": sorted(p for p in new_map if p not in old_map),
+        "removed": sorted(p for p in old_map if p not in new_map),
+        "retyped": sorted(
+            f"{p}: {sorted(old_map[p])} -> {sorted(new_map[p])}"
+            for p in old_map.keys() & new_map.keys()
+            if old_map[p] != new_map[p]
+        ),
+    }
+
+
+def fetch(url: str, user_agent: str) -> bytes:
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": user_agent, "Accept-Encoding": "identity"},
+    )
+    with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
+        return response.read()
+
+
+def run(
+    *,
+    user_agent: str,
+    write_baseline: bool = False,
+    save_payloads: Path | None = None,
+) -> int:
+    baseline: dict = {}
+    if BASELINE_PATH.exists():
+        baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8")).get(
+            "specimens", {}
+        )
+    elif not write_baseline:
+        print(f"BASELINE MISSING: {BASELINE_PATH} (run with --write-baseline)")
+        return 3
+
+    changed = False
+    failed = False
+    fresh: dict[str, dict] = {}
+    for index, specimen in enumerate(SPECIMENS):
+        if index:
+            time.sleep(FETCH_DELAY_S)
+        try:
+            body = fetch(specimen["url"], user_agent)
+            signature = signature_for(specimen["kind"], body)
+        except Exception as error:  # fetch or parse failure, never a change
+            failed = True
+            print(
+                f"FETCH-FAILED {specimen['id']} {specimen['url']} "
+                f"({type(error).__name__}: {error})"
+            )
+            continue
+        if save_payloads is not None:
+            save_payloads.mkdir(parents=True, exist_ok=True)
+            suffix = ".json" if specimen["kind"] == "json" else ".xml"
+            (save_payloads / f"{specimen['id']}{suffix}").write_bytes(body)
+        fresh[specimen["id"]] = {
+            "url": specimen["url"],
+            "kind": specimen["kind"],
+            "sha256": signature_hash(signature),
+            "signature": signature,
+        }
+        if write_baseline:
+            print(f"BASELINED {specimen['id']} ({len(signature)} signature entries)")
+            continue
+        prior = baseline.get(specimen["id"])
+        if prior is None:
+            changed = True
+            print(f"CHANGED {specimen['id']} {specimen['url']} (no baseline entry)")
+            print(f"  exposed callers: {'; '.join(specimen['callers'])}")
+        elif prior["signature"] == signature:
+            print(f"OK {specimen['id']}")
+        else:
+            changed = True
+            diff = diff_signatures(prior["signature"], signature)
+            print(f"CHANGED {specimen['id']} {specimen['url']}")
+            for label in ("added", "removed", "retyped"):
+                for item in diff[label]:
+                    print(f"  {label}: {item}")
+            print(f"  exposed callers: {'; '.join(specimen['callers'])}")
+
+    if write_baseline:
+        if failed:
+            print("Baseline not written: at least one specimen failed to fetch.")
+            return 3
+        payload = {"version": 1, "specimens": fresh}
+        BASELINE_PATH.write_text(
+            json.dumps(payload, indent=1, sort_keys=True) + "\n", encoding="utf-8"
+        )
+        print(f"Baseline written: {BASELINE_PATH} ({len(fresh)} specimens)")
+        return 0
+    if changed:
+        return 2
+    if failed:
+        return 3
+    print(f"All {len(SPECIMENS)} specimens matched the baseline.")
+    return 0
+
+
+def self_test() -> int:
+    """Prove the signature rules on fictional payloads. No network."""
+    base = {"directory": {"item": [{"name": "a.htm", "size": "10"}], "name": "x"}}
+    churned = {
+        "directory": {
+            "item": [{"name": "b.htm", "size": "99"}, {"name": "c.htm", "size": "1"}],
+            "name": "y",
+        }
+    }
+    renamed = {"filingInfo": {"filingDocs": [{"name": "a.htm"}]}}
+    retyped = {"directory": {"item": [{"name": "a.htm", "size": 10}], "name": "x"}}
+    sig = lambda v: sorted(json_signature(v))  # noqa: E731
+    assert sig(base) == sig(churned), "value churn moved the signature"
+    diff = diff_signatures(sig(base), sig(renamed))
+    assert diff["added"] and diff["removed"], f"rename not detected: {diff}"
+    diff = diff_signatures(sig(base), sig(retyped))
+    assert diff["retyped"], f"retype not detected: {diff}"
+    big_a = {str(i): {"cik_str": i} for i in range(30)}
+    big_b = {str(i): {"cik_str": i} for i in range(45)}
+    assert sig(big_a) == sig(big_b), "data-map growth moved the signature"
+    xml_a = ET.fromstring('<FilingSummary><Reports><Report HtmlFileName="R1.htm"/></Reports></FilingSummary>')
+    xml_b = ET.fromstring('<FilingSummary><Reports><Report HtmlFileName="R9.htm"/></Reports></FilingSummary>')
+    assert sorted(xml_signature(xml_a)) == sorted(xml_signature(xml_b))
+    print("self-test passed: churn stable, rename and retype detected, XML stable")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--user-agent", default=os.environ.get("SEC_USER_AGENT", DEFAULT_USER_AGENT))
+    parser.add_argument("--write-baseline", action="store_true")
+    parser.add_argument("--save-payloads", type=Path, default=None)
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args(argv)
+    if args.self_test:
+        return self_test()
+    if not args.user_agent or "@" not in args.user_agent:
+        print("A declared user agent with a contact is required (SEC_USER_AGENT).")
+        return 3
+    return run(
+        user_agent=args.user_agent,
+        write_baseline=args.write_baseline,
+        save_payloads=args.save_payloads,
+    )
+
+
+if __name__ == "__main__":
+    sys.exit(main())
