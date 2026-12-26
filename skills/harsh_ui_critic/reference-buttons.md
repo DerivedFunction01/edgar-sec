@@ -27,6 +27,7 @@ The reference corpus carries the converged forms a run judges against, so refere
 
 - Bar: the smallest button in the system — transparent or ghost at rest, one uniform cell form across any row it stands in, a 44–48 target carrying a 20–24 glyph, with a tooltip on hover or focus describing the action and an accessible name in verb-and-object form. Toggle icon buttons show state by the filled/outlined swap of the same glyph.
 - The glyph rule: icon-only is admissible only for a near-universal glyph (home, search, print, cart, close ×, menu ≡ in its place) or a glyph the product's daily users have learned, in a dense toolbar or row in that glyph's home context. Any other glyph stands labelled or fails. The share glyph is contested (Apple's box-and-arrow against the connected-dots form) and is graded as a variant, never a bar.
+- Icon scale: a system's glyphs render at a declared scale — a small closed set of named sizes, each size bound to a role (inline, control, display) — and no glyph renders off the set. The holders' scales are recorded, not averaged: Carbon ships 16/20/24/32, Material's grid runs 18/24/36/48. Absent an instance declaration, the corpus's scale is 16/20/24 for inline and control glyphs, with display sizes named individually past 24; an instance that declares its own scale replaces it entire. The measurement leg grades against the declared scale, the instance's first, the corpus's otherwise — a census never stands without a scale to grade against.
 
 ## Toggles and switches
 

@@ -22,6 +22,7 @@ The reference corpus carries the converged forms a run judges against, so refere
 
 - Bar, for content pagers: the indicator stands inside the control group — links in a nav list, first and last pages shown with the current page's neighbours, the current page filled and marked current, an ellipsis that is not interactive, and no pager at all for a single page. GOV.UK and USWDS agree on this form entire.
 - Variants: the data-grid footer is a different intent with its own converged form — a bare range text ("x–y of N") with chevrons — and the two forms are not interchangeable: a document or content pager wearing the grid form fails, as does a grid footer wearing the content form.
+- The page-size selector is a member of the pager group, not an appendage to it: it stands inside the one bar, at the bar's size, on the group's baseline, sized and padded in proportion with the acts; a selector standing at a second height beside the group, or below its baseline, is the group failing as one control. Carbon carries items-per-page as an inline select inside the one pagination bar, prev/next as ghost icon buttons in the same bar at the same height; Material's data-table footer is one row carrying the rows-per-page label and selector, the range text, and the prev/next chevrons together.
 - Breadcrumbs: separators are › chevrons, decorative; the current page is not a link, or is omitted (GOV.UK's form); on mobile the trail collapses toward Home and the parent.
 
 ## Dense spec and data surfaces
