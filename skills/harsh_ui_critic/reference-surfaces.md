@@ -11,6 +11,7 @@ This module of the reference corpus carries the surface-level families: toolbars
 ## Dialogs, sheets, and popovers
 
 - Bar: a modal stands centred on a scrim over an inert background (280–560dp in the source system), with at most two actions at the trailing edge — the confirming action closest to the edge, the dismissive before it — and actions never disabled. Sheets rise from the bottom with a grabber on mobile and stand as side panels on desktop. A popover is anchored with an arrow, non-modal, and light-dismisses.
+- Nesting: a modal hosts no act that opens a second general modal over it. A subdecision the modal needs is taken inside the modal, or the second surface replaces the first in sequence, or it stands as a non-modal form (popover, inline expansion) that leaves the first's dismissal intact. Two stacked exceptions stand: the platform alert confirming the act or the dismissal already in progress, including a destructive act and a dismissal that would lose entered content, exactly one at a time; and a picker opened from a full-screen dialog, per Material. An exception surface returns to the modal that invoked it and opens nothing further. Whether two modal dialogs stand open together is convicted by the overlays and dialogs leg in the structure census; this clause governs the hosting act inside the modal.
 - Variants: the close × is contested — absent in Material's basic dialogs, top-trailing in web practice, top-leading in full-screen headers; Apple's sheets invert the action order (Cancel leading, Done trailing). Each is graded as its holder's form.
 
 ## Toasts, snackbars, and banners
@@ -26,6 +27,7 @@ This module of the reference corpus carries the surface-level families: toolbars
 ## Badges and status indicators
 
 - Bar: the small form is a dot (about 6dp) meaning new, without a count; the large form is a pill at least 16dp high carrying at most four characters with the cap shown as 999+ (99+ is the common web variant), anchored at the upper-trailing corner inside the host icon's bounding box, in the error/red default. A presence dot on an avatar sits at the bottom-trailing by contrast. Status is never carried by colour alone — a dot stands with text.
+- Economy: badges divide by role. An attention badge (new, count, unread) marks an exception against the surface's declared normal state: it stands only while the exception stands and clears when the exception is read or resolved; an attention badge standing on the normal state, or on the majority of its population, is a finding. A status badge is a classification, not an exception signal: it is a finding when it duplicates the surface's context or another field on the same row, or when it distinguishes no decision the reader of that surface takes. The report states each badge population's coverage share as the measure. A status badge standing on the population's declared default state is a presumptive finding, rebutted on the surface's record by naming the scanning, filtering, or action need it serves.
 
 ## Sliders and steppers
 
