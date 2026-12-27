@@ -16,12 +16,53 @@ id — never literals carried in tracked code.
 
 ## Contents
 
+- `capabilities.json` — the capability vocabulary: every
+  capability a generic file may name, its label, and
+  whether a binding must cover it.
+- `<id>/binding.json` — one harness's binding: how it
+  performs each capability (a tool, a markup form, a
+  convention, or none with a fallback), the tokens that
+  identify it, its skill metadata format, and its
+  connector notes.
 - `connector-setup.md` — consuming the harness connector:
   the tool contract, caller registration, and the token
   discipline. The connector's CLI client is `connector/`.
 - `connectors.md` — the connector and skill-discovery
-  bindings the coding skills point at: which connectors a
-  Muse-side agent finds, and how it finds more.
+  bindings the coding skills point at: which connectors
+  each harness's agent finds, and how it finds more.
+
+## Adding a harness
+
+Create `harness/<id>/binding.json` against the vocabulary,
+run `python3 tools/render_harness.py --apply` to regenerate
+the sections below and `connectors.md`, then run the gate:
+it validates every binding, flags the binding's tokens in
+generic skills and docs, and fails when a rendered section
+drifts from its binding. `python3 tools/install_skills.py
+--harness <id>` emits the skills in the harness's own
+metadata format into an untracked folder.
+
+<!-- harness-render:bindings -->
+## The Grok Bot binding
+
+Where a generic file names a capability, a Grok Bot agent uses:
+
+| Generic capability | Grok Bot tool |
+| --- | --- |
+| Read a file | `Read` |
+| Write a new file | `writeFile` |
+| Edit a file in place | none (fallback: read the file, then rewrite the whole file with the write tool) |
+| Run a shell command | `Shell` |
+| Present a file in chat | a file attachment or a Page (fallback: a labeled link to the file) |
+| Offer tappable next actions | a question card (fallback: numbered options in prose) |
+| Find a connector | the connector catalog, through plugin search |
+| Find a skill | the Skill tool, called with a query |
+| Ask the owner to approve a hard-stop action | an approval card, raised by the call that needs it |
+| Run work on a schedule or trigger | a routine |
+| Start a background agent | a background subagent |
+| Reach the remote repository | git over SSH on port 443; no gh CLI (fallback: hand the branch to the owner to open the pull request) |
+| Validate and track plans | none (fallback: validate plan sentinels by hand against the plan skill's list) |
+| Run the keeper bootstrap | the keeper routine set declared in `harness/<id>/keeper/` |
 
 ## The Muse binding
 
@@ -37,7 +78,5 @@ Where a generic file names a capability, a Muse agent uses:
 | Offer tappable next actions | `muse.create_options` |
 | Find a connector | `muse.connector_search` |
 | Find a skill | `muse.skill_search` |
-
-Another harness's binding is a table of the same shape,
-kept with that harness's own configuration, not in this
-repo's generic files.
+| Run the keeper bootstrap | a hosted hook running the keeper poller every 120 s |
+<!-- /harness-render:bindings -->
