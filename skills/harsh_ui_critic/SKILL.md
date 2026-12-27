@@ -30,6 +30,8 @@
 
 - The cadence is the commissioning programme's to declare in its instance file — at each checkpoint promotion, on a stated interval, or both — and the state is named, never assumed: a face whose standing census is older than its declared cadence, or that has never stood one, carries that on its face. A Review contract over such a face records the standing census as stale or absent, and the verdict treats the intent axis as unrun for the surfaces it grades. Where the programme's supervision contract makes the standing census a promotion gate, the stale or absent state blocks the promotion itself, not only the verdict: the spec's supervision text carries that enforcement, and this skill's part is that the state is always named in terms a gate can read.
 
+- The amendment strike count is the commissioning programme's to declare in its instance file: the number of successive grading acts that may convict the same defect class without a structural amendment landing for it before the class stands in breach of the declaration. A grading act is any act this skill issues a verdict through, a standing-face census round or a promotion critic in any mixture. The state is named, never assumed: a class at or past its declared count carries the breach on the face of the act that convicts it, in terms a gate can read.
+
 ## The census is an open set
 
 - The census legs and modules this skill carries are an open set, not a closed list: they cover the detection classes the family census (`docs/review-family-census.md` in the spec) assigns to this critic, and no run treats that coverage as complete by construction. A detection class a run encounters that no leg or module covers is recorded in the report as a census gap — the class named, the surface it appeared on, and the evidence that raised it — never silently unrun and never absorbed into a neighbouring leg's verdict. A recorded gap is the family's input for its next module; a class that cannot be recorded cannot be priced, and an unrecorded miss is how a class stays invisible until someone finds it by eye.
@@ -88,7 +90,7 @@
 
 ## Load the project layer
 
-- Read the project's instance file before the contract step whenever one exists for the project under criticism: it declares the project's flows and personas, its approved-design locations, its exemplar set, and its own defect taxonomy with the classes that project has actually shipped.
+- Read the project's instance file before the contract step whenever one exists for the project under criticism: it declares the project's flows and personas, its approved-design locations, its exemplar set, and its own defect taxonomy with the classes that project has actually shipped. The instance file takes the declaration form `instance_extension` carries: anchored entries composed with this core at the point of use, their states computed by that method's checker.
 
 - Read the persona set as the settled record it is: the instance's set stands in the form `persona_discovery` settles — evidence, primary loop, and incumbent benchmark per persona. A journey, census, or Challenge leg that names a persona outside the set, and a set declared without its settled fields, are recorded as contract gaps, never silently absorbed by improvising the missing persona at the table.
 
