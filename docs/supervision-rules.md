@@ -817,13 +817,16 @@ its disposition and self-verifies it inside the population
 it was charged over, and a charge proved against one scope
 discharges nothing outside it.
 
-The passage presumes the workhorse machinery — the
-trimmer, its cap, and the self-verifying discharge — and
-states two forms. Machinery-present: the enforcement
-sentences bind as stated. Machinery-absent: the enforcement
+The passage states the discipline and two forms of its
+enforcement. Mechanism-present: where an enforcement
+mechanism executes the bound, the enforcement sentences
+bind as stated. Mechanism-absent: the enforcement
 sentences bind vacuously, and the grouping principle
 stands as the discipline's statement without an
-enforcement claim behind it.
+enforcement claim behind it. Binding instance: the
+workhorse machinery — the trimmer, its cap, and the
+self-verifying discharge — is the mechanism this
+deployment runs.
 
 Prerequisites are data, not prose. Every step carries a
 machine-readable block declaring the todos it mints and
