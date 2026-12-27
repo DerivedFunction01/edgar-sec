@@ -918,7 +918,13 @@ reported to its owning seat, never deleted blind.
 Periodic cleanup machinery is the backstop for what
 seats miss, never the mechanism of record: an estate its
 seats keep clean gives that machinery nothing live to
-mistake for residue. This paragraph is the default form:
+mistake for residue. A cut the machinery makes is
+booked as the missed cleanup of the seat that left the
+tree or branch standing: the machinery's reports name
+the seat, the tree, and the branch, and the count of
+cuts reads as the seats' defect count, never as a
+routine service the machinery performs. This paragraph
+is the default form:
 an owner's explicit preference for a repo or a line
 overrides it, and the override is recorded where that
 repo's own rules live.
