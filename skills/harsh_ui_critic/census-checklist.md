@@ -6,7 +6,7 @@ The working instrument of a Review run and of a standing-face census, under the 
 
 - The census contract stands written before judging: mode, the build graded by its served identifier, depth level, contract widths, states, the surface inventory, and every narrowing recorded on the contract's face with its ground.
 - The bar is named per surface before it is applied: the client-preference record where it covers the surface, the professional default where it does not, and surfaces graded on the default are reported as uncovered preference.
-- The coverage tree is enumerated as an artefact before grading, with per-node states (visited, failed, unvisited, blocked) and a reason on every blocked node.
+- The coverage tree is enumerated as an artefact before grading, with per-node states (visited, failed, unvisited, blocked) and a reason on every blocked node. The tree carries a media axis for print-intent surfaces; a round that does not drive the print rendering of a print-intent surface records those cells blocked, never clean.
 - The predecessor audit stands done: the previous census's convictions are re-measured on the current face and every one is accounted for, none silently dropped.
 - The actuation probes are proven before the matrix runs: every appearance or population act the census depends on is performed once end to end, and a probe that cannot move its subject records no evidence, never a pass; a dead-control verdict requires the round trip (re-selecting the first option returns the stage to its baseline), or the group stands unexercised.
 - The measuring instruments are calibrated: any standing gate or scanner the run relies on has convicted a seeded dirty fixture whole and passed a clean fixture measured, in this run's record; a cell measuring nothing records unexercised and fails its leg.
@@ -32,6 +32,13 @@ The working instrument of a Review run and of a standing-face census, under the 
 - Spacing scale: separations between siblings stand on the declared spacing scale; off-scale separations are counted.
 - Counted cost: every named persona task is driven and counted in acts against its declared mark; an identity is entered at most once across a hand-off, and a write counts only where it reads back cold.
 - Repeated-category carriage: every closed categorical set is carried by a mark resolved in the surface's one legend, standing after the content it defines; static values never stand in chip form.
+- Priced form: every interactive element class's padding, height, and min and max bounds trace to a declared basis; unpriced elements are counted per class.
+- Primary-fill count: at most one element per view carries the primary fill by computed background, and it is the view's primary act; selection states and disabled acts carrying the fill are counted.
+- Inline form: no element carries a style attribute outside the framework root; each standing instance carries its values and prices out as a kit move or a declared exception with ground and expiry.
+- Type spread: every rendered text size stands on the declared type scale, fractional sizes included, with leading read beside size; off-scale sizes are counted per size.
+- Tab-row overflow: every tab row at every contract width stands in a declared form (one row, cued scroll, or declared menu); wrapped rows are counted.
+- Grid completion: no card or tile grid's final row stands partially filled without a spanning member or a declared reflow; orphan cells are counted per width.
+- Transition census: every transition duration and easing on state-change elements prices against the declared motion tokens or the declared restraint; undeclared values, zero included, are counted.
 
 ## Accessibility legs (census-accessibility.md)
 

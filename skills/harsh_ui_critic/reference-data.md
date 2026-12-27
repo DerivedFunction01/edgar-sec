@@ -8,6 +8,7 @@ The reference corpus carries the converged forms a run judges against, so refere
 - Dimensions: density is a surface-wide dial, and the header, toolbar, and pagination match the row height the dial sets. Published anchors disagree and are recorded as holders' values, not a bar: Carbon's rows at 24/32/40/48/64px with 40 the default, Material's row at 52dp and header at 56dp; Atlassian and Polaris publish no fixed row height.
 - Variants: zebra striping is opt-in only in the systems' guidance, however common in shipped BI tools. Primer asks for a default sorted column where the other systems are silent — a holder's rule.
 - Defaults: middle density; a declared default sort where the system names one, its key being the dataset's own.
+- Column composition: a table's column set is priced as one composition in the surface's design record: each column names the decision it serves, its order against the reading order of those decisions, and its width class; each served field the table omits names its home (the record, the expansion, the inspector) or stands as an omission finding. A column carrying two fact classes stacked is two columns priced as one and fails the price. A column whose values cannot vary in the served population, and a header naming a value its cells suppress, are composition defects counted on the face that stands them. The seed systems price the column set against the decisions it serves; sizing classes and the narrow-width re-form price a table's measures, and this entry prices its composition.
 
 ## Tables at narrow widths
 

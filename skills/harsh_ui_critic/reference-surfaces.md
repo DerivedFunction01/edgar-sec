@@ -43,6 +43,23 @@ This module of the reference corpus carries the surface-level families: toolbars
 - Dimensions: expanded utility panes stand at 240–320px wherever vendors state them (WinUI's pane at 320, Carbon's shell panel fixed at 256 and not user-resizable, Material's nav region at 256), rails at 48–80; the share this makes — roughly a fifth of a typical window — is an emergent result of absolute caps, not a proportional rule. Apple's split view is the proportional holder (a third to the list, two thirds to detail, an even split permitted); Salesforce's console templates are the fixed-proportion counter-example (50% main, 25% per sidebar, non-adaptive).
 - Narrowing and defaults: at narrowing widths the panes yield in order — expanded, then icon rail, then overlay or sheet, then hidden — and the primary surface is protected last, in some products by an explicit minimum. First-open defaults are the holders' stated widths; several professional tools (Unity, Photoshop, Blender, AutoCAD, JetBrains) publish no pane widths, and those cells stand unpublished rather than filled.
 
+## Control selection and placement
+
+- Selection price: every control stands as a named kit member and variant, and the surface's design record prices the selection where a neighbouring member or variant could have served: the member chosen, the neighbour refused, and the ground (act rank, density of the host surface, state carried). A control wearing a member named for another surface is unpriced by construction. A control's placement prices its scope: an act standing outside the standing or surface it governs carries its scope on its face or stands as a finding. Census: sample the surface's controls; each stands priced, or the surface fails on the unpriced count.
+- The road not taken: where an element fits no existing variant, the record prices why no new variant was created (the law that prices variant creation: the kit's variant discipline and its divergence cost) and why inline form or one-off classes are not the workaround (what they break: the class census, stylesheet coverage, and every measure that reads classes). An element standing on inline styles or ad hoc classes without that price stated is the sharpest form of the unpriced class.
+
+## Print form
+
+- Bar: a surface whose acts produce paper (a print standing, a print act on any surface) is graded in its print rendering as its own surface. The print rendering carries the document and nothing of the app: no navigation, no standings bar, no controls, no status chips. One print act yields one document unless the surface declares a set. Page breaks fall at the document's own joints: a table's header repeats, a record never slices. A column or field empty across the document does not print. The produced-document standard (a document a stranger can act on without the app) governs the output entire.
+
+## Motion
+
+- Bar: a product declares its motion as tokens in its instance file: duration steps and easing curves, or a declared restraint (all transitions instant, stated as a decision with its ground). The seed systems declare motion as a scale (Carbon's duration steps and named easings; Material's motion system), so an undeclared value is unpriced by construction. A declared instant is a legitimate election; the defect class is the undeclared value, read by the transition census leg.
+
+## Type scale
+
+- Bar: a product declares its type scale as named steps in its instance file, size and leading per step. Absent a declaration, the seed systems' discipline is the bar: named steps only (Material's and Carbon's scales both run size and leading per named step), a fractional size is never a step, and leading is declared per step, so an undeclared size or a default leading convicts on that ground. The type floor leg prices the bottom of the scale; the type spread leg prices the whole of it.
+
 ## Constrained compositions
 
 - Bar: content stands at a capped measure inside its canvas — a content column, a partition, or a card set narrower than the surface carrying it, the cap following the surface's job (a reading measure for text, a form measure for inputs and singleton controls, the shell's allocation for panes). The constraining forms are the compositor's vocabulary: partitions dividing the canvas into named regions, cards containing a singleton control or one record's form, grouped sections dividing a long stack into headed parts. A component is never widened to fill its canvas: the composition constrains, and the component keeps its own form inside the constraint.
