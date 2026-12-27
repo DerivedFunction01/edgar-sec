@@ -41,6 +41,7 @@
 ## Report the result
 
 - When the work implements a plan, close the plan out in the same pass that records the landing, under `coding_plan`'s closeout rules (the Status line, the move to `.plans/finished/`, and the followup plan that carries any remainder). Never leave a landed plan active — it reads as live work, and the disagreement flags as an error.
+- The landing act ends with cleanup, in the same pass: remove the build worktree and delete its branch on every face it was pushed to. Work that ends without landing — abandoned, superseded, or stood down — is cleaned in the act that ends it. Deletion verifies provenance first (ancestry, or patch-equivalence where a history rewrite broke ancestry); a tree or branch whose provenance cannot be established is reported to its owning seat, never deleted blind. Periodic cleanup machinery is the backstop for what this step misses, never the mechanism of record.
 - Report the files changed, what each change does and the tests or checks run with their outcomes.
 
 - State any step that was skipped, blocked or left unverified, with the reason, rather than implying full completion.
