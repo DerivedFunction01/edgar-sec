@@ -10,6 +10,7 @@
 
 ## Governing rules
 
+- Temporal contract: once-and-done.
 - Anatomy before conclusion. Decompose the error and residue mass by type, state, and kill mechanism before any verdict; a cure or conclusion aimed at a minority class is justified against the majority class's price, stated beside it.
 - The headline price is struck on untouched material: the partition, sample, or period the work in the segment did not touch. State the touched/untouched divergence as a headline number. A verdict with no untouched line in it is invalid and is redone.
 - Re-derive every count from the artifact — the code, the data, the record of record — never restated from the runs' own audits or summaries. Where an audit and the artifact disagree, the disagreement is the finding, and the artifact settles it before any conclusion is drawn. Re-verify the retrospective's own measuring instrument in the same pass.

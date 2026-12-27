@@ -8,6 +8,7 @@
 
 ## Governing rules
 
+- Temporal contract: mixed by part.
 - The record speaks first. Before any question is asked, the project's record is read: its governing docs, its glossary, its prior plans and rulings, and the code or artifacts the commission touches. A question the record already answers is never asked; the answer is cited from the record instead. Where a load-bearing fact is in no record — how the work is actually done, how often an obligation actually fires — the pass names it as a research commission (observation or sampling in the workplace, executed as research) and settles around it with the gap declared; it never settles the fact from recollection or plausibility.
 - Bounded. A pass asks at most five questions. A commission whose open decisions exceed the bound is split: the highest-leverage decisions settle in this pass and the remainder are named as a later pass, never absorbed by asking more.
 - One question at a time, in dependency order. A question is asked only when the answers it depends on are settled, and it names the options it chooses between with each option's trade-off; a question with no named options is not ready to ask.
@@ -18,6 +19,9 @@
 - Design intake ends in a reference, not a description. Its output is an approved design reference — a direction chosen from concrete options, its tokens locked in the project's token form — that a parity check can compare a build against. Prose about a design is not a reference.
 
 ## Procedure
+
+- Rotation: a commission's open decisions are worked in dependency order across successive passes; each pass takes the highest-leverage decisions up to the bound and names the remainder as a later pass, never absorbed by asking more.
+- Stopping: a pass stops at five questions; a decision the pass cannot settle is routed to its owning skill or named as a research commission, never settled by invention at this table.
 
 Spec interrogation:
 

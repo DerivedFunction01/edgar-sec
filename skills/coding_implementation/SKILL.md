@@ -10,6 +10,10 @@
 
 - End the final result as a final statement. Do not end with a question, an offer of further help or a request to continue the conversation.
 
+## Governing rules
+
+- Temporal contract: once-and-done.
+
 ## Fit the codebase
 
 - Read the code around a change before making it, including the callers, the tests and the repo rules that govern the area, such as an AGENTS.md.

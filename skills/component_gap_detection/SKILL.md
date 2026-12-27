@@ -10,6 +10,7 @@
 
 ## Governing rules
 
+- Temporal contract: once-and-done.
 - **Detection only, zero in-place patching.** This pass inspects artifacts and produces a structured Gap Ledger; it never edits the audited system in place, because combining authoring with auditing causes self-grading bias and masks newly introduced drift.
 - **No silent assumptions of completeness.** Every required component class must be evaluated against an explicit external baseline or conservation model before it can be marked present; an item that is absent from the artifact will never flag itself during an item-by-item review.
 - **Re-derive every quantity from source definitions.** Derived summaries, tables, and prose statements are checked against primary definitions, formulas, and state graphs, never trusted as self-consistent on their own.

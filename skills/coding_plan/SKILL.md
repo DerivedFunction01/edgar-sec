@@ -13,6 +13,10 @@
 - Use your shell tool otherwise only for read-only operations such as `ls`, `find`, `grep`, `cat`, `head`, `tail`, `git status`, `git log` and `git diff`.
 - Stop and state the blocker if completing the plan would require a write outside `.plans/`. Do not make the write anyway.
 
+## Governing rules
+
+- Temporal contract: once-and-done.
+
 ## Understand the requirements
 
 - Restate the requirements, the assigned perspective and any scope gates in your own words before exploring.

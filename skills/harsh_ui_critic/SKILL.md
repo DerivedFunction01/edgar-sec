@@ -8,6 +8,16 @@
 
 - Treat build success, green test gates, DOM presence, and uninspected screenshot files as supporting signals, never as visual proof — a page that looks cheap while every gate is green is the signature failure this skill exists to catch.
 
+## Governing rules
+
+- Temporal contract: mixed by part. A commissioned run — Review or Challenge — is once-and-done per contract; the standing-face census is a continuous duty over the deployed face entire.
+- Inside a census, depth on one surface is bounded: a surface's grading ends at the depth its contract declares, and the run's remaining depth goes to the coverage tree's unvisited nodes; a surface may not absorb the run while unvisited or blocked nodes stand.
+
+## Procedure
+
+- Rotation: a commissioned run works its contract's coverage tree node by node; the standing-face census, when a programme commissions it, covers the deployed face entire — every surface, at every width the contract names — rather than only the surfaces a claim or a change touched.
+- Stopping: grading of one surface ends at the depth its contract declares; a pass verdict requires zero unvisited and zero blocked nodes inside the contract's scope.
+
 ## Run in one declared mode
 
 - This critic runs in one of two modes, declared in the contract before anything is judged: **Review**, which grades a rendered build against the bars, and **Challenge**, which attacks claims. A run is one mode, never both: the postures are opposed — Review grades what stands, Challenge presumes it flawed — and a run that mixes them issues neither verdict honestly. A programme commissions the two as separate runs.

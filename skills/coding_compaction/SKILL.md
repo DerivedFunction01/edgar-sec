@@ -30,6 +30,10 @@
 - <path> - <one line on why the file is relevant>
 ```
 
+## Governing rules
+
+- Temporal contract: once-and-done.
+
 ## Preserve what resumption depends on
 
 - Preserve exact file paths, identifiers, schema versions and CLI commands exactly as they appear in the conversation.

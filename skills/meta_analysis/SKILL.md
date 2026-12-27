@@ -10,6 +10,7 @@
 
 ## Governing rules
 
+- Temporal contract: once-and-done.
 - A self-claim is a claim. Enumerate the programme's standing self-claims from its own record, in its own terms — its registers, verdicts, status faces, and closing accounts — before testing any of them. A claim the programme acts on but never stated is enumerated from the act.
 - The enumeration is an open set, not a closed list. Claims also live outside the programme's documents — in its served faces and their labels, in statements made to the owner and other audiences, in summaries written for outsiders — and the enumeration names every surface it searched. A claim class a searched surface cannot expose, or a surface the pass could not reach, is recorded on the register's face as an enumeration gap — the class, the surface, and what would reach it — never silently absent: a register that reads complete over an unsearched surface has manufactured its own coverage.
 - Independence is the precondition, not a virtue. Grading performed by the side that built the work is a declared impairment: assurance practice presumes objectivity impaired when an auditor assures their own recent work, and open verification by an interested party is not independent verification. A self-graded result is recorded as self-graded wherever it is used, and it is inadmissible as the sole evidence for a passing claim about that work.

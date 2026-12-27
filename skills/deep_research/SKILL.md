@@ -1,5 +1,9 @@
 # Deep Research
 
+## Governing rules
+
+- Temporal contract: once-and-done.
+
 ## Take the intake
 
 - Accept one of two intakes and state it back before starting: Pole T — a corpus (files, a register, a dataset, a codebase area, a body of filings) plus an open question the material may answer in a category nobody has named; Pole I — a design or product question plus an external field to gather exemplars from. A caller-supplied list is seeds that suggest where to look, never the set the pass must cover.

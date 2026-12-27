@@ -4,6 +4,10 @@
 
 - Use for creating, restyling, or beautifying a slide deck (PPTX or single-file HTML), from scratch or into a supplied template. A supplied template's visual system outranks the roster (`roster.md`); density limits (§5) and QA gates (§13) still bind. Do not use for reading/extracting a deck without changing it; use the documents skill.
 
+## Governing rules
+
+- Temporal contract: once-and-done.
+
 ## 2. Plan the argument before any slide
 
 - Write the deck's single governing message in one sentence first. Every slide serves it.

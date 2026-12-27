@@ -8,6 +8,7 @@
 
 ## Governing rules
 
+- Temporal contract: once-and-done.
 - Rank every source by provenance, on the tier ladder in descending weight: primary (official documents, filings, the served product itself, source data), reference implementations (widely used products in the same class), peer-reviewed or standards material, expert commentary, aggregators and search snippets (leads only, never cited as support).
 - Set a source's tier by lateral reading, never by its own self-description: stop before relying on it, investigate the source from independent sources, find better coverage of the same claim where one exists, and trace the claim to its original context.
 - Submission confers no tier. Material a caller submits ranks by what it is, not by who submitted it; the submission itself is a lead. A submitted source of record — the governing document itself, the original data — is primary as source data. An image, screenshot, or copy of a document is a lead to that document: verify against the document itself wherever it can be reached, and record the copy as the route, not the source.

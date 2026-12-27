@@ -5,6 +5,10 @@
 - Use this skill directly for a corpus-only pass with no external field in scope. When external oracle, gold, or precedent is in scope, or when a novelty gate is required on the hypotheses, run the pass under `deep_research` Pole T instead — its intake decides, and this skill remains the corpus-only special case it generalises.
 - Verdicts over past experiment series belong to `retrospective_analysis`, on the routing `deep_research` also carries; a corpus pass prices hypotheses forward and judges no past work.
 
+## Governing rules
+
+- Temporal contract: once-and-done.
+
 ## Take the intake
 
 - Accept a corpus and an open question as the whole intake, where the corpus is a body of material such as files, a register, a dataset or a codebase area, and the question asks what the material contains that no current category covers.

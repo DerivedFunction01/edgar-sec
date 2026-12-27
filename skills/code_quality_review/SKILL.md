@@ -12,6 +12,10 @@
 
 - The object is a change — a diff, a pull request, a landed delta — judged duty by duty. A review that issues one global impression instead of per-duty outcomes has not reviewed; it has reacted.
 
+## Governing rules
+
+- Temporal contract: once-and-done.
+
 ## Delegate the mechanical classes to instruments
 
 - Name the instruments before judging: for each mechanical class, a named deterministic tool decides it, and the review consumes that tool's output as evidence — formatters decide style and formatting entire; linters decide their rule classes; static analysis decides its pattern classes, including the known injection and encoding patterns and unguarded async mutations (async acts fired without handling, busy state, or error path); dependency scanners decide known-vulnerable components; secrets scanners decide secrets; contract-diff instruments decide API compatibility. The review never re-derives a class a named instrument decides: hand-checking what a tool decides is wasted motion, and presenting a tool's class as the reviewer's own finding is a provenance defect.

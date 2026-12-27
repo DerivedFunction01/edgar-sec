@@ -8,6 +8,7 @@
 
 ## Governing rules
 
+- Temporal contract: once-and-done.
 - Every load-bearing default carries a classification: precedent matched, plausible but not matched, contradicted, or no analogue found. A default with no analogue is an owner determination and is labelled as one wherever the package is recorded or summarised.
 - An item with no source on file is uncited, however reasonable it sounds, and never stands in the researched column.
 - A contradicted default is changed before landing, or kept explicitly as an owner determination that stands on its own rather than on research. There is no third state.

@@ -9,6 +9,7 @@
 
 ## Governing rules
 
+- Temporal contract: continuous.
 - One register, stable IDs, and the closure carried on the row: every finding lives as a row with its state, and the register is the loop's only face. A finding carried in prose, chat, or a report's narrative is not in the loop.
 - A finding is recordable only with three things: the evidence that convicted it, the expected result, and the reference it is judged against — a corpus entry, a criterion, a documented pattern, an approved design. A finding without a named reference is an opinion; it returns to its author for the reference before it takes a row.
 - Severity is not priority. Triage rates both separately, names an owner per row, and assigns the round the row is worked in; an unowned row is unworked by definition.
@@ -25,6 +26,9 @@
 - A designed loop that is not running is not a loop. A correction plan, however complete, that stands unexecuted is recorded on the register's face as exactly that, and the register's rows continue to age against it.
 
 ## Procedure
+
+- Rotation: triage assigns every register row a round and an owner, grouped by the shared level that owns its cause; blocker rows gate all other work while they stand open, and each round's learning step reads the oldest open rows before new intake is taken.
+- Stopping: a row closes only on independent verification against its original finding and reference; a class at its recurrence trigger stops instance fixing and leaves as a class census; a round closes only when no blocker or critical row stands open and the remainder is triaged into later rounds or priced as exceptions.
 
 1. **Intake.** Each graded finding enters the register as a row: ID, the convicted surface and state, the evidence, the expected result, the named reference, the severity. Rows missing the reference return to their author at this step, not later.
 2. **Triage.** Rate priority apart from severity (severity × reach × cost × blast radius), name the owner, assign the round, and group rows by the shared level that owns their cause — the grouping decides the lanes.
