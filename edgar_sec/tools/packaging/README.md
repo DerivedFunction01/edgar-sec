@@ -30,5 +30,8 @@ from an unrelated working directory.
 
 ## Deliberate gaps
 
-- **No publish step**: building release artifacts for distribution is a
-  separate, owner-gated act; the battery only verifies installability.
+- **Publishing is manual and owner-run**: `publish.py` builds and uploads
+  one declared target from `publish_spec.toml` (each index carries its
+  own distribution name; the API token comes from the environment
+  variable the spec names). It is never part of the gate and never runs
+  unattended; `--dry-run` builds and verifies without uploading.

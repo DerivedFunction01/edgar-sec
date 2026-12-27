@@ -1,0 +1,17 @@
+# Declarative publish targets for the manual publish script.
+# Each repository carries its own distribution name: the name is a
+# per-index fact, set here, never in pyproject.toml. Token values never
+# live in this file; token_env names the environment variable that
+# holds the API token at publish time.
+
+[repositories.testpypi]
+upload_url = "https://test.pypi.org/legacy/"
+index_url = "https://test.pypi.org/pypi"
+package_name = "edgar-sec"
+token_env = "TESTPYPI_API_TOKEN"
+
+[repositories.pypi]
+upload_url = "https://upload.pypi.org/legacy/"
+index_url = "https://pypi.org/pypi"
+package_name = "edgar-sec-engine"
+token_env = "PYPI_API_TOKEN"

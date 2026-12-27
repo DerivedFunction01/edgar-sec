@@ -132,7 +132,7 @@ def check_installation() -> None:
     code = (
         "import importlib.metadata as m\n"
         "for name in ('edgar-sec', 'duckdb', 'pandas', 'polars', 'pyarrow',"
-        " 'pymupdf', 'selectolax', 'fastapi', 'requests', 'pytest',"
+        " 'pypdf', 'pymupdf', 'selectolax', 'fastapi', 'requests', 'pytest',"
         " 'pytest-xdist', 'ruff'):\n"
         "    try:\n"
         "        print(f'   {name}: {m.version(name)}')\n"
