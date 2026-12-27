@@ -18,6 +18,8 @@ build-backend = "hatchling.build"
 name = "edgar-sec"
 dynamic = ["version"]
 description = "High-throughput, memory-safe SEC EDGAR extraction engine and pipeline"
+license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

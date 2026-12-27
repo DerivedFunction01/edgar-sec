@@ -132,7 +132,9 @@ def build_artifacts(target: PublishTarget, dist_dir: Path) -> list[Path]:
     pyproject excludes; the name patch is restored on every exit."""
     pyproject_path = REPO_ROOT / "pyproject.toml"
     original = pyproject_path.read_bytes()
-    dist_dir.mkdir(parents=True, exist_ok=True)
+    if dist_dir.exists():
+        shutil.rmtree(dist_dir)
+    dist_dir.mkdir(parents=True)
     try:
         pyproject_path.write_text(
             with_distribution_name(original.decode("utf-8"), target.package_name),
