@@ -1,4 +1,4 @@
-# Harsh UI Critic — census report template
+# Harsh UI Critic: census report template
 
 The report form for a Review run and for a standing-face census, under the shared core in `SKILL.md`. A Challenge run reports in the claim schema (`challenge.md`) instead. Every section stands in every report; a section with nothing to carry says so in terms, never silently absent.
 
@@ -14,7 +14,7 @@ The report form for a Review run and for a standing-face census, under the share
 
 ## Measured legs
 
-- One row per leg in `census-measurement.md`: the count found, the bar, and the status — at bar, over bar with the finding reference, or unexercised with its blocker named. A leg with no row is a skipped leg, and zero-skip makes the report fail its own form.
+- One row per leg in `census-measurement.md`: the count found, the bar, and the status: at bar, over bar with the finding reference, or unexercised with its blocker named. A leg with no row is a skipped leg, and zero-skip makes the report fail its own form.
 
 ## Findings by family
 

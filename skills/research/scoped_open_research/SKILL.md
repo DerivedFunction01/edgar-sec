@@ -2,7 +2,7 @@
 
 ## Route first
 
-- Use this skill directly for a corpus-only pass with no external field in scope. When external oracle, gold, or precedent is in scope, or when a novelty gate is required on the hypotheses, run the pass under `deep_research` Pole T instead — its intake decides, and this skill remains the corpus-only special case it generalises.
+- Use this skill directly for a corpus-only pass with no external field in scope. When external oracle, gold, or precedent is in scope, or when a novelty gate is required on the hypotheses, run the pass under `deep_research` Pole T instead: its intake decides, and this skill remains the corpus-only special case it generalises.
 - Verdicts over past experiment series belong to `retrospective_analysis`, on the routing `deep_research` also carries; a corpus pass prices hypotheses forward and judges no past work.
 
 ## Governing rules
@@ -33,7 +33,7 @@
 
 ## Census the material before naming categories
 
-- Census before categories follows `deep_research` (Gather at Pole T — test): the count and clustering, the taxonomy held as one hypothesis among others, the unclassified and residual mass checked first, and the running residual count.
+- Census before categories follows `deep_research` (Gather at Pole T: test): the count and clustering, the taxonomy held as one hypothesis among others, the unclassified and residual mass checked first, and the running residual count.
 
 - Derive each candidate hypothesis from what the census shows, and state the specimens or counts that suggested it beside the hypothesis itself.
 

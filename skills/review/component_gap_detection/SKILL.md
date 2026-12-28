@@ -56,14 +56,14 @@ Run the four tests in order. Each step names its input, its act, and the output 
 - **Output:** Reachability anomalies and counterfactual trace results logged as candidate `UNBRANCHED_COUNTERFACTUAL`, `OPEN_LOOP`, or `MISSING_COMPONENT` entries.
 
 ### Step 5 (Test 4): External-Rubric Collision & Retrospective Miss-to-Rule Conversion
-- **Input:** The populated requirements matrix from Step 1, findings from Steps 2–4, and any external review catches, incident records, or verifier findings from prior cycles.
+- **Input:** The populated requirements matrix from Step 1, findings from Steps 2 to 4, and any external review catches, incident records, or verifier findings from prior cycles.
 - **Act:**
   1. Collide the artifact directly against every row in the requirements matrix. Grade each row strictly as `MET`, `PARTIAL`, `MISSING`, `CONFLICTING`, or `UNVERIFIED` with exact evidence pointers.
   2. For every external catch or postmortem miss not previously detected by this skill, formulate a concise, generic detector rule (condition + test question + expected evidence) and append it as a new reusable row in the requirements matrix template for future cycles.
 - **Output:** Completed requirements matrix and any newly codified detector rules ready for downstream adoption.
 
 ### Step 6: Compile the Gap Ledger and Hand Off
-- **Input:** All candidate findings from Steps 2–5.
+- **Input:** All candidate findings from Steps 2 to 5.
 - **Act:** Deduplicate overlapping findings into the Gap Ledger schema below. Assign a single defect class and severity grade to each row. Do not propose or apply edits inside the audited artifact. Close by recording the stop condition status and handing the ledger to the owner or remediation workflow.
 - **Output:** The final Gap Ledger, completed requirements matrix, and optional new-rule additions.
 

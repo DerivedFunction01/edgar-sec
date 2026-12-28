@@ -1,4 +1,4 @@
-# Correction Loop — checklists
+# Correction Loop: checklists
 
 The loop's two working checklists, under the governing rules in `SKILL.md`. The rules state the law; these lists are what a fixer, a verifier, and a chair answer, item by item, on the register's record. An item left unanswered is an item not run, and the closure or the round that rests on it does not stand.
 

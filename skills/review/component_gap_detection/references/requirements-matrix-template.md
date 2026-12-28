@@ -35,7 +35,7 @@ Append one generic, reusable row whenever an external reviewer, consumer, or ver
 
 | Rule ID | Trigger Condition | Detector Question | Expected Observable Proof | Target Test |
 | --- | --- | --- | --- | --- |
-| `<RULE-NNN>` | `<Generic condition that makes this component necessary>` | `<Yes/no or measurable question to ask during audit>` | `<Artifact, equation, state, or transition proving coverage>` | `<Test 1–4>` |
+| `<RULE-NNN>` | `<Generic condition that makes this component necessary>` | `<Yes/no or measurable question to ask during audit>` | `<Artifact, equation, state, or transition proving coverage>` | `<Test 1-4>` |
 
 ## Audit Metadata Block
 

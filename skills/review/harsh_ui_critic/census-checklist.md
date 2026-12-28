@@ -1,4 +1,4 @@
-# Harsh UI Critic — run checklist
+# Harsh UI Critic: run checklist
 
 The working instrument of a Review run and of a standing-face census, under the shared core in `SKILL.md`. The critic works through this list during the run and answers every item on the run's record; the report (`census-report-template.md`) is written from those answers. Each item closes in one of three states: at bar, finding (with its count or its surface named), or unexercised with its blocker named. An item left unanswered is a skipped check, and a run with a skipped check fails its own form before any verdict is read. The modules own each check's full method and bar; this list owns the run's completeness, and where a one-line bar below and a module's text differ, the module governs.
 
