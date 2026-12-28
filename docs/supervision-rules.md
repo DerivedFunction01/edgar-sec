@@ -41,6 +41,7 @@ carrying the same content is complete without them.
 - [Defect routing](#defect-routing)
 - [Gap closure](#gap-closure)
 - [Review and generation balance](#review-and-generation-balance)
+- [Performance measures](#performance-measures)
 - [Plan shape and fan-out](#plan-shape-and-fan-out)
 - [Landing and records](#landing-and-records)
 - [Gates](#gates)
@@ -909,6 +910,11 @@ from the standing register; the producer trigger fires on
 the register's drain, at the reorder point: when the
 remaining work crosses the cover for the reassignment lead
 time the instance declares, the trigger fires, above zero.
+The cover's price stands declared: the p90
+signal-to-refill latency, in cycles, times per-cycle
+consumption, floored at one full refill cycle; the price
+stands as a declared constant until the seam record's
+event series accumulates enough to recompute it.
 A register that reaches literal zero has failed at the
 trigger's placement, not at its builders. Triggering is
 part of the builder's act, not an optional escalation: on
@@ -934,7 +940,12 @@ non-empty state: a seam record whose refills do not join
 to a register state stands as a defect of the record. So
 unfilled triggers and signal-to-refill latency
 compute from the same record that decides the standing-form
-failure; where no mechanical checker leg reads the
+failure. One unfilled trigger is a datum; two consecutive
+unfilled triggers on one register stand as a priced
+starvation item, and a single trigger crossing the cover's
+latency bound converts at once. The record carries the
+events per trigger; the measure's face carries the latency
+distribution per register. Where no mechanical checker leg reads the
 exhaustion guard, the seam record is the class's detector.
 A seam failure whose cause is determined upstream is cured
 upstream: no builder-side instrument (the builder bound,
@@ -987,6 +998,105 @@ compliance. The review-path facts stand as the chair's
 declared assertions until a surface collects them; the
 lint reads them as declarations, and its verdicts carry
 that basis.
+
+## Performance measures
+
+**The reward is coverage times quality.** A loop whose
+work explores a space is rewarded on verified coverage of
+a declared space, times within-cell verified quality:
+newly covered cells score; an artifact landing in a filled
+cell scores only by beating that cell's incumbent, and a
+near-duplicate scores zero. A count of artifacts created
+(queries, tickets, features) is never a reward: splitting
+one hard item into shallow ones raises the count and moves
+nothing. The space stands declared before the run, and
+coverage cannot exceed it. An amendment to the space
+re-bases the denominator: coverage stands dual-reported
+against the space as declared at the run's start and as
+amended, so splitting a cell cannot manufacture gain. A
+cell counts toward coverage only at or over the per-cell
+support floor the instance declares; an elite under the
+floor is a candidate, not coverage. A feature or item
+counts only where it retires priced remainder or fills or
+beats a cell; on addition alone it counts nothing.
+
+**The bar is a floor, not a reward.** A threshold bar (a
+precision bar, a quality bar) survives in exactly one
+place: the within-cell quality floor. A cell counts as
+covered only when its elite clears the floor. The bar is
+never the run's reward and never its stopping condition;
+a run rewarded on clearing a bar once will clear it in
+the easiest region and stop, and a score delta on a fixed
+frame is mostly noise selection against the frame.
+
+**Gain stands beside its remainder.** Every reported gain
+carries its gain curve (new coverage per unit work) and
+its priced remainder: a Chao-style estimate from the
+singleton and doubleton counts, whose counts freeze at
+discovery (a re-entry does not rewrite them) and which
+stands reported as a biased floor on the remainder, never
+as an exact count. A flattening gain curve is the
+mathematics of a filling space, not a worker failure; a
+small improvement reads against the remainder that stands
+beside it or it does not read at all.
+
+**Stopping is three computed tests.** A run stops when
+all three tests pass, and on no other signal: coverage
+completeness against the declared need; the trailing gain
+slope against the priced cost of continuing; the
+estimated remainder against what stands found. Running
+once and stopping, and stopping when the score improves
+by a bit, fail all three visibly. The tests' own constants
+(the declared need, the cost of continuing, the trailing
+window) stand as priced declarations carrying their basis
+on the measure's face; a constant without a basis stops
+nothing.
+
+**Verification is blind, and counter-measures pair.**
+Where a measure carries reward, the producer does not see
+the whole verification frame: grader visibility is the
+largest measured lever on gaming. Every reward stands
+paired with its counter-measure: coverage with the rework
+or defect rate of covered cells, yield with the
+near-duplicate share. A measure standing unpaired is a
+defect of the measure.
+
+**The form follows the space.** A space that admits
+arithmetic coverage takes the quantitative form above. A
+space whose yield is generative takes the form its
+enumerability verdict gives it: where the yield derives
+from figures the loop already computes, the measure is
+the derived figure vector read with its gain curve; where
+it does not, grading stands independent (assigned by a
+verifier, blind where the frame allows). Effort is a cost
+measure and never a reward component: grading it pays for
+spending. A declared level over a yield vector is a
+display label, never a reward form: the compression
+destroys the marginal-gain arithmetic the measure runs
+on. Self-grading stands only where a counter-measure
+watches it, and never as a measure's primary source.
+
+**Starvation is measured.** Producer starvation stands on
+the seam record the balance section creates: unfilled
+trigger count, signal-to-refill latency, and starvation
+time at the consumer, priced by the seam clause's own
+rules (the reorder cover, the two-consecutive-triggers
+item, the per-register latency distribution). Where the
+producer feeds the constraint, starvation is priced as
+lost constraint time; where it feeds a non-constraint,
+buffer penetration is the watch. Cures stand upstream in
+supply, in order: buffer and reorder-point placement;
+upstream supply work outranking all downstream work,
+review included, while the producer starves; the
+discovery cadence sized as supply, its period covering
+consumption over the refill latency with a safety factor.
+A starved interval is never read as a producer
+performance finding: starvation is a system state owned
+by whoever owns the supply. A starvation measure whose
+event surface stands unpopulated stands
+blocked-unverified: it is adopted as a declared form with
+its collection act named, and no verdict reads from it
+until the events stand.
 
 ## Plan shape and fan-out
 
