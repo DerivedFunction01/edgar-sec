@@ -823,10 +823,7 @@ mechanism executes the bound, the enforcement sentences
 bind as stated. Mechanism-absent: the enforcement
 sentences bind vacuously, and the grouping principle
 stands as the discipline's statement without an
-enforcement claim behind it. Binding instance: the
-workhorse machinery — the trimmer, its cap, and the
-self-verifying discharge — is the mechanism this
-deployment runs.
+enforcement claim behind it.
 
 Prerequisites are data, not prose. Every step carries a
 machine-readable block declaring the todos it mints and
