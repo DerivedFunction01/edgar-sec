@@ -54,6 +54,38 @@ the owner's standing threshold. No measured basis is
 recorded for the value itself; it is marked unbacked
 here rather than given an invented one.
 
+**Review/coordination budget (20 percent wake cap,
+10 to 15 percent target band, span bounds 4 and 12).**
+Basis: the review/generation balance plan's research
+basis (external oversight-share material: an oversight
+median near 16 percent of capacity, a lean band at or
+under 10 to 12 percent, bloat above roughly 16 to 20
+percent; a seat over more than 12 producers a
+presumptive queue), re-priced by the owner to the cap
+and band as carried, with the tension on the plan's
+record (the cap stands at the top of the basis's bloat
+band). The lower span bound (no review seat over fewer
+than 4 producers) is the owner's ruling in the same
+commission. Covers: loop scheduling budgets.
+Cannot anchor: safety-class per-event mechanisms,
+which stand outside the budget by the decoupling
+clause's carve-out.
+
+**Cadence-gap fraction (one quarter of the window).**
+Basis: the balance challenge record's pricing (item
+CG-1): the owner's specimen (3 minutes on a 20-minute
+cadence, ratio 0.15) fires under one quarter with
+margin; one quarter of a 20-minute window is 5
+minutes, this register's own minimal work unit (see
+minutes-per-edit), so a run ending inside the quarter
+cannot have completed a full pull, work, close cycle;
+one half was rejected (bounded work completes at its
+bound by design) and one tenth rejected (inside
+run-setup noise at short cadences). Covers:
+run-duration signals against a cadence window.
+Cannot anchor: cadences shorter than one minimal work
+unit, where the fraction sits inside setup overhead.
+
 ## Categories and their bases
 
 **Inventoried mechanical edit — minutes per item.**

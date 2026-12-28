@@ -40,6 +40,7 @@ carrying the same content is complete without them.
 - [The goal contract](#the-goal-contract)
 - [Defect routing](#defect-routing)
 - [Gap closure](#gap-closure)
+- [Review and generation balance](#review-and-generation-balance)
 - [Plan shape and fan-out](#plan-shape-and-fan-out)
 - [Landing and records](#landing-and-records)
 - [Gates](#gates)
@@ -770,6 +771,222 @@ The sweep's armed rows are the check. The limits are the
 hard-stop floor (Hard-stop floor): never push, never send
 anything external, never approve a hard stop, never start
 or kill a session.
+
+## Review and generation balance
+
+**Layers are declared.** Every role and every schedule in
+a loop's scheduling spec declares its layer on the surface
+that carries it (the roles place for roles, the loop
+config or schedule inventory for schedules):
+generation/execution, or review/coordination. The layer is
+the layer of the function's primary output: the work
+itself is generation; a determination about other work (a
+verdict, a merge decision, coordination) is
+review/coordination. Under the test, merging and the chair
+stand in review/coordination, research stands in
+generation, and register upkeep splits by its output
+(content it produces is generation; a determination it
+renders is review). A role or schedule carrying no layer
+declaration is a defect of the scheduling spec. Roles
+count as they stand in the roles place, one charge each; a
+movement of a role is not a role, and splitting a role's
+movements into named rows without separate charges does
+not multiply the count. A review act riding inside a
+generation role's checklist or schedule counts to the
+review layer: the layer follows the act's output, not the
+seat that carries it.
+
+**The budget.** Review/coordination capacity is capped as
+a share of the loop's total scheduled capacity, counted
+two ways: scheduled wakes, and standing roles.
+Review/coordination stands at or below 20 percent of
+scheduled wakes, with 10 to 15 percent the target band;
+standing review/coordination roles number no more than
+standing generation roles; no coordinator or reviewer
+seat stands over fewer than 4 producing seats, and a seat
+over more than 12 is a presumptive queue. A wake is one
+firing of a schedule; an event-driven schedule's rate is
+its firings over the trailing window the instance
+declares. Where run records expose durations, the review
+time share stands beside the wake share, and a divergence
+between the two shares is itself a finding: a wake is one
+firing whatever its length, so the wake share alone is
+blind to consolidation into fewer, longer wakes. The standing-role share counts standing roles
+only; builders fielded per run stand in neither count. A
+share over the cap stands as a named, priced item in the
+owning programme's register, owned by the programme's
+chair and actuated on the gap-closure ladder; only a
+later measure at or under budget clears it.
+
+**Cadence decoupling.** Review runs slower than generation
+by construction. A heavy review prices against a cycle of
+landings, not against each landing; the per-landing light
+pass covers only the landing's own delta. A challenge
+route (a standing route that fires a challenge, audit, or
+review act on an event of a class) fires on deviation from
+the standing state, or on a sample the instance declares,
+never on every event of its class. Safety-class per-event
+mechanisms stand outside this clause and fire per event
+under their own rules: amendment triggers on a bypass or
+false negative, per-cycle falsification quotas, and
+incident rows on a completeness map.
+
+**One reviewer seat.** Standing review functions stand in
+one review role whose instrument rotates by the instance's
+declaration; parallel standing review seats (a verifier
+seat, an auditor seat, a disposition seat held apart as
+standing schedules) are a defect form. Episodic instruments
+are not standing seats: a blind specialist panel convened
+for a promotion cycle is an act of the review role,
+parallel and isolated as its mechanism requires.
+Coordination is a duty inside the producing loop's chair
+act, not a standing schedule of its own, unless the loop's
+instance spec prices the exception on its face. The chair
+is an identity distinct from the producer and from the
+verifier of the work it chairs, and the per-act
+independence floor stands under every form: a disposition
+is owned by a verifier distinct from its producer.
+
+**Dispatch precedence.** Generation and execution dispatch
+first; review and coordination draw from the capacity that
+remains and never starve a producer. A form that reserves
+capacity for governance ahead of production is the inverted
+form and stands as a defect: governance is capped, never
+reserved.
+
+**Sunset.** A review layer admitted for a defect class
+carries the class's standing count on its face. When the
+class stands empty for the number of cycles the instance
+declares, or for 3 cycles where the instance is silent,
+the layer retires, or re-justifies on the record with the
+count that sustains it. The count the instance declares
+carries its basis on the layer's face; a count declared
+without a basis reads as undeclared. A re-justification
+prices the class's remaining instances one by one;
+re-filing a cured defect as a new instance of the class
+is a defect of the register, not an instance of the class.
+
+**Builder count is a dispatch decision.** How many builders
+a run fields is decided per run at dispatch and recorded on
+the run's face. The count derives from inputs read off
+the scheduling surface the harness declares (its payload
+setup and spacing), not from the run's own assertion; the
+run's face records the values read and the surface they
+were read from. The declared spacing times the count covers
+the run's window, capped by measured headroom (venue
+headroom where a venue stands; where none stands, the
+local machine's own parallelism is the capacity). The
+price is bounded on both sides by two named failure modes:
+too few builders and the run's time goes to idling; too
+many against a drained register and the surplus does
+shallow work, or never triggers the producer at all. A
+fixed standing builder roster is the same defect form as a
+fixed standing review roster: both freeze a number the
+work's shape sets each time.
+
+**The review charter is edge cases.** Challenge and review
+are chartered for the boundary states generation cannot
+see from inside its own pass: the empty register, the
+exhausted detail or query, the class boundary. Blanket
+per-landing review of ordinary work is outside the charter.
+The empty register is a seam in the cycle, read by rule:
+the builders have drained the tickets and reassignment has
+not yet landed. It is not a defect signal, not a broken
+feed, and not the programme standing finished. The seam
+interval (drain to refill inside the reassignment lead
+time) is not idleness under the idle measure, not a
+completed stage under the staffing measure, which reads
+across the seam, and coverage over an empty owed set is
+undefined at the seam, not a finding. The exhausted detail
+or query reads the same way: the generator has worked the
+item out, and the next act is reassignment to the next
+item.
+
+**The trigger and the exhaustion guard are one rule in the
+generation layer.** The rule's unit is the register. A
+builder whose own tickets complete first pulls or steals
+from the standing register; the producer trigger fires on
+the register's drain, at the reorder point: when the
+remaining work crosses the cover for the reassignment lead
+time the instance declares, the trigger fires, above zero.
+A register that reaches literal zero has failed at the
+trigger's placement, not at its builders. Triggering is
+part of the builder's act, not an optional escalation: on
+the drain, the builders standing on it fire the trigger.
+The producer's next act stands in two branches:
+reassignment, drawing on the staffable set and the dispatch
+fallback order, where that set holds work; and the supply
+act (a seed draw, a remainder draw, a discovery draw or its
+advance) where it does not. Where neither branch yields
+work, the seam's lawful content is the standby content the
+instance names in advance, drawn from the loop's priced
+fallback queue (a free-text catalogue of standby kinds
+does not stand), or a declared wait on the
+discovery cadence; standby content so named is not shallow
+work. The guard is the rule's other face: never pad an
+exhausted item (combine, tighten, or move to the next
+item); shallow work is what fills the gap when the trigger
+does not fire, and a drained register with no trigger on
+its record is the shallow-work failure in standing form.
+The loop's seam record carries trigger events and refill
+events, and refill events join to the register's next
+non-empty state: a seam record whose refills do not join
+to a register state stands as a defect of the record. So
+unfilled triggers and signal-to-refill latency
+compute from the same record that decides the standing-form
+failure; where no mechanical checker leg reads the
+exhaustion guard, the seam record is the class's detector.
+A seam failure whose cause is determined upstream is cured
+upstream: no builder-side instrument (the builder bound,
+the cadence-gap signal) reads a starved interval against
+the builders. Review touches an exhaustion claim only when
+it is disputed, as an edge-case determination under the
+charter: a dispute is raised by any seat or by a mechanical
+finding, to the review role, on the item's record, and it
+never gates reassignment; the trigger fires, reassignment
+proceeds, and the determination rides the item and its
+record.
+
+**The cadence gap is a diagnostic.** A run ending
+materially inside its cadence window is a priced signal:
+materially inside is a duration under one quarter of the
+window, a mechanism default the instance re-prices on
+measured evidence. A single short run is a datum; the
+signal stands on the pattern, read as a distribution and
+localized before any cause is assigned: clustered on one
+builder, suspect shallow closes and read that builder's
+rework; clustered on one work type or assigner, suspect
+undersized pulls and cure at the reorder point; system-wide,
+suspect a thinning upstream queue and run the pull-signal
+check. The cause stands in a closed list, each cause
+carrying its owner on its face: under-pull (the assigner
+and dispatch side), shallow work (the builder),
+nothing-to-pull (the system and upstream),
+completed-at-bound (no fault). Additions to the list are
+amendments to the list itself. The signal is never read as
+efficiency by default and never as a finding against the
+builder until its cause is determined. The measure reads
+run records (start, end, cadence); it is distinct from the
+stall measure, which reads record advance: a run is not
+counted under both for the same interval, and the gap
+signal is the lower-side detector of the builder bound.
+
+**Detection.** The layer-balance lint reads the scheduling
+spec and warns where a share crosses the budget or a
+structural signal stands (four or more sequential review
+layers on a routine item's path; no zero-human-reviewer
+lane for machine-checkable work; no exception or sampling
+lane on a standing stream; a review seat over fewer than 4
+producers; review holding over half the skill tree). Its
+findings are a warnings leg: they name the schedules and
+roles carrying the excess and never fail a gate. The
+lint's skill share derives from the registry's catalog in
+target mode, not from the measured repo's assertion; an
+input document standing empty reads as refused, never as
+compliance. The review-path facts stand as the chair's
+declared assertions until a surface collects them; the
+lint reads them as declarations, and its verdicts carry
+that basis.
 
 ## Plan shape and fan-out
 
