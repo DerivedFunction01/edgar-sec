@@ -44,7 +44,7 @@
 
 ## The census is an open set
 
-- The census legs and modules this skill carries are an open set, not a closed list: they cover the detection classes the family census (`docs/review-family-census.md` in the spec) assigns to this critic, and no run treats that coverage as complete by construction. A detection class a run encounters that no leg or module covers is recorded in the report as a census gap — the class named, the surface it appeared on, and the evidence that raised it — never silently unrun and never absorbed into a neighbouring leg's verdict. A recorded gap is the family's input for its next module; a class that cannot be recorded cannot be priced, and an unrecorded miss is how a class stays invisible until someone finds it by eye.
+- The census legs and modules this skill carries are an open set, not a closed list: they cover the detection classes the family census (`docs/registers/review-family-census.md` in the spec) assigns to this critic, and no run treats that coverage as complete by construction. A detection class a run encounters that no leg or module covers is recorded in the report as a census gap — the class named, the surface it appeared on, and the evidence that raised it — never silently unrun and never absorbed into a neighbouring leg's verdict. A recorded gap is the family's input for its next module; a class that cannot be recorded cannot be priced, and an unrecorded miss is how a class stays invisible until someone finds it by eye.
 
 ## Write the contract before judging anything
 
