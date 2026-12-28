@@ -1,9 +1,8 @@
 """PDF text extraction for the render_to_txt capability.
 
-Pages extract one at a time and join on a page marker. A document with
-no font resources anywhere has no text layer by construction, so it
-shortcuts to an empty yield instead of paying a full extraction walk.
-Backends: PyMuPDF (the optional pdf extra) preferred, pypdf otherwise.
+Pages extract one at a time and join on a page marker; a document with no
+font resources anywhere has no text layer, so it shortcuts to an empty yield
+instead of the full extraction walk. PyMuPDF (pdf extra) preferred, else pypdf.
 """
 
 from __future__ import annotations

@@ -26,6 +26,8 @@ from edgar_sec.foundation.runtime.env import get_env
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_SPEC = Path(__file__).with_name("publish_spec.toml")
 _FALLBACK_TOKEN_ENV = "PYPI_API_TOKEN"
+_PROJECT_NAME_PATTERN = re.compile(r'(?m)^name = "[^"]+"$')
+_VERSION_PATTERN = re.compile(r'(?m)^__version__ = "([^"]+)"$')
 
 
 class PublishError(ValueError):
@@ -62,8 +64,7 @@ def load_target(spec_path: Path, repository: str) -> PublishTarget:
 
 def with_distribution_name(pyproject_text: str, package_name: str) -> str:
     """Rewrite the [project] name in a pyproject text, once."""
-    rewritten, count = re.subn(
-        r'(?m)^name = "[^"]+"$',
+    rewritten, count = _PROJECT_NAME_PATTERN.subn(
         f'name = "{package_name}"',
         pyproject_text,
         count=1,
@@ -191,7 +192,7 @@ def upload(target: PublishTarget, artifacts: list[Path], token: str) -> None:
 def package_version() -> str:
     """Read the version of record from the package __init__."""
     text = (REPO_ROOT / "edgar_sec" / "__init__.py").read_text(encoding="utf-8")
-    match = re.search(r'(?m)^__version__ = "([^"]+)"$', text)
+    match = _VERSION_PATTERN.search(text)
     if match is None:
         raise PublishError("edgar_sec/__init__.py declares no __version__")
     return match.group(1)
