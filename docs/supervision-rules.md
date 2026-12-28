@@ -281,6 +281,29 @@ declared composition — wall-clock where they run in
 parallel, serial only where the dependency is real. A
 bundle that cannot be unbundled has not been priced.
 
+Selection over a population prices combinations, not
+only items. A combination price carries its figures,
+each marked computed or judgment-class: the candidates'
+standalone values and costs, the marginal gain of each
+against the standing set, the coverage the set reaches
+and the residual universe it leaves, the overlap
+between candidates, the bridge and complementarity
+figure, the differentiation between candidates, and
+the set total with its dominance flag and its
+exhaustion denominator. The bridge figure is
+judgment-class always, standing behind a named judge
+and a falsification quota, never presented as computed.
+No single scalar stands as a combination's price, and
+additivity is a tested property of the specific bundle,
+never a default: a positively valued item can lower a
+bundle's value, and a price that assumes otherwise has
+not been tested. A dominated set is selectable only
+with a recorded reason. Combination pricing prices work
+under the standing rules; a change to the rules
+themselves is priced, if at all, as a judgment-class
+figure through the amendment gate, never through this
+form.
+
 Work prices by category; the category carries the
 number, and a step prices by naming its category. The
 fast categories are the default register for plan work:
