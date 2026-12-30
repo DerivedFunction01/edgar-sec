@@ -1942,6 +1942,19 @@ consumes is not a fixture and lives beside its owning
 module in the package. Generated test outputs use
 transient paths, never the repository tree.
 
+Removed behavior takes its tests with it: when a
+behavior is removed, the tests that tested it are
+removed in the same act, and no test is added or kept
+whose subject is proving the removed behavior's
+absence. The absence is proven once, at the removal's
+gate, on the removal's own evidence; it is not carried
+as standing suite overhead, and a suite that grows by
+an absence proof for every removal pays for every
+removal forever. An absence-proving test outlives all
+memory of the form it guards against: the form ceases
+to exist, its scenario becomes impossible, and the
+test's cost still recurs on every run.
+
 Captured material generalizes at capture: a fixture,
 seed, or example drawn from a live program's records
 carries specimen programs, jobs, figures, and balances
