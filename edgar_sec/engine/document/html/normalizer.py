@@ -11,6 +11,7 @@ from collections.abc import Callable
 from typing import Self
 
 from edgar_sec.engine.document.html.cleaner import (
+    CleaningOptions,
     bound_formatting_element_scope,
     clean_html_for_parsing,
 )
@@ -200,9 +201,10 @@ def _pair_inline_divs(html: str) -> str:
     return "".join(pieces)
 
 
-def decompose_html_structures(html: str) -> str:
+def decompose_html_structures(html: str, *, reflow_cosmetics: bool = True) -> str:
     """Decompose block and inline HTML markup into normalized plain text.
     Paragraphs stay cohesive on one line; masked ``<TABLE>`` blocks are restored byte-for-byte.
+    With ``reflow_cosmetics`` off, only the token-neutral cosmetic passes skip.
     """
     if not html:
         return ""
@@ -214,34 +216,39 @@ def decompose_html_structures(html: str) -> str:
     masked = _RE_DECLARATIONS.sub("", masked)
     masked = _RE_COMMENTS.sub(_drop_comment, masked)
 
-    masked = _pair_inline_divs(masked)
+    if reflow_cosmetics:
+        masked = _pair_inline_divs(masked)
 
-    masked = _RE_TRAILING_BR_DD.sub("", masked)
-    masked = _RE_CONSECUTIVE_BR.sub("\n\n", masked)
+        masked = _RE_TRAILING_BR_DD.sub("", masked)
+        masked = _RE_CONSECUTIVE_BR.sub("\n\n", masked)
     masked = _RE_SINGLE_BR.sub(" ", masked)
 
-    for _ in range(3):
-        collapsed = _RE_NESTED_DIV_OPEN.sub("<div>", masked)
-        collapsed = _RE_NESTED_DIV_CLOSE.sub("</div>", collapsed)
-        if collapsed == masked:
-            break
-        masked = collapsed
+    if reflow_cosmetics:
+        for _ in range(3):
+            collapsed = _RE_NESTED_DIV_OPEN.sub("<div>", masked)
+            collapsed = _RE_NESTED_DIV_CLOSE.sub("</div>", collapsed)
+            if collapsed == masked:
+                break
+            masked = collapsed
 
-    masked = _RE_P_CONTAINER.sub(_clean_p_content, masked)
+        masked = _RE_P_CONTAINER.sub(_clean_p_content, masked)
 
-    masked = _RE_RAW_SOURCE_WHITESPACE.sub(_collapse_source_whitespace, masked)
+        masked = _RE_RAW_SOURCE_WHITESPACE.sub(_collapse_source_whitespace, masked)
 
-    masked = _RE_DL_ITEM.sub(_unify_dl_bullet, masked)
+        masked = _RE_DL_ITEM.sub(_unify_dl_bullet, masked)
+    else:
+        masked = _RE_RAW_SOURCE_WHITESPACE.sub(" ", masked)
     masked = _RE_PARAGRAPH_TAGS.sub("\n\n", masked)
     masked = _RE_CONTAINER_TAGS.sub("\n", masked)
 
     masked = _RE_INLINE_TAGS.sub("", masked)
     masked = _RE_REMAINING_TAGS.sub(_drop_remaining_tag, masked)
 
-    masked = _RE_HORIZONTAL_SPACES.sub(" ", masked)
-    lines = [line.strip() for line in masked.split("\n")]
-    masked = "\n".join(lines)
-    masked = _RE_MULTIPLE_NEWLINES.sub("\n\n", masked)
+    if reflow_cosmetics:
+        masked = _RE_HORIZONTAL_SPACES.sub(" ", masked)
+        lines = [line.strip() for line in masked.split("\n")]
+        masked = "\n".join(lines)
+        masked = _RE_MULTIPLE_NEWLINES.sub("\n\n", masked)
 
     if spans:
         masked = restore_tagged_tables(masked, spans)
@@ -279,13 +286,16 @@ def normalize_html_document(
     *,
     cleanup_tables: Callable[[str], str] | None = None,
     unwrap_false_tables: bool = True,
+    options: CleaningOptions | None = None,
 ) -> NormalizedHtmlText:
     """Render an HTML document into normalized text without tree text extraction.
     Tables render while surrounding markup stays serialized, or paragraph cohesion is lost.
+    The internal clean is the standing XBRL strip, so the output is XBRL-free.
     """
     if not html:
         return NormalizedHtmlText("", ())
 
+    options = options or CleaningOptions()
     metadata_cleanup = cleanup_tables is None and unwrap_false_tables
 
     def render(cleaned: str) -> NormalizedHtmlText:
@@ -294,6 +304,7 @@ def normalize_html_document(
             hybrid.text,
             convert_to_text=False,
             early_unwrap_false_tables=metadata_cleanup,
+            text_only=not options.build_table_geometry,
         )
         if metadata_cleanup:
             rendered, geometries = cleanup_false_tables_with_metadata(
@@ -301,12 +312,14 @@ def normalize_html_document(
             )
         elif cleanup_tables is not None:
             rendered = cleanup_tables(rendered)
-        normalized = decompose_html_structures(rendered)
+        normalized = decompose_html_structures(
+            rendered, reflow_cosmetics=options.reflow_cosmetics
+        )
         if hybrid.protected:
             normalized = restore_hybrid_pre_text(normalized, hybrid.protected)
         return NormalizedHtmlText(normalized, geometries)
 
-    cleaned = clean_html_for_parsing(html)
+    cleaned = clean_html_for_parsing(html, options)
     # Bound formatting scope after the final clean, at the parse seam:
     # every parse below (positioned detection/reconstruction and the
     # table converter) is then linear in the tag count. The pass is not
@@ -326,6 +339,7 @@ def normalize_html_document(
 
 
 __all__ = [
+    "CleaningOptions",
     "NormalizedHtmlText",
     "decompose_html_structures",
     "normalize_html_document",

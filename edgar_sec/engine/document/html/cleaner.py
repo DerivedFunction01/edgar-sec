@@ -5,6 +5,7 @@ borders, alignment, `width`, and all text. Pass order is a contract - glyphs nee
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 import html as html_lib
 import re
 
@@ -490,20 +491,38 @@ def strip_decorative_presentation_attributes(html: str) -> str:
     return sanitize_unicode_whitespace(cleaned)
 
 
-def clean_html_for_parsing(html: str) -> str:
+@dataclass(frozen=True, slots=True)
+class CleaningOptions:
+    """Selectable cleaning behavior for the composed entry points.
+    Defaults match the standing pipeline, except ``strip_non_displaying``,
+    whose blocks the unpacking layer already stripped before cleaning.
+    """
+
+    build_table_geometry: bool = True
+    reflow_cosmetics: bool = True
+    strip_attributes: bool = True
+    strip_non_displaying: bool = True
+
+
+def clean_html_for_parsing(html: str, options: CleaningOptions | None = None) -> str:
     """Unified HTML cleaning entry point.
     Order is a contract: XBRL first, so glyph normalization sees unwrapped tags; whitespace last.
     """
+    options = options or CleaningOptions()
+    if options.strip_non_displaying:
+        html = strip_non_displaying_blocks(html)
     html = strip_ixbrl_inline_tags(html)
     html = normalize_font_qualified_glyphs(html)
-    html = strip_benign_font_styles(html)
-    html = strip_font_tag_and_noise_attributes(html)
-    html = strip_office_metadata_attributes(html)
+    if options.strip_attributes:
+        html = strip_benign_font_styles(html)
+        html = strip_font_tag_and_noise_attributes(html)
+        html = strip_office_metadata_attributes(html)
     html = strip_toc_navigation_links(html)
     return sanitize_unicode_whitespace(html)
 
 
 __all__ = [
+    "CleaningOptions",
     "bound_formatting_element_scope",
     "clean_html_for_parsing",
     "normalize_font_qualified_glyphs",

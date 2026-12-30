@@ -6,6 +6,7 @@ strip, so preservation cases are pinned alongside the removals.
 from __future__ import annotations
 
 from edgar_sec.engine.document.html.cleaner import (
+    CleaningOptions,
     bound_formatting_element_scope,
     clean_html_for_parsing,
     normalize_font_qualified_glyphs,
@@ -302,6 +303,38 @@ def test_clean_html_for_parsing_preserves_text_content() -> None:
 
 def test_clean_html_for_parsing_on_empty_input() -> None:
     assert clean_html_for_parsing("") == ""
+
+
+def test_clean_options_defaults_match_explicit_defaults() -> None:
+    html = '<p style="FONT-SIZE:9pt">Revenue was $1,000.</p>'
+    assert clean_html_for_parsing(html) == clean_html_for_parsing(
+        html, CleaningOptions()
+    )
+
+
+def test_clean_options_can_deselect_attribute_stripping() -> None:
+    html = (
+        '<p style="font-family: Times New Roman" mso-x="1" data-y="2">Hi</p>'
+        '<font face="Arial" size="2">T</font>'
+    )
+    cleaned = clean_html_for_parsing(html, CleaningOptions(strip_attributes=False))
+    assert "Times New Roman" in cleaned
+    assert "mso-x" in cleaned
+    assert "data-y" in cleaned
+    assert 'face="Arial"' in cleaned
+    default = clean_html_for_parsing(html)
+    assert "Times New Roman" not in default
+    assert "mso-" not in default
+
+
+def test_clean_options_can_deselect_non_displaying_strip() -> None:
+    html = (
+        "<html><head><title>Document Title</title></head>"
+        "<body><p>Visible content</p></body></html>"
+    )
+    assert "Document Title" not in clean_html_for_parsing(html)
+    kept = clean_html_for_parsing(html, CleaningOptions(strip_non_displaying=False))
+    assert "Document Title" in kept
 
 
 def test_bound_formatting_element_scope_closes_fonts_at_block_end() -> None:

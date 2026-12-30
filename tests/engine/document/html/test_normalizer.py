@@ -4,11 +4,20 @@ and every rule either protects a table or reshapes prose.
 
 from __future__ import annotations
 
+import re
+
+from edgar_sec.engine.document.html.cleaner import CleaningOptions
 from edgar_sec.engine.document.html.normalizer import (
     decompose_html_structures,
     normalize_html_document,
 )
 from tests.support.fixtures import fixture_path
+
+
+def _tokens(text: str) -> list[str]:
+    """The token stream a whitespace-blind tokenizer would read."""
+    return re.findall(r"[A-Za-z0-9]+(?:[.,][0-9]+)*|\$|%", text)
+
 
 TAGGED_TABLE = (
     "<TABLE><TR><TD>  A  </TD><TD>\tB\t</TD></TR>\n"
@@ -377,6 +386,78 @@ def test_table_document_with_decorative_absolutes_is_unchanged() -> None:
     result = normalize_html_document(html)
     assert "cell" in result
     assert "decoration" in result
+
+
+def test_normalize_strips_non_displaying_blocks_by_default() -> None:
+    html = (
+        "<html><head><title>Secret Title</title>"
+        "<style>.x{color:red}</style></head>"
+        "<body><p>Visible prose.</p><script>var leak = 1;</script></body></html>"
+    )
+    result = normalize_html_document(html)
+    assert "Visible prose." in result
+    for gone in ("Secret Title", "color:red", "leak"):
+        assert gone not in result
+
+
+def test_normalize_non_displaying_strip_can_be_deselected() -> None:
+    html = (
+        "<html><head><title>Kept Title</title></head>"
+        "<body><p>Visible prose.</p></body></html>"
+    )
+    result = normalize_html_document(
+        html, options=CleaningOptions(strip_non_displaying=False)
+    )
+    assert "Kept Title" in result
+
+
+def test_text_only_render_keeps_the_token_stream_and_drops_geometry() -> None:
+    html = f"<p>Revenue was strong.</p>{_table_html()}"
+    default = normalize_html_document(html)
+    text_only = normalize_html_document(
+        html, options=CleaningOptions(build_table_geometry=False)
+    )
+    assert text_only.table_geometries == ()
+    assert len(default.table_geometries) == 1
+    assert _tokens(str(text_only)) == _tokens(str(default))
+    assert "<TABLE>" in text_only
+    assert "Item 0" in text_only
+
+
+def test_text_only_render_matches_on_the_positioned_fixture() -> None:
+    html = fixture_path("document/positioned_sample.html").read_text(encoding="utf-8")
+    default = normalize_html_document(html)
+    text_only = normalize_html_document(
+        html, options=CleaningOptions(build_table_geometry=False)
+    )
+    assert text_only.table_geometries == ()
+    assert _tokens(str(text_only)) == _tokens(str(default))
+
+
+def test_text_only_render_unwraps_a_false_table() -> None:
+    html = "<table><tr><td><p>Single narrative cell</p></td></tr></table>"
+    result = normalize_html_document(
+        html, options=CleaningOptions(build_table_geometry=False)
+    )
+    assert "<TABLE>" not in result
+    assert "Single narrative cell" in result
+
+
+def test_reflow_cosmetics_off_keeps_the_token_stream() -> None:
+    html = (
+        "<div><div><p>alpha<br>beta</p></div></div>"
+        "<dl><dt>&bull;</dt><dd>first item</dd></dl>"
+        "<div>one</div><div>two</div>"
+    )
+    default = decompose_html_structures(html)
+    plain = decompose_html_structures(html, reflow_cosmetics=False)
+    assert _tokens(plain) == _tokens(default)
+    via_options = normalize_html_document(
+        f"<p>lead</p>{html}", options=CleaningOptions(reflow_cosmetics=False)
+    )
+    assert _tokens(str(via_options)) == _tokens(
+        str(normalize_html_document(f"<p>lead</p>{html}"))
+    )
 
 
 def test_normalize_unclosed_font_soup_completes_with_each_run_once() -> None:

@@ -15,8 +15,8 @@ from edgar_sec.pipelines.document_acquisition.plan_projection.project import (
     project_acquisition_run,
 )
 from edgar_sec.infra.storage.duckdb import connect
+from edgar_sec.infra.storage.duckdb import sqlite_scanner_installed
 from edgar_sec.pipelines.document_acquisition.run_validation import (
-    _sqlite_scanner_installed,
     iter_resolved_work_order_operations,
     load_validated_work_order,
 )
@@ -182,7 +182,7 @@ def test_state_seed_is_a_bounded_batch_generator(project_fixture, monkeypatch):
     monkeypatch.setattr(project, "initialize_run_state", inspect_seed)
 
     with connect() as con:
-        scanner_installed = _sqlite_scanner_installed(con)
+        scanner_installed = sqlite_scanner_installed(con)
 
     project_acquisition_run(plan_root.name, paths=paths)
 

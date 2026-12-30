@@ -88,17 +88,91 @@ def resolve_html_table_grid(
     ).resolved_grid
 
 
+def _text_only_table_lines(table_node: FastHtmlNode) -> list[str]:
+    """Cell texts for one table, rows in DOM order, cells kept apart.
+    No span matrix, column widths, header scoring, or geometry object is
+    built: each row is its cell texts joined by the column separator.
+    """
+    lines: list[str] = []
+    for row in table_node.css("tr"):
+        if row.find_parent("table") != table_node:
+            continue
+        cells: list[str] = []
+        for cell in row.css("td, th"):
+            if cell.find_parent("tr") != row:
+                continue
+            cells.append(" ".join(cell.text(separator=" ").split()))
+        if cells and any(cells):
+            lines.append("  ".join(cells).strip())
+    return lines
+
+
+def _convert_tables_text_only(
+    html_content: str,
+    *,
+    convert_to_text: bool,
+    early_unwrap_false_tables: bool,
+) -> tuple[str, tuple[TableGeometry, ...]]:
+    """Text-only table conversion: same cell separation, no geometry."""
+    tree = parse_html(html_content)
+    tables = tree.css("table")
+    if not tables:
+        if tree.root is None:
+            return html_content, ()
+        return (
+            tree.root.text(separator="\n") if convert_to_text else str(tree),
+            (),
+        )
+    top_tables = [tbl for tbl in tables if tbl.find_parent("table") is None]
+    rendered_tables: list[tuple[str, str]] = []
+    has_token_prefix = "__SEC_RENDERED_TABLE_" in html_content
+    for tbl in top_tables:
+        if early_unwrap_false_tables:
+            from edgar_sec.engine.tables.false_tables.detector import is_false_grid
+            from edgar_sec.engine.tables.false_tables.unwrapper import unwrap_grid
+
+            quick = quick_extract_table_grid(tbl)
+            if quick is not None and quick and is_false_grid(quick):
+                tbl.raw_node.replace_with(f"\n{unwrap_grid(quick)}\n")
+                continue
+        lines = _text_only_table_lines(tbl)
+        if not lines:
+            tbl.decompose()
+            continue
+        ascii_text = "<TABLE>\n" + "\n".join(lines) + "\n</TABLE>"
+        if convert_to_text:
+            tbl.raw_node.replace_with(f"\n{ascii_text}\n")
+        else:
+            token = f"__SEC_RENDERED_TABLE_{len(rendered_tables)}__"
+            if has_token_prefix:
+                while token in html_content:
+                    token += "_"
+            rendered_tables.append((token, f"\n{ascii_text}\n"))
+            tbl.raw_node.replace_with(token)
+    root = tree.root
+    if root is None:
+        return html_content, ()
+    rendered = root.text(separator="\n") if convert_to_text else str(tree)
+    if rendered_tables:
+        token_map = dict(rendered_tables)
+        token_re = re.compile("|".join(re.escape(k) for k in token_map))
+        rendered = token_re.sub(lambda m: token_map[m.group(0)], rendered)
+    return rendered, ()
+
+
 def convert_html_tables_to_ascii(
     html_content: str,
     *,
     budget: RenderBudget = DEFAULT_RENDER_BUDGET,
     convert_to_text: bool = True,
+    text_only: bool = False,
 ) -> str:
     """Convert visual HTML tables to ASCII, optionally preserving markup."""
     rendered, _ = convert_html_tables_to_ascii_with_metadata(
         html_content,
         budget=budget,
         convert_to_text=convert_to_text,
+        text_only=text_only,
     )
     return rendered
 
@@ -109,10 +183,18 @@ def convert_html_tables_to_ascii_with_metadata(
     budget: RenderBudget = DEFAULT_RENDER_BUDGET,
     convert_to_text: bool = True,
     early_unwrap_false_tables: bool = False,
+    text_only: bool = False,
 ) -> tuple[str, tuple[TableGeometry, ...]]:
     """Convert HTML tables to ASCII, returning text and per-table geometry metadata.
     Wholly-empty decomposed tables are omitted, matching the string output behavior.
+    With ``text_only``, no geometry is built and the geometry tuple is empty.
     """
+    if text_only:
+        return _convert_tables_text_only(
+            html_content,
+            convert_to_text=convert_to_text,
+            early_unwrap_false_tables=early_unwrap_false_tables,
+        )
     tree = parse_html(html_content)
     tables = tree.css("table")
     if not tables:

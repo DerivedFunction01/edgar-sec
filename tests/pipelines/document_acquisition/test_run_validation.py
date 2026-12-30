@@ -49,7 +49,7 @@ def test_compare_work_order_seeds_streams_fallback_without_scanner(
     rows = [("first", True, None), ("second", False, "target_not_matched")]
     initialize_run_state(database, (WorkOrderTargetSeed(*row) for row in rows))
     _work_order(part, rows)
-    monkeypatch.setattr(run_validation, "_sqlite_scanner_installed", lambda _: False)
+    monkeypatch.setattr(run_validation, "sqlite_scanner_installed", lambda _: False)
 
     assert run_validation.compare_work_order_seeds(database, (part,)) == (2, 2, 0)
 

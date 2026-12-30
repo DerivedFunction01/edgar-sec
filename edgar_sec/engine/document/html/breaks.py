@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 
+from edgar_sec.engine.document.html.cleaner import CleaningOptions
 from edgar_sec.engine.document.html.normalizer import (
     NormalizedHtmlText,
     normalize_html_document,
@@ -100,7 +101,10 @@ def collapse_marker_runs(text: str) -> str:
 
 
 def render_html_to_break_text(
-    html: str, *, unwrap_false_tables: bool = True
+    html: str,
+    *,
+    unwrap_false_tables: bool = True,
+    options: CleaningOptions | None = None,
 ) -> NormalizedHtmlText:
     """Project HTML into the text frame, carrying page boundaries across.
     Break markup becomes the transport sentinel before projection, then the canonical ``<PAGE>`` marker; the declared policy decides each marker's fate.
@@ -108,7 +112,9 @@ def render_html_to_break_text(
     if not html:
         return NormalizedHtmlText("", ())
     normalized = normalize_html_document(
-        insert_page_sentinels(html), unwrap_false_tables=unwrap_false_tables
+        insert_page_sentinels(html),
+        unwrap_false_tables=unwrap_false_tables,
+        options=options,
     )
     converted = collapse_marker_runs(
         str(normalized).replace(PAGE_SPLIT_SENTINEL, f"\n{PAGE_MARKER_LINE}\n")
