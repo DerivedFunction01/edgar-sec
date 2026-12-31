@@ -2007,3 +2007,35 @@ package for package, so a test file sits at the same
 relative path as the module it covers — one test file per
 source module — and shared setup lives in a conftest at
 the narrowest directory that needs it.
+
+A status or lifecycle field on an executable record is
+enforced, never decorative: the field's values stand in
+a closed vocabulary declared beside the record's form,
+the vocabulary is validated when the record set is
+compiled, an undeclared value failing the build, and
+the executing path reads the status before it acts —
+a status the vocabulary marks non-executable (inert,
+retired, terminal) returns no action and no matches.
+A status field no executing path reads is a defect of
+the record's form: the path enforces it, or the field
+is removed.
+
+A compiled pattern carries at least one positive leg:
+a bound pattern whose legs are all negations or
+exclusions can never match, and it is rejected when
+the pattern set is compiled, not discovered at
+evaluation. Absence is a property the index certifies
+over its population; it is never authored as a
+negation-only pattern standing in the set as if it
+were a rule.
+
+Sentence segmentation for sentence-scoped evaluation
+is abbreviation-aware: a terminator closing a known
+abbreviation (honorifics, corporate suffixes, month
+and reference forms) or a single-letter initial does
+not end a sentence. The abbreviation set is data,
+carried beside the segmenter and extended as data;
+a segmenter that ends sentences at abbreviation
+periods shatters its evaluation units, and every
+scope priced per sentence downstream inherits the
+shattering.
