@@ -15,6 +15,7 @@ import hashlib
 import json
 from html.parser import HTMLParser
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -24,6 +25,19 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 BASELINE_PATH = HERE / "api_watch_baseline.json"
+# The exposure list is census data and lives with the census, at the
+# specimen watch's workspace home outside this repo; the tracked tree
+# carries no caller strings. API_SURFACE_CENSUS_FILE overrides the
+# home for a run.
+_census_env = os.environ.get("API_SURFACE_CENSUS_FILE")
+CENSUS_PATH = (
+    Path(_census_env)
+    if _census_env
+    else HERE.parent.parent
+    / "goals"
+    / "edgar-api-specimen-watch"
+    / "api-surface-inventory.md"
+)
 DEFAULT_USER_AGENT = "Sample Company Name AdminContact@sample.com"
 FETCH_DELAY_S = 0.5
 TIMEOUT_S = 30
@@ -45,50 +59,29 @@ ARCHIVE_DIR = (
     f"https://www.sec.gov/Archives/edgar/data/320193/{APPLE_ACCESSION_NODASH}"
 )
 
-# One entry per watched row of docs/api-surface-inventory.md. The caller
-# strings are the exposure list a change report names.
+# One entry per watched row of the API surface census. The caller
+# strings a change report names are read from the census at run time
+# (see load_census_callers); they are not carried here.
 SPECIMENS: list[dict] = [
     {
         "id": "submissions",
         "kind": "json",
         "url": f"https://data.sec.gov/submissions/CIK{APPLE_CIK}.json",
-        "callers": [
-            "edgar-sec pipelines/metadata_sync/core/sec_client.py",
-            "edgar-sec apps/client/reference/resolver.py",
-            "edgar-sec apps/client/fast_query/submissions.py",
-            "derivative-user-lifecycle tools/gold_staging/stage_extract_base.py",
-            "acct-cik union/webpage.py",
-        ],
     },
     {
         "id": "submissions_historical_shard",
         "kind": "json",
         "url": f"https://data.sec.gov/submissions/CIK{APPLE_CIK}-submissions-001.json",
-        "callers": [
-            "edgar-sec pipelines/metadata_sync/core/sec_client.py",
-            "edgar-sec engine/submissions/filings.py",
-            "derivative-user-lifecycle tools/gold_staging/stage_extract_base.py",
-            "acct-cik union/webpage.py",
-        ],
     },
     {
         "id": "archive_index_json_directory",
         "kind": "json",
         "url": f"{ARCHIVE_DIR}/index.json",
-        "callers": [
-            "edgar-sec pipelines/document_inventory/worker.py",
-            "edgar-sec tools/table_extraction_corpus/fetch.py",
-            "edgar-sec tools/measurement/efts_census.py",
-            "derivative-user-lifecycle tools/gold_staging/stage_extract_base.py",
-        ],
     },
     {
         "id": "archive_filing_index_json",
         "kind": "json",
         "url": f"{ARCHIVE_DIR}/{APPLE_ACCESSION}-index.json",
-        "callers": [
-            "derivative-user-lifecycle classifier/build_run.py fetch_archives",
-        ],
     },
     {
         "id": "efts_search_index",
@@ -98,11 +91,6 @@ SPECIMENS: list[dict] = [
             "?q=%22derivative%22&forms=10-K&ciks=0000320193"
             "&dateRange=custom&startdt=2023-01-01&enddt=2023-12-31&from=0"
         ),
-        "callers": [
-            "edgar-sec apps/client/search/efts.py",
-            "edgar-sec tools/measurement/efts_census.py",
-            "derivative-user-lifecycle harvest/harvest_efts.py",
-        ],
     },
     {
         "id": "xbrl_companyconcept",
@@ -111,46 +99,31 @@ SPECIMENS: list[dict] = [
             "https://data.sec.gov/api/xbrl/companyconcept"
             f"/CIK{APPLE_CIK}/us-gaap/Assets.json"
         ),
-        "callers": ["edgar-sec apps/client/reference/concept.py"],
     },
     {
         "id": "xbrl_frames",
         "kind": "json",
         "url": "https://data.sec.gov/api/xbrl/frames/us-gaap/Assets/USD/CY2023Q4I.json",
-        "callers": ["edgar-sec apps/client/reference/frames.py"],
     },
     {
         "id": "company_tickers",
         "kind": "json",
         "url": "https://www.sec.gov/files/company_tickers.json",
-        "callers": [
-            "edgar-sec pipelines/cohort/sources.py",
-            "edgar-sec pipelines/metadata_sync/reference/",
-        ],
     },
     {
         "id": "company_tickers_exchange",
         "kind": "json",
         "url": "https://www.sec.gov/files/company_tickers_exchange.json",
-        "callers": ["edgar-sec pipelines/cohort/sources.py"],
     },
     {
         "id": "archive_index_html",
         "kind": "html",
         "url": f"{ARCHIVE_DIR}/{APPLE_ACCESSION}-index.html",
-        "callers": [
-            "edgar-sec engine/index_pages/parser.py",
-            "edgar-sec tools/xbrl_discovery/fetcher.py",
-            "edgar-sec pipelines/document_inventory/cohort.py",
-            "edgar-sec pipelines/document_acquisition/ (ephemeral, fixture capture)",
-            "edgar-sec apps/client/fast_query/loaders.py",
-        ],
     },
     {
         "id": "filing_summary_xml",
         "kind": "xml",
         "url": f"{ARCHIVE_DIR}/FilingSummary.xml",
-        "callers": ["edgar-sec engine/filing_summary/parser.py"],
     },
     {
         "id": "browse_edgar_current_atom",
@@ -159,17 +132,11 @@ SPECIMENS: list[dict] = [
             "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent"
             "&type=10-K&CIK=0000320193&count=10&output=atom"
         ),
-        "callers": ["edgar-sec engine/feeds/client.py"],
     },
     {
         "id": "structured_feed_rss",
         "kind": "xml",
         "url": "https://www.sec.gov/Archives/edgar/usgaap.rss.xml",
-        "callers": [
-            "edgar-sec engine/feeds/client.py",
-            "edgar-sec pipelines/feeds/commands/backfill.py",
-            "edgar-sec apps/client/operator/operator_tools.py",
-        ],
     },
 ]
 
@@ -343,6 +310,69 @@ def read_capped(stream) -> bytes:
         chunks.append(chunk)
 
 
+def _census_entry_callers(cell: str) -> list[str]:
+    """Render one census Callers cell as exposure-list strings.
+
+    Entries are separated by "; ". Each names a repo and one or more
+    backticked modules; a bare ``name.py`` span continues the previous
+    module's directory, a backticked span that is not a file name is a
+    function qualifier on the entry's last module, and a trailing
+    parenthetical with no backticks rides on the last module.
+    """
+    callers: list[str] = []
+    for entry in cell.split("; "):
+        entry = entry.strip()
+        if not entry:
+            continue
+        repo, _, rest = entry.partition(" ")
+        rendered: list[str] = []
+        for span in re.findall(r"`([^`]+)`", rest):
+            if "/" in span:
+                rendered.append(f"{repo} {span}")
+            elif span.endswith(".py") and rendered:
+                directory = rendered[-1].rsplit("/", 1)[0]
+                rendered.append(f"{directory}/{span}")
+            elif rendered:
+                rendered[-1] = f"{rendered[-1]} {span}"
+        tail = rest.rsplit("`", 1)[-1].strip()
+        if rendered and tail.startswith("(") and "`" not in tail:
+            rendered[-1] = f"{rendered[-1]} {tail}"
+        callers.extend(rendered)
+    return callers
+
+
+def parse_census_callers(text: str) -> dict[str, list[str]]:
+    """Map specimen URL to caller strings from the census tables."""
+    by_url: dict[str, list[str]] = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if len(cells) != 5 or not cells[0].isdigit():
+            continue
+        url_match = re.search(r"`([^`]+)`", cells[2])
+        if url_match is None:
+            continue
+        by_url[url_match.group(1)] = _census_entry_callers(cells[3])
+    return by_url
+
+
+def load_census_callers() -> dict[str, list[str]] | None:
+    """The census's caller strings by specimen URL, or None unprovisioned.
+
+    None when the census file is absent or a watched specimen has no
+    census row; the caller reports the distinct failure. There is no
+    embedded fallback: the exposure list lives with the census alone.
+    """
+    if not CENSUS_PATH.is_file():
+        return None
+    by_url = parse_census_callers(CENSUS_PATH.read_text(encoding="utf-8"))
+    if any(specimen["url"] not in by_url for specimen in SPECIMENS):
+        return None
+    return by_url
+
+
 def fetch(url: str, user_agent: str) -> bytes:
     request = urllib.request.Request(
         url,
@@ -358,6 +388,14 @@ def run(
     write_baseline: bool = False,
     save_payloads: Path | None = None,
 ) -> int:
+    census_callers = load_census_callers()
+    if census_callers is None:
+        print(
+            f"CENSUS MISSING: {CENSUS_PATH} (the exposure list lives "
+            "with the census; the watch is unprovisioned without it)"
+        )
+        return 3
+
     baseline: dict = {}
     if BASELINE_PATH.exists():
         baseline = json.loads(BASELINE_PATH.read_text(encoding="utf-8")).get(
@@ -404,7 +442,7 @@ def run(
         if prior is None:
             changed = True
             print(f"CHANGED {specimen['id']} {specimen['url']} (no baseline entry)")
-            print(f"  exposed callers: {'; '.join(specimen['callers'])}")
+            print(f"  exposed callers: {'; '.join(census_callers[specimen['url']])}")
         elif prior["signature"] == signature:
             print(f"OK {specimen['id']}")
         else:
@@ -414,7 +452,7 @@ def run(
             for label in ("added", "removed", "retyped"):
                 for item in diff[label]:
                     print(f"  {label}: {item}")
-            print(f"  exposed callers: {'; '.join(specimen['callers'])}")
+            print(f"  exposed callers: {'; '.join(census_callers[specimen['url']])}")
 
     if write_baseline:
         if failed:
@@ -469,6 +507,22 @@ def self_test() -> int:
     big_a = {str(i): {"cik_str": i} for i in range(30)}
     big_b = {str(i): {"cik_str": i} for i in range(45)}
     assert sig(big_a) == sig(big_b), "data-map growth moved the signature"
+    census = (
+        "| 1 | `GET https://example.test/a` | `https://example.test/a` | "
+        "repo-a `pkg/one.py`; repo-b `pkg/two.py` (`run_it`, a note) | breaks |\n"
+        "| 2 | `GET https://example.test/b` | `https://example.test/b` | "
+        "repo-a `pkg/three.py` and `four.py`; repo-a `pkg/five/` (a qualifier) | breaks |\n"
+    )
+    parsed = parse_census_callers(census)
+    assert parsed["https://example.test/a"] == [
+        "repo-a pkg/one.py",
+        "repo-b pkg/two.py run_it",
+    ], parsed
+    assert parsed["https://example.test/b"] == [
+        "repo-a pkg/three.py",
+        "repo-a pkg/four.py",
+        "repo-a pkg/five/ (a qualifier)",
+    ], parsed
     xml_a = ET.fromstring('<FilingSummary><Reports><Report HtmlFileName="R1.htm"/></Reports></FilingSummary>')
     xml_b = ET.fromstring('<FilingSummary><Reports><Report HtmlFileName="R9.htm"/></Reports></FilingSummary>')
     assert sorted(xml_signature(xml_a)) == sorted(xml_signature(xml_b))
