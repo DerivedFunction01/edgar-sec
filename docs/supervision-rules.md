@@ -1409,6 +1409,22 @@ Wall-clock counters read the home repo's landing
 records; another form's phase accounting stands in its
 own records until a record family covers it.
 
+Scanner and guard findings are cured at detection,
+never carried as debt. A finding blocks the work that
+carries it and is cured in place; it is never recorded
+at a measured face and passed there. A register form
+that passes a finding at its recorded face (an
+exact-count allowance, a shrink-only baseline) converts
+the finding into standing debt and is a defect of the
+register's form, cured by retiring the form, not by
+lowering the face. A scanner's declared data states
+population, vocabulary, and form (what counts as an
+instance of the class); it never states a measured
+instance excused. A specimen a test feeds its subject
+is carried as data the test reads, outside the scanned
+population, never as a registered excess standing in
+it.
+
 ## Venue use
 
 Apparatus: the venue fleet. These rules bind where work
