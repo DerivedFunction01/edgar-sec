@@ -9,13 +9,17 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
-from edgar_sec.infra.storage.remote.huggingface import HuggingFaceDatasetProvider
+from edgar_sec.infra.storage.remote.huggingface import (
+    HuggingFaceBucketProvider,
+    HuggingFaceDatasetProvider,
+)
 from edgar_sec.infra.storage.remote.local import LocalDirectoryProvider
 from edgar_sec.infra.storage.remote.provider import RemoteObjectProvider
 from edgar_sec.infra.storage.remote.root import RemoteCatalogRoot
 
 _PROVIDER_LOCAL = "local"
 _PROVIDER_HUGGINGFACE = "huggingface"
+_PROVIDER_HUGGINGFACE_BUCKET = "huggingface-bucket"
 _DERIVED_CACHE_DIR = "remote_root"
 
 
@@ -40,6 +44,15 @@ def build_provider(
         return HuggingFaceDatasetProvider(
             source,
             revision=revision or None,
+            token=token or None,
+        )
+    if normalized == _PROVIDER_HUGGINGFACE_BUCKET:
+        if not source:
+            raise ValueError(
+                "remote root provider 'huggingface-bucket' requires a source bucket id"
+            )
+        return HuggingFaceBucketProvider(
+            source,
             token=token or None,
         )
     raise ValueError(f"unknown remote root provider kind: {kind!r}")

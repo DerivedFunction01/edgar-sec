@@ -12,7 +12,8 @@ One resolver core, `RemoteCatalogRoot`, materializes a provider-held DAG into
 a local snapshots-root cache. Providers are interchangeable implementations of
 the fetch-by-path protocol in `provider.py`: `local.py` serves a plain
 directory (restore-from-disk and offline tests), and `huggingface.py` serves a
-Hugging Face dataset repository. `factory.py` builds a root from the
+Hugging Face dataset repository (kind `huggingface`) and a Hugging Face
+storage bucket (kind `huggingface-bucket`). `factory.py` builds a root from the
 `storage.remote_root` settings group.
 
 ## Contracts
@@ -43,3 +44,7 @@ Hugging Face dataset repository. `factory.py` builds a root from the
 - **No listing or existence protocol.** Providers expose fetch only; the
   catalog index is the sole directory the resolver consults, so a store that
   cannot fetch a named object by path cannot serve as a remote root.
+- **Buckets carry no revision.** A storage bucket is unversioned, so the
+  bucket provider ignores the settings group's revision; a fetch reads the
+  bucket's current object, and the resolver's digest check is what pins the
+  bytes a catalog part may enter the cache with.

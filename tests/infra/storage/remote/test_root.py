@@ -18,7 +18,10 @@ from edgar_sec.foundation.hashing import file_sha256
 from edgar_sec.infra.storage.dag.catalog import DAGCatalog
 from edgar_sec.infra.storage.dag.manifest import DAGNodeManifest, PartDescriptor
 from edgar_sec.infra.storage.dag.paths import CATALOG_DB_NAME
-from edgar_sec.infra.storage.remote.huggingface import HuggingFaceDatasetProvider
+from edgar_sec.infra.storage.remote.huggingface import (
+    HuggingFaceBucketProvider,
+    HuggingFaceDatasetProvider,
+)
 from edgar_sec.infra.storage.remote.local import LocalDirectoryProvider
 from edgar_sec.infra.storage.remote.provider import RemoteObjectProvider
 from edgar_sec.infra.storage.remote.root import RemoteCatalogRoot
@@ -94,15 +97,33 @@ def _stub_hf_module(monkeypatch: pytest.MonkeyPatch, store_root: Path) -> None:
     def fake_download(**kwargs: object) -> str:
         return str(store_root / str(kwargs["filename"]))
 
+    def fake_bucket_download(
+        bucket_id: str,
+        files: list[tuple[str, str]],
+        *,
+        raise_on_missing_files: bool = False,
+        token: object = None,
+    ) -> None:
+        for remote, local in files:
+            source = store_root / remote
+            if not source.is_file():
+                if raise_on_missing_files:
+                    raise FileNotFoundError(remote)
+                continue
+            target = Path(local)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(source.read_bytes())
+
     module = types.ModuleType("huggingface_hub")
     module.hf_hub_download = fake_download  # type: ignore[attr-defined]
+    module.download_bucket_files = fake_bucket_download  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "huggingface_hub", module)
 
 
 ProviderFactory = Callable[[Path], RemoteObjectProvider]
 
 
-@pytest.fixture(params=["local", "huggingface"])
+@pytest.fixture(params=["local", "huggingface", "huggingface-bucket"])
 def provider_factory(
     request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
 ) -> ProviderFactory:
@@ -110,11 +131,15 @@ def provider_factory(
     if request.param == "local":
         return lambda store: LocalDirectoryProvider(store)
 
-    def build(store: Path) -> RemoteObjectProvider:
+    def build_dataset(store: Path) -> RemoteObjectProvider:
         _stub_hf_module(monkeypatch, store)
         return HuggingFaceDatasetProvider("fixture/dataset")
 
-    return build
+    def build_bucket(store: Path) -> RemoteObjectProvider:
+        _stub_hf_module(monkeypatch, store)
+        return HuggingFaceBucketProvider("fixture/bucket")
+
+    return build_bucket if request.param == "huggingface-bucket" else build_dataset
 
 
 def test_ranged_lookup_fetches_only_the_pruned_part(
