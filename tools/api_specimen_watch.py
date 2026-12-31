@@ -45,9 +45,8 @@ ARCHIVE_DIR = (
     f"https://www.sec.gov/Archives/edgar/data/320193/{APPLE_ACCESSION_NODASH}"
 )
 
-# One entry per watched row of the API surface census kept with the
-# specimen watch's workspace records. The caller strings are the
-# exposure list a change report names.
+# One entry per watched row of docs/api-surface-inventory.md. The caller
+# strings are the exposure list a change report names.
 SPECIMENS: list[dict] = [
     {
         "id": "submissions",
