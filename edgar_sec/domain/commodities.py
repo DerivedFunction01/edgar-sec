@@ -9,8 +9,8 @@ from types import MappingProxyType
 from typing import Mapping, TypedDict
 
 
-# Provenance: acct-cik pre-port standings + the XBRL commodity graph;
-# leaves are the EFTS-attested set of the commodities inventory.
+# Provenance: the pre-port commodity standings and the XBRL commodity
+# graph; leaves are the EFTS-attested set of the commodities inventory.
 # Prior codes are never imported (D7): pre-port CP = commodity price.
 
 

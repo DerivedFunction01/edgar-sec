@@ -88,8 +88,8 @@ FX_VOCAB = (
     "currency option",
     "currency futures",
     "currency contract",
-    # acct-cik fx_regex strict exchange compounds; bare "exchange"
-    # stays fenced out of FX — the interest case belongs to IR.
+    # The pre-port strict FX regex's exchange compounds; bare
+    # "exchange" stays fenced out of FX — the interest case is IR.
     "currency exchange agreement",
     "foreign currency exchange swap",
 )
