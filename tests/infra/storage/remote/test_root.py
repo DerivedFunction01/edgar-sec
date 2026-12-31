@@ -9,7 +9,7 @@ from __future__ import annotations
 import sqlite3
 import sys
 import types
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import pytest
@@ -23,7 +23,10 @@ from edgar_sec.infra.storage.remote.huggingface import (
     HuggingFaceDatasetProvider,
 )
 from edgar_sec.infra.storage.remote.local import LocalDirectoryProvider
-from edgar_sec.infra.storage.remote.provider import RemoteObjectProvider
+from edgar_sec.infra.storage.remote.provider import (
+    RemoteObjectProvider,
+    RemoteUploadError,
+)
 from edgar_sec.infra.storage.remote.root import RemoteCatalogRoot
 
 _SNAPSHOT_ID = "fixture-snapshot"
@@ -90,6 +93,12 @@ class _CountingProvider:
         self.fetched.append(relative_path)
         self.inner.fetch(relative_path, dest)
 
+    def put(self, relative_path: str, source: Path) -> None:
+        self.inner.put(relative_path, source)
+
+    def put_many(self, entries: Iterable[tuple[str, Path]]) -> None:
+        self.inner.put_many(entries)
+
 
 def _stub_hf_module(monkeypatch: pytest.MonkeyPatch, store_root: Path) -> None:
     """Install a fake huggingface_hub whose downloads read the fixture store."""
@@ -114,9 +123,27 @@ def _stub_hf_module(monkeypatch: pytest.MonkeyPatch, store_root: Path) -> None:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(source.read_bytes())
 
+    def fake_upload_file(**kwargs: object) -> None:
+        target = store_root / str(kwargs["path_in_repo"])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(Path(str(kwargs["path_or_fileobj"])).read_bytes())
+
+    def fake_batch_bucket_files(
+        bucket_id: str,
+        *,
+        add: list[tuple[str, str]] | None = None,
+        token: object = None,
+    ) -> None:
+        for source, remote in add or []:
+            target = store_root / remote
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(Path(source).read_bytes())
+
     module = types.ModuleType("huggingface_hub")
     module.hf_hub_download = fake_download  # type: ignore[attr-defined]
     module.download_bucket_files = fake_bucket_download  # type: ignore[attr-defined]
+    module.upload_file = fake_upload_file  # type: ignore[attr-defined]
+    module.batch_bucket_files = fake_batch_bucket_files  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "huggingface_hub", module)
 
 
@@ -199,3 +226,59 @@ def test_resolve_relation_uses_catalog_resolution(
     resolved = root.resolve_relation(_RELATION)
 
     assert resolved == tuple(tmp_path / "cache" / p for p in part_paths)
+
+
+def test_put_then_fetch_round_trips(
+    tmp_path: Path, provider_factory: ProviderFactory
+) -> None:
+    """A stored object lands in the store and fetches back byte-identical."""
+    store = tmp_path / "store"
+    store.mkdir()
+    provider = provider_factory(store)
+    staged = tmp_path / "stage" / "x.bin"
+    staged.parent.mkdir()
+    staged.write_bytes(b"staged bytes")
+
+    provider.put("raw/x.bin", staged)
+
+    assert (store / "raw" / "x.bin").read_bytes() == b"staged bytes"
+    fetched = tmp_path / "fetched.bin"
+    provider.fetch("raw/x.bin", fetched)
+    assert fetched.read_bytes() == b"staged bytes"
+
+
+def test_put_many_stores_every_entry(
+    tmp_path: Path, provider_factory: ProviderFactory
+) -> None:
+    """A batch add stores all of its entries under their paths."""
+    store = tmp_path / "store"
+    store.mkdir()
+    provider = provider_factory(store)
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    entries = []
+    for index in range(3):
+        source = stage / f"f{index}.bin"
+        source.write_bytes(f"bytes {index}".encode())
+        entries.append((f"raw/f{index}.bin", source))
+
+    provider.put_many(entries)
+
+    for index in range(3):
+        assert (store / "raw" / f"f{index}.bin").read_bytes() == (
+            f"bytes {index}".encode()
+        )
+
+
+def test_put_of_a_missing_source_names_provider_and_path(
+    tmp_path: Path, provider_factory: ProviderFactory
+) -> None:
+    """Storing a source that does not exist fails naming provider and path."""
+    store = tmp_path / "store"
+    store.mkdir()
+    provider = provider_factory(store)
+
+    with pytest.raises(RemoteUploadError, match="raw/x.bin"):
+        provider.put("raw/x.bin", tmp_path / "stage" / "missing.bin")
+    with pytest.raises(RemoteUploadError, match="no such local file"):
+        provider.put_many([("raw/x.bin", tmp_path / "stage" / "missing.bin")])
