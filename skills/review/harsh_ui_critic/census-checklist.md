@@ -29,7 +29,9 @@ The working instrument of a Review run and of a standing-face census, under the 
 - Small targets: no interactive target below the declared minimum for the persona's conditions, native small checkboxes counted as their own class.
 - Clipped content: no element clipped inside a scroll container without a reachable reveal, and no identifier wraps mid-token.
 - Prose blocks: no prose block past the declared length for its surface class.
-- Spacing scale: separations between siblings stand on the declared spacing scale; off-scale separations are counted.
+- Sibling separation: every sibling pair's separation stands on the declared spacing scale, none below the minimum step and none touching or overlapping; a pair class claimed as form stands only with its class and basis named on the record.
+- Edge inset: no edge-anchored content stands flush against its region's edge, inset below the region's priced padding step on the anchored side.
+- Caption-control unity: every caption stands on the same row as the control it names at every contract width, and no priced content stands below its region's fold because a row wrapped.
 - Counted cost: every named persona task is driven and counted in acts against its declared mark; an identity is entered at most once across a hand-off, and a write counts only where it reads back cold.
 - Repeated-category carriage: every closed categorical set is carried by a mark resolved in the surface's one legend, standing after the content it defines; static values never stand in chip form.
 - Priced form: every interactive element class's padding, height, and min and max bounds trace to a declared basis; unpriced elements are counted per class.
@@ -64,6 +66,7 @@ The working instrument of a Review run and of a standing-face census, under the 
 - Empty states: an empty state names its cause class (filtered, no match, missing, permission) in one short line plus one act, and names the surface it stands on.
 - Interaction honesty: every control acts on the subject it stands over; an async act gives immediate busy or disabled feedback; an editable view guards unsaved work on exit; a label names the act the control performs, not the state it stands in.
 - Copy discipline: count labels agree grammatically with their counts; served values render as their served labels, never raw storage strings; a help affordance carries a label or a named form, never a bare glyph.
+- Standing-text repetition: no standing string repeats across sibling elements or regions; a value that varies with its record is data and stands, except a closed set's carriage on a dense surface, priced under the measurement module's carriage leg. Title duplication is this check applied to titled regions.
 - Served face, not source: routes are probed on the served face (a served non-document route never answers with the whole application document), and contrast is graded on rendered foreground-against-ground pairs in the loaded states.
 - Research discipline: a surface rebuilt without prior exemplar research and a before/after study stands as a process finding; a trait falling in no named defect class is reproduced as it stands, and an exclusion is valid only inside a named class.
 
