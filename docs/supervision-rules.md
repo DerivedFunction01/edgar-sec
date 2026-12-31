@@ -31,6 +31,24 @@ question sentinels — are data for the instruments: where
 none runs they are inert, left standing, and the prose
 carrying the same content is complete without them.
 
+The venue split is one case of the corpus's general
+form. Any rule whose binding depends on an apparatus a
+deployment or programme may lack (a venue fleet,
+standing loops with scheduled roles, a search priced
+over a declared space, the deployment's own supervision
+machinery, a compiled pattern set, sentence-scoped text
+evaluation) binds vacuously where the apparatus is
+absent: the rule stands in the corpus, and it does not
+fire. A section whose rules all bind on one apparatus
+declares the apparatus at its head; a ruling inside a
+general section whose binding is apparatus-bound
+carries its apparatus on its census row. The reader's
+test is the declaration and the row, never the rule's
+wording: a rule generic in wording may be narrow in
+binding, and it stands here under this declaration,
+not under a claim that every programme runs the
+apparatus.
+
 ## Index
 
 - [The inline class](#the-inline-class)
@@ -775,6 +793,11 @@ or kill a session.
 
 ## Review and generation balance
 
+Apparatus: standing loops. These rules bind where a
+programme runs as a standing loop with scheduled roles;
+elsewhere they bind vacuously under the front matter's
+declaration.
+
 **Layers are declared.** Every role and every schedule in
 a loop's scheduling spec declares its layer on the surface
 that carries it (the roles place for roles, the loop
@@ -1000,6 +1023,11 @@ lint reads them as declarations, and its verdicts carry
 that basis.
 
 ## Performance measures
+
+Apparatus: measured search. These rules bind where a
+programme's work is priced exploration over a declared
+space; elsewhere they bind vacuously under the front
+matter's declaration.
 
 **The reward is coverage times quality.** A loop whose
 work explores a space is rewarded on verified coverage of
@@ -1383,6 +1411,11 @@ own records until a record family covers it.
 
 ## Venue use
 
+Apparatus: the venue fleet. These rules bind where work
+is dispatched to shared or leased machines; elsewhere
+they bind vacuously under the front matter's
+declaration.
+
 Sessions are shared computers, not queues: another
 program holding a session is never a reason for a gate
 to wait. Draws co-run on live sessions, sized down to
@@ -1750,6 +1783,11 @@ flagged in the same pass that voids the claim.
 
 ## Handler freshness
 
+Apparatus: a handler registry and its reconciler. These
+rules bind where a deployment keeps such a registry;
+elsewhere they bind vacuously under the front matter's
+declaration.
+
 A handler registry's rows carry a served currency
 verdict, composed by the one component that holds every
 truth source — the reconciler — and consumed by surfaces
@@ -1835,6 +1873,11 @@ that blocks no watching lane has no self-poster under this
 shape — a named, open residue, not a silent gap.
 
 ## Auto-rules
+
+Apparatus: the deployment's auto-rule engine. These
+rules bind where such an engine evaluates records into
+acts; elsewhere they bind vacuously under the front
+matter's declaration.
 
 **Shadow-first discipline.** Any action may be promoted to
 an automatic rule by a deliberate promotion act, and every
