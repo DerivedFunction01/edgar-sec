@@ -11,6 +11,7 @@
 ## Governing rules
 
 - Temporal contract: mixed by part. A commissioned run, Review or Challenge, is once-and-done per contract; the standing-face census is a continuous duty over the deployed face entire.
+- Text in a user interface is presumed cut: a text stands only as a priced keep, the record naming what the text earns and why it cannot be carried structurally. Repetition and surplus are the expected failure, not the exception; no text stands by default, by inheritance from a template, or by symmetry with a sibling.
 - Inside a census, depth on one surface is bounded: a surface's grading ends at the depth its contract declares, and the run's remaining depth goes to the coverage tree's unvisited nodes; a surface may not absorb the run while unvisited or blocked nodes stand.
 
 ## Procedure
