@@ -1860,6 +1860,20 @@ The surfaces that read records alone are the sends
 ledger — the steers and escalations the sweep sends —
 and the staffing rows the measure serves.
 
+A programme declares an instrument to generic
+machinery the way a caller registers: a declaration
+in the machinery's state home, untracked, keyed by
+the programme's slug, carrying references — the
+paths to the instrument's state and heartbeat — and
+never copies of the instrument or its payload. The
+machinery reads declarations at run time and emits
+its measures keyed by slug; tracked machinery names
+no programme, and a programme-specific leg baked
+into generic machinery is foreign content in code
+form. A baked-in leg is removed only after its
+declared form lands and verifies, so no measure has
+a gap between the two forms.
+
 ## Surface structure
 
 Items and elements are separated by structure, never by
