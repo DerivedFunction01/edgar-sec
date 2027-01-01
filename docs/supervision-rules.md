@@ -1314,7 +1314,18 @@ landing act deletes the superseded code, or the
 migration stands unlanded and says so on its face; a
 form that cannot be deleted in the act names its
 blocker there, and the migration carries unlanded
-until it can.
+until it can. The deletion's breakage is its detection
+working: what still needs the old form breaks when it
+is deleted, the break surfaces in the landing act and
+names its dependent, and the dependent is re-pointed
+at the live form in the same act. A break the deletion
+causes is a finding the landing cures, never grounds
+for restoring the superseded code or converting the
+deletion into a bypass; the rejected alternative is
+the stale discovery, the old path left standing and
+read as truth through attempt after attempt until
+someone establishes that what it holds is old and the
+live thing no longer lives there.
 
 ## Gates
 
