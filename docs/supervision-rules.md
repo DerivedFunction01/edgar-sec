@@ -1425,6 +1425,28 @@ is carried as data the test reads, outside the scanned
 population, never as a registered excess standing in
 it.
 
+The tracked surface a repo publishes is the whole
+surface every sanitation contract governs: tracked
+contents first, with commit messages and untracked
+state as additional surfaces, never the scope. The
+tracked-code class — content specific enough to
+fingerprint a programme's live work, public vocabulary
+convicting in combination — stands on two surfaces.
+The landing surface is a gate leg keyed on provisioned
+programme contract tokens (env prefixes, input names,
+state homes: specific strings, never public words),
+provisioned untracked per repo beside the denylist,
+convicting at landing. The detection surface is a
+census population over tracked files keyed on
+programme-term and specimen-shape combinations, its
+findings escalating for classification, so foreign
+content standing in a tree is found by the census
+rather than by a reader. A leg that reads only part of
+the surface names its exclusion in the leg's name and
+its contract text; no leg's clean result is a
+whole-surface verdict, and a clean literal leg read as
+a clean tree is the substitution this unit bars.
+
 ## Venue use
 
 Apparatus: the venue fleet. These rules bind where work
