@@ -28,6 +28,9 @@ Populate the expected rows from domain standards, operational constraints, safet
 | REQ-010 | Observable Proof Paths | Is every premise, claim, or decision precondition backed by an observable verification path? | Test 3 | Assurance / verification | UNVERIFIED | none | `<section/path>` | |
 | REQ-011 | Counterfactual Divergence | When origin, agent, order, mode, or input regime flips, do downstream artifacts visibly branch rather than reconverging identically? | Test 3 | Counterfactual testing | UNVERIFIED | none | `<section/path>` | |
 | REQ-012 | External-Catch Coverage | Have all prior external review catches and postmortem misses been converted into explicit rows below? | Test 4 | Postmortem feedback loop | UNVERIFIED | none | `<section/path>` | |
+| REQ-013 | Entity-to-Consumer Wiring | Does every produced entity, output, or state have a named downstream consumer that reads or acts on it, and does every consumer trace back to a reachable producer, with no orphan productions and no phantom inputs? | Test 3 | Interface completeness | UNVERIFIED | none | `<section/path>` | |
+| REQ-014 | Cross-Axis Interaction Coverage | Where two or more axes combine (capability by tier, actor by state, mode by input regime), is the combined cell space enumerated and graded, not only each axis marginally, with multiplicative effects inside combined cells explicitly priced? | Test 2 | Combinatorial interaction testing | UNVERIFIED | none | `<section/path>` | |
+| REQ-015 | Active/Inert Surface Parity | Is every surface declared inert, passive, or decorative proven inert (carries no state, cost, coupling, or failure mode), and does every surface not so proven receive the same definitional treatment as an active surface? | Test 1 | Internal invariant | UNVERIFIED | none | `<section/path>` | |
 
 ## Miss-to-Rule Conversion Log
 
