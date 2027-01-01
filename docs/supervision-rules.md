@@ -1301,6 +1301,21 @@ an owner's explicit preference for a repo or a line
 overrides it, and the override is recorded where that
 repo's own rules live.
 
+A migration is not landed while the code it supersedes
+still runs or can still be read as a source of truth:
+superseded code is dropped in the migration's own
+landing act, never kept standing beside its
+replacement. A bypass over it, a skip or a route-around
+that leaves the old form in place, is itself a shim,
+not a landing: the check passes while the superseded
+form keeps standing as a readable truth, and a later
+reader prices the frozen form as if it were live. The
+landing act deletes the superseded code, or the
+migration stands unlanded and says so on its face; a
+form that cannot be deleted in the act names its
+blocker there, and the migration carries unlanded
+until it can.
+
 ## Gates
 
 A gate scopes to the change: a lane's gate runs the tests
