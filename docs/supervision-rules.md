@@ -1327,6 +1327,18 @@ read as truth through attempt after attempt until
 someone establishes that what it holds is old and the
 live thing no longer lives there.
 
+Close-out is part of completion, by the same form: the
+lane that completes the work a work item carries closes
+that item in the same act that completes the work — the
+close-out rides the completion act, as cleanup rides
+the landing act. An item found standing open past its
+work's verified completion is a close-out defect of the
+owning lane, cured by that lane on detection. The
+sweep's idle measure catching one is the backstop,
+never the mechanism of record: an estate its lanes
+close out as they finish gives that measure nothing
+finished to mistake for idleness.
+
 ## Gates
 
 A gate scopes to the change: a lane's gate runs the tests
